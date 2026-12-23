@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Tale of the Tape</title>
-<meta name="claude:search" content="A retro pixel-art, text-based mixed martial arts game for iPhone. Pick a fighter, choose feet, clinch or ground and a tempo before each round, change the plan mid-round, answer quick decisions when the fight turns, and win by knockout, submission, stoppage or judges' scorecards. Blue 8-bit look with a cage scene and running commentary. Also known as an MMA simulator, cage fighting RPG or text combat game.">
+<meta name="claude:search" content="A pixel-art mixed martial arts game for iPhone. Pick a fighter, choose feet, clinch or ground and a tempo before each round, then make quick decisions as the fight plays out with animated fighters and live commentary. Career mode climbs a 12-fighter division to the belt with training camps, rivals and signature moves. Arena look with a scoreboard. Also known as an MMA simulator or cage fighting career game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tale of the Tape">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
@@ -76,6 +76,7 @@ td:first-child,th:first-child{text-align:left}
  <h1>Tale of the Tape</h1>
  <canvas id="tcv" width="180" height="84" role="img" aria-label="Your fighter facing the opponent in the cage"></canvas>
  <div class="pad">
+  <button id="gocareer" data-c="open"></button>
   <div id="picks" aria-label="Choose your fighter"></div>
   <div class="vs" id="tape"></div>
   <button id="swap">Change opponent</button>
@@ -84,6 +85,33 @@ td:first-child,th:first-child{text-align:left}
   <button class="go" id="start">Fight</button>
   <p class="c" id="record"></p>
  </div>
+</section>
+
+<section id="career" hidden>
+ <style>
+ #career{flex:1;overflow-y:auto;position:relative;z-index:1}
+ #app #career canvas{height:min(30dvh,56vw);object-fit:contain;background:#0c0e14}
+ #app #career .pad{gap:10px;padding:12px 14px 20px;background:#1a1e27}
+ #career h2{font:800 22px/1.1 system-ui;margin:0}#career h3{font:700 15px/1.2 system-ui;margin:6px 0 0;color:#fff}
+ #career p{margin:0;color:#e8eaf0;font-size:14px}#career .dim{color:var(--dim)}
+ #career .top{display:flex;justify-content:space-between;align-items:center;gap:10px}#career .top b{font:800 26px/1 system-ui;color:var(--gold);white-space:nowrap}
+ #career .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}#career .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #app #career button small{display:block;font-size:12px;font-weight:500;color:#e3e5ea;margin-top:2px}
+ #app #career .foe{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;padding:8px 12px}
+ #career .foe b{font:800 17px system-ui;color:var(--gold)}#career .foe em{font:700 12px system-ui;color:var(--sky);text-align:right}
+ #app #career button:disabled{opacity:.45}
+ #career input{font:600 17px system-ui;width:100%;min-height:46px;padding:0 12px;border:1px solid #ffffff66;border-radius:9px;background:#0d1118;color:#fff;user-select:text;-webkit-user-select:text}
+ #career label{font-size:14px;color:#fff;display:grid;gap:5px}
+ #career .st{display:grid;grid-template-columns:76px 1fr 26px;gap:3px 8px;align-items:center;font-size:13px;color:#fff}
+ #career .st i,#career .st u{display:block;height:7px}#career .st i{background:#0b0e15}#career .st u{background:var(--gold)}#career .st span:nth-child(3n){text-align:right}
+ #career .news{border:1px solid #ffda5488;background:#2b240fcc;border-radius:9px;padding:9px 12px;display:grid;gap:4px}
+ #app #career .go{position:sticky;bottom:8px;z-index:2;background:#ffdb56}
+ #career table{font-size:13px;color:#fff}#app #gocareer{font-size:18px;min-height:56px;border-color:#ffdc68;background:#3b2d0c}#app #gocareer small{display:block;font-size:12px;font-weight:500;margin-top:2px}
+ #app #career .quiet{background:none;border-color:transparent;color:#fff;text-decoration:underline;font-weight:500;font-size:14px}
+ #app #career .warn{border-color:#ff7970;background:#5a1a1a}
+ </style>
+ <canvas id="ccv" width="180" height="84" role="img" aria-label="Your fighter and the next opponent"></canvas>
+ <div class="pad" id="cbody"></div>
 </section>
 
 <section id="fight" hidden style="display:contents">
@@ -98,5 +126,5 @@ td:first-child,th:first-child{text-align:left}
 
 <section id="over" hidden><canvas id="ocv" width="180" height="84" role="img" aria-label="The result in the cage"></canvas><div class="pad" id="ores"></div></section>
 </main>
-<script src="data.js"></script><script src="engine.js"></script><script src="art.js"></script><script src="sprites.js"></script><script src="ui.js"></script>
+<script src="data.js"></script><script src="engine.js"></script><script src="career.js"></script><script src="art.js"></script><script src="sprites.js"></script><script src="ui.js"></script><script src="career-ui.js"></script>
 </body></html>

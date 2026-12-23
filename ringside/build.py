@@ -20,7 +20,7 @@ subs=json.loads((d/'sub.json').read_text())
 subart={k:url(d/(k+'-sub.png')) for k in alts}
 subart['base']=url(d/'sub.png')
 code=(d/'submissions.js').read_text().replace('SUBCAT',json.dumps(subs)).replace('SCANURL',repr(url(d/'scan.png'))).replace('SUBART',json.dumps(subart))
-urls={f.stem.replace('-x',''):url(f) for pat in ['*-x?.png','*-strike.png'] for f in d.glob(pat)}
+urls={f.stem.replace('-x',''):url(f) for pat in ['*-x?.png','*-strike.png'] for f in sorted(d.glob(pat))}
 code+=(d/'more.js').read_text().replace('EXTRA_CLIPS',(d/'extra.json').read_text()).replace('EXTRA_SHEETS',json.dumps(urls))
 rig=rig[:rig.index("$('switch').onclick")]+code+rig[rig.index('function grabScene'):]
 rig=rig.replace(" const hold=grabScene", ''' const sub=readSubmission(menu,v,acts,t)
@@ -29,13 +29,14 @@ rig=rig.replace(" const hold=grabScene", ''' const sub=readSubmission(menu,v,act
 def script(m):
  n=m[1];s=(g/n).read_text().replace(".name.split(' ')[1]",".name.split(' ').pop()")
  if n=='art.js':s='MMA.art='+json.dumps(dict(scale=1,cage=ads[0],fighters={k:url(d/(k+'.png')) for k in skins}))
+ if n=='career-ui.js':s='globalThis.BON_SIG_ART='+json.dumps({'jab':dict(skin='vance',clip='exchange/jab',role='lead',urls=[url(d/('career-jab-%d.png'%c)) for c in (0,1)])})+';\n'+s
  if n=='data.js':
   s+='\n'+(d/'dom.js').read_text()+";MMA.dom=DomGuest;if(DomGuest.available('demo'))MMA.roster.push(DomGuest.fighter);"
   moves={}
   for k,a in subs.items():
    if k in ['kimuraB','kimura','rnc','armbarT','triangle']:continue
    pos=a['pos'].lower()+('Bot' if a['bot'] else 'Top')
-   moves[k]=dict(name=a['title'],kind='sub',acc=.30,cost=8,pose='bottom' if a['bot'] else 'top',hit=['{a} catches {d} in a '+a['title']+'!'],miss=['{d} slips free of the '+a['title']+'.'])
+   moves[k]=dict(name=a['title'],kind='sub',acc=.30,cost=8,pose='bottom' if a['bot'] else 'top',hit=['{a} catches {d} in '+('an ' if a['title'][0] in 'AEIOU' else 'a ')+a['title'].lower()+'!'],miss=['{d} slips free of the '+a['title'].lower()+'.'])
    moves[k]['from']=[pos]
   s+='\nObject.assign(MMA.moves,'+json.dumps(moves)+');MMA.moves.rnc.name="Rear naked choke";'
  if n=='engine.js':

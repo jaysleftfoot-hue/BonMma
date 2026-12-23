@@ -10,7 +10,7 @@ const $=id=>document.getElementById(id)
 $('slow').onclick=()=>{slow=!slow;$('slow').setAttribute('aria-pressed',slow)}
 $('freeze').onclick=()=>{freeze=!freeze;$('freeze').textContent=freeze?'Resume':'Pause'}
 M.draw=(cv,f,v,acts=[],tick=0)=>{
- if(state?.cv!==cv||state.f[0].id!==f[0].id||state.f[1].id!==f[1].id||cv.id==='cv'&&state.acts!==acts)state={cv,f,v,acts,start:time}
+ if(state?.cv!==cv||state.f[0].id!==f[0].id||state.f[1].id!==f[1].id||state.f[0].rig?.skin!==f[0].rig?.skin||cv.id==='cv'&&state.acts!==acts)state={cv,f,v,acts,start:time}
  f.forEach((p,i)=>{sheet(skinOf(p)+i);sheet(skinOf(p)+'-strike')})
  state.tick=tick
 }

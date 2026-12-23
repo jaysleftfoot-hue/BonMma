@@ -28,6 +28,8 @@ const moves = {
  block:   {name:'High guard', kind:D,from:['range','clinch'],vs:{strike:.20,grapple:-.05},soak:.5,rec:5,pose:'block',say:'{a} shells up behind a high guard.'},
  sprawl:  {name:'Sprawl',     kind:D,from:['range','clinch'],vs:{strike:-.04,grapple:.34},soak:1,rec:3,pose:'crouch',say:'{a} drops the hips, looking for the shot.'},
  circle:  {name:'Circle out', kind:D,from:['range'],vs:{strike:.12,grapple:.10},soak:1,rec:9,pose:'stand',say:'{a} circles off and takes a breath.'},
+ // parry: a read, not a wall. Engine resolves it as attempt, then success or fail. See parry below.
+ parry:   {name:'Parry',      kind:'defend',from:['range'],parry:true,vs:{strike:0,grapple:-.03},soak:.85,rec:0,cost:2,pose:'block',say:'{a} has the lead hand out, waiting to parry.'},
  // clinch
  knee:    {name:'Knee body',  kind:S,from:['clinch'],area:'body',acc:.60,dmg:11,cost:6,ko:0,  pose:'kneeUp',hit:['{a} buries a knee in the gut.'],miss:['{d} turns the hip on the knee.']},
  dirty:   {name:'Dirty box',  kind:S,from:['clinch'],area:'head',acc:.58,dmg:8, cost:4,ko:.03,pose:'clinchPunch',hit:['{a} holds the collar and punches.'],miss:['{d} smothers the short punches.']},
@@ -91,7 +93,7 @@ const judging = {kd:14,td:3,sub:2,ctrlSecs:45,noise:9};
 
 // More commentary. Added to the lines above.
 const more = {
- jab:[['{a} doubles up the jab.','Jab lands, and {d} blinks.','{a} pumps the jab and finds the nose.'],['{d} parries the jab.','{a} jabs at the gloves.']],
+ jab:[['{a} doubles up the jab.','Jab lands, and {d} blinks.','{a} pumps the jab and finds the nose.'],['{d} leans back from the jab.','{a} jabs at the gloves.']],
  cross:[['{a} sits down on the right hand!','Right hand over the top from {a}.','{a} splits the guard with the cross.'],['{a} loads up the right and {d} sees it coming.','The cross glances off the shoulder.']],
  hook:[['{a} catches {d} coming in with the hook!','Short left hook. {d} did not see it.'],['{d} ducks under the hook.','The hook whistles over the top.']],
  body:[['{a} goes downstairs and {d} winces.','Left hand to the liver from {a}.'],['{a} reaches for the body and falls short.']],
@@ -158,6 +160,14 @@ const moments = {
  fouled:   {title:'{d} fouled you. The referee offers you time.',repeat:1,options:{
    time:   {name:'Take the time',note:'Recover gas and clear your head',n:1,stam:12,w:1},
    wave:   {name:'Wave it on',note:'Go right back at them while they apologise',n:3,land:.07,out:1.1,rest:.3,w:.7}}},
+ parried:  {title:'Parried! {d} is wide open.',repeat:1,options:{
+   fire:   {name:'Counter straight',note:'Highest chance to land',n:1,move:'cross',land:.05,beats:['swing'],stat:'str',w:1.2},
+   high:   {name:'Counter head kick',note:'Low chance, could end it',n:1,move:'headkick',land:.06,out:1.1,stat:'pow',w:.5},
+   level:  {name:'Drop for the takedown',note:'They are leaning the wrong way',n:1,move:'takedown',land:.16,stat:'wre',w:.7}}},
+ rhythm:   {title:'{d} keeps coming behind punches.',options:{
+   parry:  {name:'Look to parry',note:'Time a punch and open up a counter. Kicks beat it',n:3,pull:{parry:16,...STR(.5)},beats:['swarm'],stat:'def',w:1},
+   angle:  {name:'Step off the line',note:'Make them miss and catch your breath',n:3,pull:{circle:4},rest:1.2,stat:'spd',w:.8},
+   under:  {name:'Shoot under it',note:'Duck the punch, take the hips',n:2,move:'takedown',pull:{takedown:6},land:.08,stat:'wre',w:.7}}},
  late:     {title:'Last minute of the round.',options:{
    steal:  {name:'Empty the tank',note:'Steal the round, start the next one tired',n:4,pull:STR(1.5),land:.04,out:1.25,open:.04,gas:1.5,rest:.05,beats:['coast'],stat:'car',w:1},
    score:  {name:'Late takedown',note:'Judges remember it',n:3,stand:1,pull:{takedown:12,tieup:3,trip:8},land:.09,beats:['steal'],stat:'wre',w:.8},
@@ -171,9 +181,20 @@ const moments = {
    feint:  {name:'Fake it, go high',note:'They will drop their hands',n:3,pull:{cross:2,hook:3,headkick:4,elbow:3},land:.05,out:1.1,rest:.4,w:.8},
    mix:    {name:'Stick to the plan',note:'Stay unpredictable, stay safe',n:3,open:-.03,w:.6}}},
 };
+// A career signature move: easier to land, hits harder, and the fighter goes to it more.
+const signature = {land:.05,out:1.1,love:1.7};
+// Parry tuning. Only punches at range can be parried. Kicks and shots beat a parry read.
+const parry = {
+ fits:{jab:.08,cross:0,hook:-.10,body:-.06},     // what can be parried, and how much easier or harder it is
+ base:.78, open:.05, habit:1.5,                             // success chance; extra land chance against a failed read; pull toward another punch after two in a row
+ counter:{land:.14,out:1.2,turns:1},             // bonus on the next strike at range, and how many exchanges it lasts
+ tax:4,                                          // stamina the puncher loses when parried
+ win:['{a} parries the {m} and {d} is off balance!','{a} swats the {m} aside. There is the opening!'],
+ lose:['{a} reaches for the parry too early.','{a} guesses wrong on the parry.'],
+};
 const calls = {switches:2, gap:2, counter:.10};   // plan switches per round, exchanges between prompts, bonus for beating their call
 
 const rules = {roundSecs:300, exchange:[13,24], stallLimit:5, foulRate:.012, foulPointAt:2, foulDQAt:4};
 const judges = ['Harlow','Pike','Santoro'];
-globalThis.MMA = {roster,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,rules,judges};
+globalThis.MMA = {roster,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,rules,judges};
 }

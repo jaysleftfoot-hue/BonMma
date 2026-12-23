@@ -6,13 +6,14 @@ const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const KEY='tott.v1';let save={me:'vance',rec:{}};
 try{save={...save,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+M.career.normalize(save);
 if(!M.roster.some(f=>f.id===save.me))save.me='vance';
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch{}};
 let G={screen:'menu',opp:'brusk',rounds:3,s:null,log:[],plan:{area:'feet',tempo:'normal'},fast:false,clock:10},busy=false,skip=null,paused=false,rush=false,ask=null,answer=null,tick=0,acts=[],view=null;
 const by=id=>M.roster.find(f=>f.id===id);
 const newOpp=()=>{const o=M.roster.filter(f=>f.id!==save.me);const i=o.findIndex(f=>f.id===G.opp);G.opp=o[(i+1)%o.length].id};
 
-function show(n){G.screen=n;$('menu').hidden=n!=='menu';$('fight').hidden=n!=='fight';$('over').hidden=n!=='over';({menu,fight,over})[n]()}
+function show(n){G.screen=n;$('menu').hidden=n!=='menu';$('fight').hidden=n!=='fight';$('over').hidden=n!=='over';$('career').hidden=n!=='career';({menu,fight,over,career:()=>M.careerUI.draw()})[n]()}
 
 function menu(){
   if(G.opp===save.me)newOpp();
@@ -24,6 +25,7 @@ function menu(){
   $('r3').setAttribute('aria-pressed',G.rounds===3);$('r5').setAttribute('aria-pressed',G.rounds===5);
   $('k10').setAttribute('aria-pressed',!!G.clock);$('k0').setAttribute('aria-pressed',!G.clock);
   const r=save.rec[a.id];$('record').textContent=r?`${last(a)}'s record: ${r[0]} wins, ${r[1]} losses, ${r[2]} draws`:`${last(a)} has not fought yet`;
+  M.careerUI?.label();
   M.draw($('tcv'),[a,b],{pos:'range',top:null},[],tick);
 }
 
@@ -110,11 +112,15 @@ async function live(){
   }
   busy=rush=false;ask=null;
   const n=i=>{const r=s.f[i].rs[s.f[i].rs.length-1];return `${last(s.f[i])} landed ${r.landed}${r.td?`, ${r.td} takedown${r.td>1?'s':''}`:''}${r.kd?`, ${r.kd} knockdown${r.kd>1?'s':''}`:''}`};
+  if(s.phase==='plan')keep();
   if(s.phase==='plan')add({text:`${n(0)}. ${n(1)}.`,who:0,kind:'info'});
   if(s.phase==='over'){finish();buttons()}else{view=null;acts=[];hud();buttons();}
   $('log').scrollTop=1e6;
 }
+// Career fights are saved at every round break, so closing the app resumes there
+function keep(){if(G.mode==='career'&&save.career?.bout){save.career.bout.s=JSON.parse(JSON.stringify(G.s));store()}}
 function finish(){
+  if(G.mode==='career'){G.report=M.career.finish(save,G.s,0);store();return}
   const w=G.s.result.winner,r=save.rec[G.s.f[0].id]=save.rec[G.s.f[0].id]||[0,0,0];r[w===0?0:w===1?1:2]++;store();
 }
 
@@ -124,22 +130,24 @@ function over(){
    <p class="c">${w==null?r.method:last(s.f[w])+' by '+r.method+(r.totals?'':', '+r.detail.toLowerCase())}<br>${r.totals?'After '+s.rounds+' rounds':'Round '+r.round+' at '+mmss(r.time)}</p>
    ${s.cards[0].length?`<table><tr><th>Judge</th>${s.cards[0].map((_,i)=>`<th>R${i+1}</th>`).join('')}${r.totals?'<th>Total</th>':''}</tr>${M.judges.map((j,i)=>`<tr><td>${j}</td>${s.cards[i].map(c=>`<td>${c.join('-')}</td>`).join('')}${r.totals?`<td style="color:var(--gold)">${r.totals[i].join('-')}</td>`:''}</tr>`).join('')}</table>`:''}
    <table><tr><th>Stats</th><th style="color:var(--red)">${last(s.f[0])}</th><th style="color:var(--sky)">${last(s.f[1])}</th></tr>
-   ${[['Strikes landed',i=>sum(i,'landed')+' of '+sum(i,'thrown')],['Knockdowns',i=>sum(i,'kd')],['Takedowns',i=>sum(i,'td')],['Sub attempts',i=>sum(i,'subs')],['Control time',i=>mmss(sum(i,'ctrl'))]].map(([n,g])=>`<tr><td>${n}</td><td>${g(0)}</td><td>${g(1)}</td></tr>`).join('')}</table>
+   ${[['Strikes landed',i=>sum(i,'landed')+' of '+sum(i,'thrown')],['Punches parried',i=>sum(i,'parries')],['Knockdowns',i=>sum(i,'kd')],['Takedowns',i=>sum(i,'td')],['Sub attempts',i=>sum(i,'subs')],['Control time',i=>mmss(sum(i,'ctrl'))]].map(([n,g])=>`<tr><td>${n}</td><td>${g(0)}</td><td>${g(1)}</td></tr>`).join('')}</table>
    ${mine.length?`<table><tr><th>Your calls: ${mine.filter(c=>c.good>0).length} of ${mine.length} paid off</th><th></th></tr>${mine.map(c=>`<tr><td>${esc(c.name)}<small>R${c.round} ${mmss(c.clock)}, ${esc(c.title.replace(/[.!]$/,''))}</small></td><td class="${c.good>0?'good':c.good<0?'bad':''}">${c.good>0?'Paid off':c.good<0?'Cost you':'Even'}</td></tr>`).join('')}</table>`:''}
-   <button class="go" id="again">Next opponent</button><button id="rematch">Rematch</button>`;
+   ${G.mode==='career'?'<button class="go" id="again" data-c="hub">Continue career</button>':'<button class="go" id="again">Next opponent</button><button id="rematch">Rematch</button>'}`;
   drawOver();
 }
 const drawOver=()=>{const w=G.s.result.winner,a=[];if(w!=null){a[w]='win';if(G.s.result.method==='KO')a[1-w]='out'}M.draw($('ocv'),G.s.f,{pos:'range',top:null},a,tick)};
-function begin(){
-  G.s=M.create(save.me,G.opp,G.rounds,(Math.random()*2**31)|0);busy=false;paused=rush=false;ask=answer=null;
+function begin(s,mode='demo'){
+  G.mode=mode;G.report=null;view=null;G.s=s||M.create(save.me,G.opp,G.rounds,(Math.random()*2**31)|0);busy=false;paused=rush=false;ask=answer=null;
   G.log=[{text:`${G.s.f[0].name}, "${G.s.f[0].nick}", in the red corner. ${G.s.f[1].name}, "${G.s.f[1].nick}", in the blue.`,who:0,kind:'info'},{text:`Set your plan. The blue bars show where ${last(G.s.f[1])} is likely to take it.`,who:1,kind:'def'}];
-  show('fight');
+  if(G.s.round)G.log.push({text:`Back to it. Round ${G.s.round+1} is next.`,who:0,kind:'call'});
+  keep();show('fight');
 }
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(!b)return;
   const d=b.dataset;
+  if(d.c){M.careerUI.act(d.c,d.v);return}
   if(d.id){save.me=d.id;store();menu()}
   else if(d.call)answer?.(d.call);
   else if(d.area||d.tempo){
@@ -160,12 +168,13 @@ document.addEventListener('click',e=>{
 if(!calm)setInterval(()=>{tick++;
   if(G.screen==='menu')M.draw($('tcv'),[by(save.me),by(G.opp)],{pos:'range',top:null},[],tick);
   else if(G.screen==='over')drawOver();
+  else if(G.screen==='career')M.careerUI.scene(tick);
   else if(!busy&&G.s.phase==='plan')M.draw($('cv'),G.s.f,G.s,acts,tick);
 },260);
 
 const hot=window.claude?.hot;
 hot?.snapshot(()=>({G}));
-const boot=d=>{if(d?.G&&(!d.G.s||d.G.s.v===3)&&d.G.plan)G=d.G;show(G.screen)};
-hot?.ready?hot.ready(boot):boot(hot?.data);
-globalThis.TOTT={get G(){return G}};
+const boot=d=>{if(d?.G&&(!d.G.s||d.G.s.v===M.STATE)&&d.G.plan)G=d.G;if(G.mode==='career'&&!save.career)G.screen='menu';show(G.screen)};
+globalThis.TOTT={get G(){return G},save,store,show,begin,esc,mmss,$};
+M.boot=()=>hot?.ready?hot.ready(boot):boot(hot?.data);   // career-ui.js starts the game once it has loaded
 }

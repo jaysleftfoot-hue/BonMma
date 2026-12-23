@@ -1,7 +1,7 @@
 #videoboard{flex:none;display:flex;justify-content:center;background:#080a10}
 #videoboard svg{display:block;width:100%;height:auto;max-width:480px;aspect-ratio:400/108;font-variant-numeric:tabular-nums}
 #app:not(.focus) #stage canvas{height:min(29dvh,56vw);object-position:50% 50%}
-#app:not(.focus) #stage .expand{top:14%;right:4px;font-size:11px;min-height:31px;padding:4px 6px}
+#app:not(.focus) #stage .expand{top:auto;bottom:18px;right:4px;font-size:11px;min-height:31px;padding:4px 6px}
 #app.focus #stage #videoboard{width:100%}
 #app.focus #stage canvas{height:calc(100dvh - min(27vw,130px))}
 #app.focus #stage .expand{top:calc(min(27vw,130px) + 8px)!important}

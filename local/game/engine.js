@@ -5,11 +5,12 @@ const M = globalThis.MMA, R = M.rules;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=s=>{let t=s.seed=(s.seed+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 const pick=(s,a)=>a[Math.floor(rnd(s)*a.length)];
-const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,subs:0,ctrl:0,points:0});
+const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,subs:0,ctrl:0,points:0,tries:0,parries:0});
 
 function create(aId,bId,rounds=3,seed=Date.now()|0){
-  const mk=id=>({...M.roster.find(f=>f.id===id),head:100,body:100,legs:100,stam:100,stun:0,focus:0,fouls:0,rs:[],plan:null,order:null,switches:0});
-  return {v:3,n:0,cue:[null,null],asked:[{},{}],lastAsk:[-9,-9],calls:[],seed,rounds,round:0,clock:R.roundSecs,f:[mk(aId),mk(bId)],pos:'range',top:null,sub:null,stall:0,phase:'plan',edge:null,cards:M.judges.map(()=>[]),result:null};
+  // Takes a roster id or a whole fighter (career). start holds damage carried into the fight.
+  const mk=x=>{const f=typeof x==='string'?M.roster.find(f=>f.id===x):x,z=f.start||{};return {...f,head:z.head??100,body:z.body??100,legs:z.legs??100,stam:100,stun:0,counter:0,streak:0,focus:0,fouls:0,rs:[],plan:null,order:null,switches:0}};
+  return {v:M.STATE,n:0,cue:[null,null],asked:[{},{}],lastAsk:[-9,-9],calls:[],seed,rounds,round:0,clock:R.roundSecs,f:[mk(aId),mk(bId)],pos:'range',top:null,sub:null,stall:0,phase:'plan',edge:null,cards:M.judges.map(()=>[]),result:null};
 }
 const role=(s,i)=>s.sub?(s.sub.by===i?'subAtk':'subDef'):s.pos==='range'||s.pos==='clinch'?s.pos:s.pos+(s.top===i?'Top':'Bot');
 const legal=(s,i)=>Object.keys(M.moves).filter(k=>M.moves[k].from.includes(role(s,i)));
@@ -24,6 +25,8 @@ function odds(s,i,k){
   if(a.stun)p-=.12; if(d.stun)p+=.14;
   if(m.kind==='strike'||m.kind==='grapple')p-=(100-a.legs)/900;
   p+=M.tempos[d.plan.tempo].open*(m.kind==='strike'?1:.5)+(a.plan.tempo==='safe'&&d.plan.tempo==='push'?M.counter:0)+planMod(s,i,k,m);
+  if(a.sigs?.includes(k))p+=M.signature.land;
+  if(a.counter&&m.kind==='strike'&&s.pos==='range')p+=M.parry.counter.land;
   p+=(a.order?.land||0)+(d.order?.open||0)*(m.kind==='strike'?1:.6);
   if(a.order&&d.order&&a.order.beats?.includes(d.order.id))p+=M.calls.counter;
   return clamp(p,.05,.95);
@@ -42,10 +45,11 @@ function step(s,mv0,mv1){
   if(s.phase!=='fight')return [];
   const out=[],mv=[mv0,mv1];
   for(const i of [0,1])if(!legal(s,i).includes(mv[i]))throw Error('Illegal move '+mv[i]+' from '+role(s,i));
-  const say=(t,i,kind='info',pose)=>out.push({text:t.replaceAll('{a}',s.f[i].name.split(' ')[1]).replaceAll('{d}',s.f[1-i].name.split(' ')[1]),who:i,kind,pose,
-    view:{pos:s.pos,top:s.top,sub:s.sub&&{...s.sub},clock:s.clock,round:s.round,f:s.f.map(({head,body,legs,stam,stun})=>({head,body,legs,stam,stun}))}});
+  const say=(t,i,kind='info',pose,extra)=>out.push({text:t.replaceAll('{a}',s.f[i].name.split(' ')[1]).replaceAll('{d}',s.f[1-i].name.split(' ')[1]),who:i,kind,pose,
+    view:{pos:s.pos,top:s.top,sub:s.sub&&{...s.sub},clock:s.clock,round:s.round,f:s.f.map(({head,body,legs,stam,stun})=>({head,body,legs,stam,stun}))},...extra});
   const end=(w,method,detail)=>{s.phase='over';s.result={winner:w,method,detail,round:s.round,time:R.roundSecs-s.clock}};
   s.n++;s.cue=[null,null];const was={pos:s.pos,top:s.top,stun:s.f.map(f=>f.stun)};let fouled=null;
+  const had=s.f.map(f=>f.counter);
   const spent=[s.f[0].stun,s.f[1].stun];
   const secs=Math.min(s.clock,Math.round(R.exchange[0]+rnd(s)*(R.exchange[1]-R.exchange[0])));
   s.clock-=secs;
@@ -54,7 +58,7 @@ function step(s,mv0,mv1){
 
   if(s.sub)lock(); else exchange();
 
-  for(const i of [0,1]){const f=s.f[i];if(spent[i]&&f.stun)f.stun--;}
+  for(const i of [0,1]){const f=s.f[i];if(spent[i]&&f.stun)f.stun--;if(had[i]&&f.counter)f.counter--;if(s.pos!=='range')f.counter=f.streak=0}
   if(s.phase==='fight'&&s.pos!=='range'&&!s.sub&&s.stall>=R.stallLimit){s.pos='range';s.top=null;s.stall=0;say('The referee has seen enough stalling and resets them on the feet.',0,'ref')}
   if(s.phase==='fight')cues();
   settle();
@@ -68,7 +72,7 @@ function step(s,mv0,mv1){
       const f=s.f[i],d=s.f[1-i],moved=s.pos!==was.pos||s.top!==was.top;
       s.cue[i]=d.stun>was.stun[1-i]?'hurtThem':f.stun>was.stun[i]?'hurtMe':fouled===i?'fouled'
         :moved&&s.top===i?'onTop':moved&&s.top===1-i?'onBottom':moved&&s.pos==='clinch'?'fence'
-        :s.clock<=62&&s.clock>15?'late':f.stam<26?'tired':s.top==null&&Math.min(d.legs,d.body)<62?'target':null;
+        :f.counter?'parried':s.pos==='range'&&d.streak>=2?'rhythm':s.clock<=62&&s.clock>15?'late':f.stam<26?'tired':s.top==null&&Math.min(d.legs,d.body)<62?'target':null;
     }
   }
   function settle(){
@@ -85,21 +89,30 @@ function step(s,mv0,mv1){
   function exchange(){
     const df=[0,1].map(i=>M.moves[mv[i]].kind==='defend'?M.moves[mv[i]]:null);
     let busy=false;
-    for(const i of [0,1])if(df[i]){const f=s.f[i];f.stam=clamp(f.stam+df[i].rec*f.car/75,0,100);say(df[i].say,i,'def',df[i].pose)}
+    for(const i of [0,1])if(df[i]){const f=s.f[i];f.stam=clamp(f.stam+df[i].rec*f.car/75,0,100);if(df[i].cost)tire(i,df[i].cost);
+      if(df[i].parry){cur(f).tries++;say(df[i].say,i,'def',df[i].pose,{parry:'attempt'})}else say(df[i].say,i,'def',df[i].pose)}
     const init=i=>s.f[i].spd+rnd(s)*50-(s.f[i].stun?25:0);
     const order=init(0)>=init(1)?[0,1]:[1,0];
     for(const i of order){
       const m=M.moves[mv[i]];
       if(df[i]||s.phase!=='fight')continue;
       if(s.sub||!m.from.includes(role(s,i)))continue;           // the other fighter got there first
-      const a=s.f[i],d=s.f[1-i],g=df[1-i],p=clamp(odds(s,i,mv[i])-(g?.vs[m.kind]||0),.03,.96);
+      const a=s.f[i],d=s.f[1-i],g=df[1-i];let p=clamp(odds(s,i,mv[i])-(g?.vs[m.kind]||0),.03,.96);
       tire(i,m.cost);
+      if(m.kind==='strike'&&s.pos==='range')a.streak=mv[i] in M.parry.fits?a.streak+1:Math.max(0,a.streak-1);
+      const read=g?.parry&&m.kind==='strike';
+      if(read){                          // the parry is settled once, before the strike
+        if(parried(i,mv[i])){a.counter=0;busy=true;continue}
+        p=clamp(p+M.parry.open,.03,.96);
+      }
+      const riposte=m.kind==='strike'&&s.pos==='range'&&a.counter>0;
+      if(m.kind==='strike'||m.kind==='grapple')a.counter=0;     // one try, used whether it lands or not
       const ok=rnd(s)<p;
       if(m.kind==='strike'){
-        cur(a).thrown++;
+        if(!read)cur(a).thrown++;
         if(s.pos==='range'&&rnd(s)<R.foulRate){foul(i);busy=true;continue}
         if(!ok){say(pick(s,m.miss),i,'miss',m.pose);continue}
-        busy=true;hurt(i,m,g);
+        busy=true;hurt(i,m,g,(riposte?M.parry.counter.out:1)*(a.sigs?.includes(mv[i])?M.signature.out:1));
       }else if(m.kind==='grapple'){
         if(!ok){say(pick(s,m.miss),i,'miss',m.pose);continue}
         busy=true;const [pos,w]=m.to;s.pos=pos;s.top=w==='me'?i:w==='you'?1-i:null;
@@ -114,9 +127,20 @@ function step(s,mv0,mv1){
     s.stall=s.pos==='range'||busy?0:s.stall+1;
   }
 
-  function hurt(i,m,g){
+  // Fighter i throws k at someone looking to parry. True if it is parried. Emits its own event either way.
+  function parried(i,k){
+    const a=s.f[i],d=s.f[1-i],P=M.parry,fits=k in P.fits;
+    const c=fits?clamp(P.base+P.fits[k]+(d.def-70)/150+(d.spd-a.spd)/300-(d.stun?.2:0)-(100-d.stam)/400,.05,.8):0;
+    const ok=rnd(s)<c,line=(t,r)=>say(t.replace('{m}',M.moves[k].name.toLowerCase()),1-i,'parry','block',{parry:r,versus:k});
+    cur(a).thrown++;                                            // counted before the event so the board matches it
+    if(!ok){line(fits?pick(s,P.lose):'{a} is looking to parry a punch, and here comes something else.','fail');return false}
+    cur(d).parries++;d.counter=P.counter.turns;a.streak=0;tire(i,P.tax);
+    line(pick(s,P.win),'success');return true;
+  }
+
+  function hurt(i,m,g,boost=1){
     const a=s.f[i],d=s.f[1-i];
-    const dmg=m.dmg*(.75+rnd(s)*.5)*(.55+a.pow/160)*(.55+.45*a.stam/100)*(g?g.soak:1)*M.tempos[a.plan.tempo].out*(a.order?.out||1);
+    const dmg=m.dmg*(.75+rnd(s)*.5)*(.55+a.pow/160)*(.55+.45*a.stam/100)*(g?g.soak:1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*boost;
     d[m.area]=clamp(d[m.area]-dmg,0,100);
     if(m.area==='body')tire(1-i,dmg*.5);
     cur(a).dmg+=dmg;cur(a).landed++;
@@ -192,7 +216,7 @@ function decide(s){
 function startRound(s,p0,p1){
   s.round++;
   [p0,p1].forEach((p,i)=>{
-    const f=s.f[i];f.plan=p;f.stun=0;f.order=null;f.switches=M.calls.switches;f.rs.push(blankRound());
+    const f=s.f[i];f.plan=p;f.stun=0;f.counter=f.streak=0;f.order=null;f.switches=M.calls.switches;f.rs.push(blankRound());
     if(s.round>1){f.stam=clamp(f.stam+24+f.car/5,0,100);for(const z of ['head','body'])f[z]=clamp(f[z]+4,0,100)}
   });
   s.cue=[null,null];s.asked=[{},{}];s.lastAsk=[-9,-9];s.n=0;setEdge(s);
@@ -293,13 +317,16 @@ function think(s,i){
   }
   const w=legal(s,i).map(k=>{
     const m=M.moves[k];let v;
-    if(m.kind==='defend')v=.28+(tired?.7:0)+(f.stun?.9:0)+(f.head<30?.25:0),v*=T.rest*(O.rest??1);
+    if(m.kind==='defend')v=.28+(tired?.7:0)+(f.stun?.9:0)+(f.head<30?.25:0),v*=T.rest*(O.rest??1)*(m.parry?(f.def/75)**2*1.5:1);
     else{
       v=odds(s,i,k)*(m.kind==='strike'?m.dmg/8:m.kind==='sub'?1.5:1)*Math.sqrt(f.ai[m.kind]||1)*(pull[k]||1);
       if(tired)v*=8/(m.cost+6)*.8;
       if(m.area&&d[m.area]<35)v*=1.6;
       if(d.stun&&m.kind==='strike')v*=1.8;
       if(m.kind==='grapple'&&s.top===1-i)v*=1.8;
+      if(f.streak>=2&&k in M.parry.fits)v*=M.parry.habit;
+      if(f.counter&&m.kind==='strike')v*=2.5;
+      if(f.sigs?.includes(k))v*=M.signature.love;
       if(k==='standup')v*=.1;
       if(k==='breakoff')v*=.5;
     }
@@ -310,5 +337,6 @@ function think(s,i){
   for(const [k,v] of w)if((r-=v)<=0)return k;
   return w[0][0];
 }
+M.STATE=4;                                   // bump with any change to saved fight state
 Object.assign(M,{create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,choose,chooseAI,adjust,adjustAI});
 }
