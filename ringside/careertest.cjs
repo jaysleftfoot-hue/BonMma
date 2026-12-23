@@ -7,6 +7,17 @@ const assert=require('assert'),C=MMA.career,save=TOTT.save,act=MMA.careerUI.act
 // an old save keeps its fighter and record and gets an empty unlock list
 assert.equal(save.me,'quill');assert.deepEqual(save.rec.quill,[3,1,0]);assert.deepEqual(save.unlocked,[]);assert.equal(save.career,null)
 for(const bad of [null,5,{},{unlocked:'x',career:{v:9}},{career:{v:1,me:{}}}]){const s=C.normalize(bad);assert.deepEqual(s.unlocked,[]);assert.equal(s.career,null)}
+// a career from before the style ratings keeps its record and the training already done
+for(const base of ['vance','brusk','callo']){
+ const o={v:1,base,me:{name:'Old Hand',nick:'x',style:'x'},stats:{str:78+6,pow:71,wre:49,sub:36,def:65,chin:67,car:63,spd:69},wear:{head:5,body:0,legs:0},ladder:['callo','brusk','dom','dunmo','renn','vance','quill','me','p-hale','p-soto','p-aldo','p-york','p-mann'].filter(x=>x!==base),rec:[4,1,0],streak:2,belt:false,defenses:0,titles:0,h2h:{},log:[],sigs:['jab'],camp:2,did:[],pick:'quill',bout:{opp:'quill',s:{v:4}}}
+ const s=C.normalize({unlocked:['dom'],career:JSON.parse(JSON.stringify(o))}),k=s.career
+ assert.equal(k.v,2);assert.deepEqual(k.rec,[4,1,0]);assert.equal(k.ladder.indexOf('me'),o.ladder.indexOf('me'));assert.equal(k.bout,null);assert.equal(k.camp,2);assert.deepEqual(s.unlocked,['dom'])
+ assert(MMA.STATS.every(z=>k.stats[z]>=10&&k.stats[z]<=99));if(base==='vance')assert(k.stats.str>=MMA.ratings('Boxer',73).str+5)
+ const again=JSON.stringify(s);assert.equal(JSON.stringify(C.normalize(JSON.parse(again))),again)
+}
+// a style keeps its ceiling however long it trains, and the overall is never printed
+{const s=C.normalize({}),k=C.start(s,{base:'vance',name:'Cap'});for(let i=0;i<300;i++){k.camp=1;C.train(k,['subs','wrestling','striking'][i%3])}
+ assert(k.stats.sub<=70&&k.stats.wre<=75&&k.stats.str>=98)}
 // Dom: open in the demo, locked in career, still an opponent
 assert(MMA.roster.some(f=>f.id==='dom'))
 assert.equal(C.start(save,{base:'dom',name:'X'}),null)
@@ -53,7 +64,7 @@ MMA.careerUI.dress();assert(strip())
  for(let i=0;i<6&&TOTT.G.s.phase!=='over';i++){tap('bell');tap('horn');await new Promise(r=>setTimeout(r,60))}
  assert.equal(TOTT.G.s.phase,'over');assert.equal(c.bout,null);assert.equal(c.log.length,1)
  tap('res',{res:'1'});assert(el('ores').innerHTML.includes('Continue career'));assert(!/undefined|NaN/.test(el('ores').innerHTML))
- act('hub');assert(el('cbody').innerHTML.includes('Fight history'));assert(!/undefined|NaN/.test(el('cbody').innerHTML))
+ act('hub');assert(!/overall/i.test(el('cbody').innerHTML));assert(el('cbody').innerHTML.includes('Fight history'));assert(!/undefined|NaN/.test(el('cbody').innerHTML))
  assert.deepEqual(save.rec.quill,[3,1,0])
  // demo fights stay out of the career
  act('quick');tap('start');assert.equal(TOTT.G.mode,'demo');for(let i=0;i<6&&TOTT.G.s.phase!=='over';i++){tap('bell');tap('horn');await new Promise(r=>setTimeout(r,60))}

@@ -20,7 +20,7 @@ function menu(){
   const a=by(save.me),b=by(G.opp);
   $('picks').innerHTML=M.roster.map(f=>`<button id="p-${f.id}" data-id="${f.id}" aria-pressed="${f.id===save.me}">${last(f)}<small>${f.style}</small></button>`).join('');
   $('tape').innerHTML=`<strong style="color:var(--red)">${a.name}</strong><span>versus</span><strong style="color:var(--sky)">${b.name}</strong>`+
-   [['str','Striking'],['pow','Power'],['wre','Wrestling'],['sub','Subs'],['def','Defence'],['chin','Chin'],['car','Cardio'],['spd','Speed']]
+   Object.entries(M.STAT_NAMES)
    .map(([k,n])=>`<i class="r"><u style="width:${a[k]}%"></u></i><span>${n}</span><i><u style="width:${b[k]}%"></u></i>`).join('');
   $('r3').setAttribute('aria-pressed',G.rounds===3);$('r5').setAttribute('aria-pressed',G.rounds===5);
   $('k10').setAttribute('aria-pressed',!!G.clock);$('k0').setAttribute('aria-pressed',!G.clock);

@@ -3,7 +3,7 @@
 const M=globalThis.MMA,C=M.career,T=globalThis.TOTT,{$,esc,save,store}=T,last=f=>f.name.split(' ').pop();
 // Bespoke art for a signature move. Moves without an entry use the shared animation.
 const sigArt=globalThis.BON_SIG_ART||{};
-const names={str:'Striking',pow:'Power',wre:'Wrestling',sub:'Subs',def:'Defence',chin:'Chin',car:'Cardio',spd:'Speed'};
+const names=M.STAT_NAMES;
 let draft={base:'vance',name:''},erase=false,news=null;
 
 // Rebind the career fighter's look after a load or a change of signature
@@ -47,7 +47,7 @@ function create(){
 function hub(){
   const c=save.career,r=C.rank(c),of=C.offers(c),foe=C.fighter(c.bout?.opp||c.pick,c),slots=C.slots(c),next=C.SLOTS.find(n=>n>c.rec[0]),wear=Object.entries(c.wear).filter(x=>x[1]>=1);
   const hurt=wear.length?'Carrying damage: '+wear.map(([z,v])=>z+' '+Math.round(100-v)+'%').join(', ')+'.':'Fully healthy.';
-  const edge=id=>{const a=C.me(c),b=C.fighter(id,c),sum=f=>['str','pow','wre','sub','def','chin','car','spd'].reduce((t,k)=>t+f[k],0)/8,d=sum(a)-sum(b);return d>3?'Favoured':d<-9?'Big step up':d<-3?'Underdog':'Even fight'};
+  const edge=id=>C.outlook(c,id);
   const lockd=c.bout?'disabled':'';
   return `${news?`<div class="news" role="status">${news.map(n=>`<p>${esc(n)}</p>`).join('')}</div>`:''}
    <div class="top"><div><h2>${esc(c.me.name)}</h2><p>${record(c.rec)}${c.streak>1?', '+c.streak+' wins in a row':''}${c.defenses?', '+c.defenses+' title defence'+(c.defenses>1?'s':''):''}</p></div><b>${C.rankName(r)}</b></div>
@@ -56,7 +56,7 @@ function hub(){
    ${of.map(o=>{const f=C.fighter(o.id,c),h=c.h2h[o.id];return `<button class="foe" id="cf-${o.id}" data-c="pick" data-v="${o.id}" aria-pressed="${c.pick===o.id}"><b>${o.rank===0?'C':'#'+o.rank}</b><span>${esc(f.name)}<small>${f.style}${h?', you are '+record(h)+' against them':''}</small></span><em>${o.title?'Title fight<br>':o.rival?'Rival<br>':''}${edge(o.id)}</em></button>`}).join('')}
    <h3>Training camp: ${c.camp} session${c.camp===1?'':'s'} left</h3>
    <p class="dim">${hurt}</p>
-   <div class="g2">${Object.entries(C.drills).map(([k,d])=>{const n=c.did.filter(x=>x===k).length,s=d.up&&Object.keys(d.up)[0];return `<button id="cd-${k}" data-c="train" data-v="${k}" ${c.camp<1||(d.heal?!wear.length:c.stats[s]>=C.CAP&&Object.keys(d.up).every(z=>c.stats[z]>=C.CAP))?'disabled':''}>${d.name}${n?' x'+n:''}<small>${d.note}${s?', '+Math.floor(c.stats[s])+(C.gain(c.stats[s])?' +'+C.gain(c.stats[s]):''):''}</small></button>`}).join('')}</div>`}
+   <div class="g2">${Object.entries(C.drills).map(([k,d])=>{const n=c.did.filter(x=>x===k).length,s=d.up&&Object.keys(d.up)[0];return `<button id="cd-${k}" data-c="train" data-v="${k}" ${c.camp<1||(d.heal?!wear.length:Object.keys(d.up).every(z=>c.stats[z]>=C.cap(c,z)))?'disabled':''}>${d.name}${n?' x'+n:''}<small>${d.note}${s?', '+Math.floor(c.stats[s])+(C.gain(c,s)?' +'+C.gain(c,s):', maxed'):''}</small></button>`}).join('')}</div>`}
    <h3>Signature moves: ${c.sigs.length} of ${slots}</h3>
    <p class="dim">${slots?'Your fighter lands these more often, hits harder with them and goes to them more.':''}${next?` ${slots?'Another':'Your first'} slot opens at ${next} wins.`:''}</p>
    ${slots?`<div class="g3">${C.signatures.map(k=>`<button id="cs-${k}" data-c="sig" data-v="${k}" aria-pressed="${c.sigs.includes(k)}" ${lockd||(!c.sigs.includes(k)&&c.sigs.length>=slots)?'disabled':''}>${M.moves[k].name}</button>`).join('')}</div>`:''}

@@ -16,12 +16,20 @@ const role=(s,i)=>s.sub?(s.sub.by===i?'subAtk':'subDef'):s.pos==='range'||s.pos=
 const legal=(s,i)=>Object.keys(M.moves).filter(k=>M.moves[k].from.includes(role(s,i)));
 const cur=f=>f.rs[f.rs.length-1];
 
+// Which ratings meet depends on where the fight is: hands on the feet, a mix in the clinch, grappling on the mat
+function skills(s,k,m,a,d){
+  if(m.kind==='sub')return [a.sub,d.sub*.5+d.wre*.5,240];
+  if(m.kind==='grapple')return k==='takedown'||k==='trip'||k==='tieup'?[a.wre,d.tdd,240]:s.top==null?[(a.wre+a.spd)/2,(d.wre+d.tdd)/2,260]:[a.wre*.7+a.sub*.3,d.wre*.7+d.sub*.3,260];
+  if(s.pos==='range')return [a.str,d.def,190];
+  if(s.pos==='clinch')return [a.str*.55+a.wre*.45,d.def*.5+d.tdd*.5,210];
+  return [a.wre*.6+a.str*.4,d.wre*.6+d.def*.4,220];
+}
 // Chance to land before the opponent's defensive choice is known
 function odds(s,i,k){
   const m=M.moves[k],a=s.f[i],d=s.f[1-i];
   if(m.acc==null)return null;
-  const [x,y]=m.kind==='strike'?[a.str,d.def]:m.kind==='sub'?[a.sub,(d.sub+d.wre)/2]:[a.wre,d.wre];
-  let p=m.acc+(x-y)/(m.kind==='grapple'?280:220)+(a.stam-d.stam)/450+a.focus;
+  const [x,y,scale]=skills(s,k,m,a,d);
+  let p=m.acc+(x-y)/scale+(a.stam-d.stam)/450+a.focus;
   if(a.stun)p-=.12; if(d.stun)p+=.14;
   if(m.kind==='strike'||m.kind==='grapple')p-=(100-a.legs)/900;
   p+=M.tempos[d.plan.tempo].open*(m.kind==='strike'?1:.5)+(a.plan.tempo==='safe'&&d.plan.tempo==='push'?M.counter:0)+planMod(s,i,k,m);
@@ -54,7 +62,7 @@ function step(s,mv0,mv1){
   const secs=Math.min(s.clock,Math.round(R.exchange[0]+rnd(s)*(R.exchange[1]-R.exchange[0])));
   s.clock-=secs;
   if(s.top!=null)cur(s.f[s.top]).ctrl+=secs;
-  const tire=(i,c)=>{const f=s.f[i];f.stam=clamp(f.stam-c*M.tempos[f.plan.tempo].gas*(f.order?.gas||1)*(1.45-f.car/125)*(1+(100-f.body)/220),0,100)};
+  const tire=(i,c)=>{const f=s.f[i];f.stam=clamp(f.stam-c*M.tempos[f.plan.tempo].gas*(f.order?.gas||1)*(1.55-f.car/125)*(1+(100-f.body)/220),0,100)};
 
   if(s.sub)lock(); else exchange();
 
@@ -130,7 +138,7 @@ function step(s,mv0,mv1){
   // Fighter i throws k at someone looking to parry. True if it is parried. Emits its own event either way.
   function parried(i,k){
     const a=s.f[i],d=s.f[1-i],P=M.parry,fits=k in P.fits;
-    const c=fits?clamp(P.base+P.fits[k]+(d.def-70)/150+(d.spd-a.spd)/300-(d.stun?.2:0)-(100-d.stam)/400,.05,.8):0;
+    const c=fits?clamp(P.base+P.fits[k]+(d.def-a.str)/200+(d.spd-a.spd)/300-(d.stun?.2:0)-(100-d.stam)/400,.05,.8):0;
     const ok=rnd(s)<c,line=(t,r)=>say(t.replace('{m}',M.moves[k].name.toLowerCase()),1-i,'parry','block',{parry:r,versus:k});
     cur(a).thrown++;                                            // counted before the event so the board matches it
     if(!ok){line(fits?pick(s,P.lose):'{a} is looking to parry a punch, and here comes something else.','fail');return false}
@@ -140,14 +148,14 @@ function step(s,mv0,mv1){
 
   function hurt(i,m,g,boost=1){
     const a=s.f[i],d=s.f[1-i];
-    const dmg=m.dmg*(.75+rnd(s)*.5)*(.55+a.pow/160)*(.55+.45*a.stam/100)*(g?g.soak:1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*boost;
+    const dmg=m.dmg*(.75+rnd(s)*.5)*(.51+a.pow/160)*(.55+.45*a.stam/100)*(g?g.soak:1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*boost;
     d[m.area]=clamp(d[m.area]-dmg,0,100);
     if(m.area==='body')tire(1-i,dmg*.5);
     cur(a).dmg+=dmg;cur(a).landed++;
     say(pick(s,m.hit),i,m.dmg>=10?'big':'hit',m.pose);
     const standing=s.top==null;
     if(m.area==='head'&&standing&&m.ko){
-      const k=m.ko*(a.pow/70)*(1+(100-d.head)/45)*(1.7-d.chin/100)*(g?.35:1)*(d.stun?1.7:1);
+      const k=m.ko*(a.pow/84)*(1+(100-d.head)/45)*(1.84-d.chin/100)*(g?.35:1)*(d.stun?1.7:1);
       if(rnd(s)<k){
         cur(a).kd++;
         if(d.head<30||rnd(s)<m.ko*.9){d.head=0;say('{d} is OUT! It is all over!',i,'end');return end(i,'KO',m.name)}
@@ -253,7 +261,7 @@ function choose(s,i,m,pick){
 }
 function chooseAI(s,i,m){
   const f=s.f[i],ahead=swing(s,i);
-  const w=m.options.map(({id})=>{const o=M.moments[m.id].options[id];let v=o.w*Math.exp(((o.stat?f[o.stat]:70)-70)/22);
+  const w=m.options.map(({id})=>{const o=M.moments[m.id].options[id];let v=o.w*Math.exp(((o.stat?f[o.stat]:78)-78)/24);
     if((o.gas||1)>1.2&&f.stam<30)v*=.4;
     if(id==='coast')v*=ahead>8?2.5:.3;if(id==='steal')v*=ahead<0?2:.7;
     if(id==='squeeze'&&f.stam<20)v*=.5;if(id==='explode'&&s.sub?.grip>70)v*=2.5;
@@ -317,7 +325,7 @@ function think(s,i){
   }
   const w=legal(s,i).map(k=>{
     const m=M.moves[k];let v;
-    if(m.kind==='defend')v=.28+(tired?.7:0)+(f.stun?.9:0)+(f.head<30?.25:0),v*=T.rest*(O.rest??1)*(m.parry?(f.def/75)**2*1.5:1);
+    if(m.kind==='defend')v=.28+(tired?.7:0)+(f.stun?.9:0)+(f.head<30?.25:0),v*=T.rest*(O.rest??1)*(m.parry?(f.def/85)**2*1.5:1);
     else{
       v=odds(s,i,k)*(m.kind==='strike'?m.dmg/8:m.kind==='sub'?1.5:1)*Math.sqrt(f.ai[m.kind]||1)*(pull[k]||1);
       if(tired)v*=8/(m.cost+6)*.8;
@@ -337,6 +345,6 @@ function think(s,i){
   for(const [k,v] of w)if((r-=v)<=0)return k;
   return w[0][0];
 }
-M.STATE=4;                                   // bump with any change to saved fight state
+M.STATE=5;                                   // bump with any change to saved fight state
 Object.assign(M,{create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,choose,chooseAI,adjust,adjustAI});
 }

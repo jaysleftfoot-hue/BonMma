@@ -2,24 +2,33 @@
 // save.unlocked  guest fighter IDs won in career. Survives starting a new career.
 // save.career    the current career, or null.
 {
-const M=globalThis.MMA,STATS=['str','pow','wre','sub','def','chin','car','spd'];
+const M=globalThis.MMA,STATS=M.STATS;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),last=n=>n.split(' ').pop();
 const template=id=>M.roster.find(f=>f.id===id)||(M.dom?.fighter.id===id?M.dom.fighter:null);
 
-// Prospects below the main roster. rig.skin picks existing art, drop is how far they sit under their model.
+// Prospects below the main roster. like picks existing art and the style, ovr is the hidden overall.
 const prospects=[
- {id:'p-hale', name:'Bix Hale',     nick:'Overtime',    like:'quill',drop:6},
- {id:'p-soto', name:'Nico Soto',    nick:'Half Step',   like:'dunmo',drop:8},
- {id:'p-aldo', name:'Pim Aldous',   nick:'The Clerk',   like:'renn', drop:10},
- {id:'p-york', name:'Garth Yorke',  nick:'Barn Door',   like:'brusk',drop:14},
- {id:'p-mann', name:'Lew Mannix',   nick:'First Shift', like:'vance',drop:13},
+ {id:'p-hale', name:'Bix Hale',     nick:'Overtime',    like:'quill',ovr:79},
+ {id:'p-soto', name:'Nico Soto',    nick:'Half Step',   like:'dunmo',ovr:77},
+ {id:'p-aldo', name:'Pim Aldous',   nick:'The Clerk',   like:'renn',ovr:75},
+ {id:'p-york', name:'Garth Yorke',  nick:'Barn Door',   like:'brusk',ovr:72},
+ {id:'p-mann', name:'Lew Mannix',   nick:'First Shift', like:'vance',ovr:70},
 ];
 const LADDER=['callo','brusk','dom','dunmo','renn','vance','quill','p-hale','p-soto','p-aldo','p-york','p-mann'];   // champion first
-const START_DROP=9,CAP=95;
+const START=73;                                     // a new career fighter's hidden overall
+// A style sets the ceiling: a boxer can learn to survive on the mat, never to own it
+const cap=(c,k)=>clamp(107+M.styles[c.me.style].shape[STATS.indexOf(k)],40,99);
+// Ratings before the style rework (career v1), used once to carry old training over
+const OLD={vance:[87,80,58,45,74,76,72,78],brusk:[71,78,86,66,70,84,84,68],renn:[60,56,70,90,68,68,82,74],dunmo:[84,72,54,48,75,68,76,84],quill:[79,93,70,52,63,92,68,70],callo:[75,70,75,74,74,74,78,74],dom:[74,87,83,68,68,85,71,64]};
+function migrate(c){
+  const t=template(c.base),now=M.ratings(t.style,START);c.me.style=t.style;
+  ['str','pow','wre','sub','def','chin','car','spd'].forEach((k,i)=>{now[k]=clamp(now[k]+clamp((c.stats?.[k]||0)-(OLD[c.base][i]-9),-5,40),10,cap(c,k))});
+  c.stats=now;c.v=2;
+}
 const drills={
  striking:{name:'Striking', note:'Accuracy',        up:{str:1}},
  power:   {name:'Power',    note:'Harder shots',    up:{pow:1}},
- wrestling:{name:'Wrestling',note:'Takedowns, control',up:{wre:1}},
+ wrestling:{name:'Wrestling',note:'Takedowns, control',up:{wre:1,tdd:.7}},
  subs:    {name:'Jiu-jitsu',note:'Submissions',     up:{sub:1}},
  defence: {name:'Defence',  note:'Guard and parry', up:{def:1,spd:.5}},
  cardio:  {name:'Cardio',   note:'Gas tank, chin',  up:{car:1,chin:.34}},
@@ -34,8 +43,9 @@ function normalize(save){
   s.rec=s.rec&&typeof s.rec==='object'?s.rec:{};
   s.unlocked=Array.isArray(s.unlocked)?[...new Set(s.unlocked.filter(x=>typeof x==='string'))]:[];
   const c=s.career;
-  if(!c||typeof c!=='object'||c.v!==1||!c.me?.name||!template(c.base)||!Array.isArray(c.ladder)||!c.ladder.includes('me'))s.career=null;
+  if(!c||typeof c!=='object'||![1,2].includes(c.v)||!c.me?.name||!template(c.base)||!Array.isArray(c.ladder)||!c.ladder.includes('me'))s.career=null;
   else{
+    if(c.v===1)migrate(c);
     c.ladder=c.ladder.filter(id=>id==='me'||fighter(id));
     for(const id of LADDER)if(id!==c.base&&!c.ladder.includes(id))c.ladder.push(id);   // fighters added in later versions
     c.sigs=(c.sigs||[]).filter(k=>M.moves[k]);
@@ -50,8 +60,8 @@ const playable=(save)=>[...M.roster.filter(f=>f.id!=='dom').map(f=>f.id),'dom'].
 function start(save,{base,name}){
   const t=template(base);
   if(!t||!playable(save).some(p=>p.id===base&&p.open))return null;
-  const stats={};for(const k of STATS)stats[k]=t[k]-START_DROP;
-  save.career={v:1,base,me:{name:cleanName(name)||t.name,nick:t.nick,style:t.style},stats,wear:{head:0,body:0,legs:0},
+  const stats=M.ratings(t.style,START);
+  save.career={v:2,base,me:{name:cleanName(name)||t.name,nick:t.nick,style:t.style},stats,wear:{head:0,body:0,legs:0},
     ladder:[...LADDER.filter(id=>id!==base),'me'],rec:[0,0,0],streak:0,belt:false,defenses:0,titles:0,h2h:{},log:[],sigs:[],camp:SESSIONS,did:[],pick:null,bout:null};
   save.career.pick=offers(save.career)[0].id;
   return save.career;
@@ -62,10 +72,9 @@ const rankName=n=>n===0?'Champion':'#'+n;
 function fighter(id,c){
   const p=prospects.find(p=>p.id===id),t=template(p?p.like:id);
   if(!t)return null;
-  const f={...t,ai:{...t.ai}};
-  if(p)Object.assign(f,{id:p.id,name:p.name,nick:p.nick,rig:{skin:p.like}});
-  const shift=-(p?.drop||0)+(c?.belt?Math.min(8,1+c.defenses):0);
-  if(shift)for(const k of STATS)f[k]=clamp(f[k]+shift,30,CAP);
+  const f={...t,ai:{...t.ai}},more=c?.belt?Math.min(6,1+c.defenses):0;
+  if(p)Object.assign(f,{id:p.id,name:p.name,nick:p.nick,rig:{skin:p.like}},M.ratings(t.style,p.ovr));
+  if(more)for(const k of STATS)f[k]=clamp(f[k]+more,10,99);
   return f;
 }
 function me(c){
@@ -88,13 +97,15 @@ function offers(c){
   }
   return out.map(id=>({id,rank:rank(c,id),title:r===0||rank(c,id)===0,rival:isRival(c,id)}));
 }
-const gain=v=>v>=CAP?0:v<66?3:v<76?2:1;
+const gain=(c,k)=>{const room=cap(c,k)-c.stats[k];return room<=0?0:room>16?3:room>5?2:1};
 function train(c,k){
   const d=drills[k];if(!d||c.camp<1||c.bout)return false;
   if(d.heal){if(!Object.values(c.wear).some(v=>v>0))return false;for(const z in c.wear)c.wear[z]=Math.max(0,c.wear[z]-d.heal)}
-  else{if(Object.keys(d.up).every(s=>c.stats[s]>=CAP))return false;for(const s in d.up)c.stats[s]=Math.min(CAP,c.stats[s]+gain(c.stats[s])*d.up[s])}
+  else{if(Object.keys(d.up).every(s=>c.stats[s]>=cap(c,s)))return false;for(const s in d.up)c.stats[s]=Math.min(Math.max(cap(c,s),c.stats[s]),c.stats[s]+gain(c,s)*d.up[s])}
   c.camp--;c.did.push(k);return true;
 }
+// How a matchup looks on paper, in words only. The overall itself stays hidden.
+function outlook(c,id){const d=M.overall(me(c))-M.overall(fighter(id,c));return d>4?'Favoured':d<-11?'Big step up':d<-4?'Underdog':'Even fight'}
 const slots=c=>SLOTS.filter(n=>c.rec[0]>=n).length;
 function toggleSig(c,k){
   if(!signatures.includes(k)||c.bout)return false;
@@ -143,5 +154,5 @@ function finish(save,s,corner=0,rnd=Math.random){
   c.bout=null;c.camp=SESSIONS+(res===0&&rival?1:0);c.did=[];c.pick=offers(c)[0]?.id||null;
   return {res,news,from:r0,to:rank(c),title};
 }
-M.career={normalize,start,playable,offers,fighter,me,train,toggleSig,slots,book,finish,rank,rankName,isRival,drills,signatures,template,gain,SLOTS,SESSIONS,CAP,cleanName};
+M.career={normalize,start,playable,offers,fighter,me,train,toggleSig,slots,book,finish,rank,rankName,isRival,drills,signatures,template,gain,SLOTS,SESSIONS,cap,outlook,cleanName};
 }

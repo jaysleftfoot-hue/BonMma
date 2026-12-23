@@ -30,7 +30,8 @@ Play it: open `BonMMA-Career.html`. Rebuild and test: `python3 verify.py`. `BonM
 - `ringside/more.js`: the parry art mapping.
 - `ringside/live.js`: refreshes when a fighter keeps an ID but changes skin.
 - `ringside/board.css`: the Cage button covered the control-time column, so it moved to the bottom right of the cage.
-- `verify.py`: runs `parrytest.cjs` and `careertest.cjs` too.
+- `ringside/dom.js`: his ratings, see Tuning.
+- `verify.py`: runs `parrytest.cjs`, `ratingtest.cjs` and `careertest.cjs` too.
 
 New files: `local/game/career.js` (rules, no page code), `local/game/career-ui.js`, and the two tests.
 
@@ -39,11 +40,18 @@ New files: `local/game/career.js` (rules, no page code), `local/game/career-ui.j
 ## Saves
 
 - Same browser key, `tott.v1`. New fields are `unlocked` (list) and `career` (object or null). Old saves load with an empty unlock list and keep their records.
+- Careers from before the style ratings are converted on load. Record, rank, unlocks and training carry over, and a fight in progress starts again.
 - Career fights save at every round break and resume there.
-- `MMA.STATE` is now 4. Increase it with any change to saved fight state.
+- `MMA.STATE` is now 5. Increase it with any change to saved fight state.
 
 ## Tuning
 
-- Your six submissions and AI weighting are kept as you set them. Dom wins about half of simulated fights, so his ratings are unchanged.
-- Parry numbers are in `parry` in `data.js`. In simulated fights, no parry option was a clear winner.
-- Played on autopilot, a career reaches the belt in about 22 fights.
+- **Style ratings.** Ratings now come from a style and a hidden overall (0 to 100), set in `styles` in `local/game/data.js`. A 90 boxer strikes in the high 90s with a ground game in the 50s. `MMA.overall(fighter)` reads it back. Do not show that number in the game.
+- **New rating: `tdd`**, takedown defence. Every fighter record needs all nine ratings in `MMA.STATS`.
+- **New fighters:** pick a style and an overall, then `MMA.ratings(style, overall)` gives the numbers. For a new style, add a row to `styles`.
+- **Dom** is a Power wrestler at 88. I replaced the provisional numbers in `ringside/dom.js`.
+- **The engine** compares striking on the feet, a mix in the clinch, and grappling on the mat.
+- **Balance check:** `node ringside/balance.cjs 60 86`. Equal overalls win about half the time in every style, and a 10-point gap wins about 76%.
+- Your six submissions and AI weighting are kept as you set them.
+- Parry numbers are in `parry` in `data.js`.
+- Played on autopilot, careers that win the belt take about 19 to 22 fights.

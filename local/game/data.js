@@ -1,14 +1,36 @@
 // DATA: everything you tune or extend lives here. No logic.
 {
+// STYLES. Each number is how far that rating sits from the fighter's overall. A 90 boxer strikes at 97
+// and has a 50-odd ground game; a 90 wrestler is the reverse. use = what the style is judged on.
+// lift = small correction so equal overalls win equally often across the whole roster (from ringside/balance.cjs).
+const STATS = ['str','pow','def','spd','chin','car','tdd','wre','sub'];
+const STAT_NAMES = {str:'Striking',pow:'Power',def:'Defence',spd:'Speed',chin:'Chin',car:'Cardio',tdd:'TD defence',wre:'Wrestling',sub:'Subs'};
+const styles = {
+ //                         str pow def spd chn car tdd wre sub
+ 'Boxer':          {shape:[  7, -2,  5,  3, -4, -3,-10,-34,-40], use:[.26,.14,.18,.12,.06,.08,.12,.02,.02], lift:0.6, ai:{strike:1.5,grapple:.5,sub:.6}},
+ 'Kickboxer':      {shape:[  6, -1,  3,  6, -7, -2,-12,-33,-36], use:[.25,.14,.15,.15,.05,.09,.13,.02,.02], lift:0.6, ai:{strike:1.5,grapple:.4,sub:.6}},
+ 'Brawler':        {shape:[ -1, 11,-11, -6, 11, -8,-10,-24,-34], use:[.20,.26,.08,.07,.18,.07,.10,.03,.01], lift:3.4, ai:{strike:1.7,grapple:.5,sub:.4}},
+ 'Wrestler':       {shape:[-18, -5,-10, -8,  2,  5,  6,  8,-13], use:[.07,.07,.07,.05,.09,.14,.16,.28,.07], lift:-2.5, ai:{strike:.8,grapple:1.7,sub:.8}},
+ 'Power wrestler': {shape:[-13,  7,-12,-13,  5, -6,  4,  6,-15], use:[.09,.16,.06,.04,.12,.08,.14,.25,.06], lift:0.4, ai:{strike:1.1,grapple:1.5,sub:.85}},
+ 'Submission':     {shape:[-22,-27,-10, -4, -6,  4, -8, -3,  9], use:[.06,.03,.08,.08,.06,.13,.08,.20,.28], lift:-1.3, ai:{strike:.7,grapple:1.4,sub:1.9}},
+ 'All-rounder':    {shape:[ -4, -7, -4, -4, -4, -1, -4, -5, -7], use:[.14,.10,.12,.10,.08,.12,.12,.12,.10], lift:-1.3, ai:{strike:1,grapple:1,sub:1}},
+};
+const rnd1 = v => Math.max(10,Math.min(99,Math.round(v)));
+// Ratings for a style at a given overall. twist = personal quirks on top.
+const ratings = (style,ovr,twist={}) => Object.fromEntries(STATS.map((k,i)=>[k,rnd1(ovr+styles[style].lift+styles[style].shape[i]+(twist[k]||0))]));
+// HIDDEN OVERALL, 0 to 100. Reads the ratings back through the style. Never shown as a number in the game.
+const overall = f => {const y=styles[f.style]||styles['All-rounder'],w=y.use.reduce((a,b)=>a+b,0);
+  return Math.max(0,Math.min(100,Math.round(STATS.reduce((t,k,i)=>t+y.use[i]*((f[k]??f.wre)-y.shape[i]-y.lift),0)/w)))};
+const make = ({ovr,twist,...f}) => ({...f,...ratings(f.style,ovr,twist),ai:{...styles[f.style].ai}});
+
 const roster = [
- // str=striking pow=power wre=wrestling sub=submissions def=striking defence chin car=cardio spd (0-100)
- {id:'vance', name:'Marrow Vance', nick:'The Lever',    style:'Boxer',        str:87,pow:80,wre:58,sub:45,def:74,chin:76,car:72,spd:78, skin:'#c98a5e',hair:'#2a1a12',ai:{strike:1.5,grapple:.5,sub:.6}},
- {id:'brusk', name:'Ilya Brusk',   nick:'Anvil',        style:'Wrestler',     str:71,pow:78,wre:86,sub:66,def:70,chin:84,car:84,spd:68, skin:'#f0bf95',hair:'#c9a24a',ai:{strike:.8,grapple:1.7,sub:.8}},
- {id:'renn',  name:'Kaito Renn',   nick:'Quiet Hands',  style:'Submission',   str:60,pow:56,wre:70,sub:90,def:68,chin:68,car:82,spd:74, skin:'#e3ad7c',hair:'#15131c',ai:{strike:.7,grapple:1.4,sub:1.9}},
- {id:'dunmo', name:'Osei Dunmore', nick:'Low Tide',     style:'Kickboxer',    str:84,pow:72,wre:54,sub:48,def:75,chin:68,car:76,spd:84, skin:'#7a4a30',hair:'#120c0a',ai:{strike:1.5,grapple:.4,sub:.6}},
- {id:'quill', name:'Rafa Quill',   nick:'Last Call',    style:'Brawler',      str:79,pow:93,wre:70,sub:52,def:63,chin:92,car:68,spd:70, skin:'#d59a6c',hair:'#8c2f1b',ai:{strike:1.7,grapple:.5,sub:.4}},
- {id:'callo', name:'Teo Calloway', nick:'Blueprint',    style:'All-rounder',  str:75,pow:70,wre:75,sub:74,def:74,chin:74,car:78,spd:74, skin:'#a86b45',hair:'#33241c',ai:{strike:1,grapple:1,sub:1}},
-];
+ {id:'vance', name:'Marrow Vance', nick:'The Lever',    style:'Boxer',      ovr:86, skin:'#c98a5e',hair:'#2a1a12'},
+ {id:'brusk', name:'Ilya Brusk',   nick:'Anvil',        style:'Wrestler',   ovr:89, skin:'#f0bf95',hair:'#c9a24a'},
+ {id:'renn',  name:'Kaito Renn',   nick:'Quiet Hands',  style:'Submission', ovr:86, skin:'#e3ad7c',hair:'#15131c'},
+ {id:'dunmo', name:'Osei Dunmore', nick:'Low Tide',     style:'Kickboxer',  ovr:88, skin:'#7a4a30',hair:'#120c0a'},
+ {id:'quill', name:'Rafa Quill',   nick:'Last Call',    style:'Brawler',    ovr:84, skin:'#d59a6c',hair:'#8c2f1b'},
+ {id:'callo', name:'Teo Calloway', nick:'Blueprint',    style:'All-rounder',ovr:91, skin:'#a86b45',hair:'#33241c'},
+].map(make);
 
 // MOVES. from: roles where it is legal. Roles: range, clinch, and guard/side/mount/back + Top/Bot.
 // kind: strike | grapple | sub | defend. to: [position, who ends on top: 'me' | 'you' | null]
@@ -72,8 +94,8 @@ const moves = {
 // Clinch beats Ground (underhooks and the fence kill the shot). skill: which stats decide the fit.
 const areas = {
  feet:  {name:'Feet',  beats:'clinch',skill:{str:.45,pow:.2,def:.2,spd:.15}},
- clinch:{name:'Clinch',beats:'ground',skill:{wre:.35,str:.25,pow:.2,chin:.2}},
- ground:{name:'Ground',beats:'feet',  skill:{wre:.55,sub:.45}},
+ clinch:{name:'Clinch',beats:'ground',skill:{wre:.4,str:.3,pow:.2,chin:.1}},
+ ground:{name:'Ground',beats:'feet',  skill:{wre:.5,sub:.35,tdd:.15}},
 };
 // out: damage dealt, open: how much easier you are to hit, gas: stamina cost, rest: how often you play safe
 const tempos = {
@@ -196,5 +218,5 @@ const calls = {switches:2, gap:2, counter:.10};   // plan switches per round, ex
 
 const rules = {roundSecs:300, exchange:[13,24], stallLimit:5, foulRate:.012, foulPointAt:2, foulDQAt:4};
 const judges = ['Harlow','Pike','Santoro'];
-globalThis.MMA = {roster,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,rules,judges};
+globalThis.MMA = {roster,styles,STATS,STAT_NAMES,ratings,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,rules,judges};
 }

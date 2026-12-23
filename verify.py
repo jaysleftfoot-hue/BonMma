@@ -16,6 +16,6 @@ if built!=Path('BonMMA-Dom.html').read_bytes():
  if '--baseline' in sys.argv:sys.exit(1)
 else: print('Exact match with packaged demo.')
 run(sys.executable,'ringside/contact_test.py')
-for name in ['rigtest','extratest','subtest','hudtest','boardtest','parrytest','careertest']:
+for name in ['rigtest','extratest','subtest','hudtest','boardtest','parrytest','ratingtest','careertest']:
  run('node','ringside/'+name+'.cjs')
 print('All automated checks completed.')
