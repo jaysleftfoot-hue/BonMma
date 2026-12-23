@@ -47,7 +47,7 @@ New files: `local/game/career.js` (rules, no page code), `local/game/career-ui.j
 
 ## Roster: 15 fighters
 
-Five per specialty, in `roster` in `local/game/data.js`. Dom is the 15th and still comes from `ringside/dom.js`, now at a hidden overall of 95, the best in the game.
+Five per specialty, in `roster` in `local/game/data.js`. Dom is the 15th and still comes from `ringside/dom.js`, now at an overall of 95, the best in the game.
 
 - **Boxing:** Vance, Dunmore, Quill, Soto, Mannix
 - **Wrestling:** Brusk, Dom, Hale, Kove, Yorke
@@ -55,19 +55,19 @@ Five per specialty, in `roster` in `local/game/data.js`. Dom is the 15th and sti
 
 **Eight of them borrow art through `rig.skin` and need their own look:** Soto (dunmo), Mannix (vance), Hale (quill), Kove (callo), Yorke (brusk), Ferran (callo), Aldous (renn), Strand (vance). When a skin is ready, add it to `skins.json` under the fighter's ID and remove his `rig` line.
 
-The menu is now three columns with a You / Opponent switch. Dom keeps his portrait inside the Wrestling column and his nickname moved to the matchup panel. That replaced the Dom button code in `build.py` and `style.css`. Do not sort fighters by strength on screen, since overalls are hidden.
+The menu is now three columns with a You / Opponent switch. Dom keeps his portrait inside the Wrestling column and his nickname moved to the matchup panel. That replaced the Dom button code in `build.py` and `style.css`.
 
 ## Automatic fights
 
 - **About two decisions a round.** Most moments now settle themselves. `MMA.wants` decides which ones stop the fight for the player: hurt fighters, submissions and parries first, then a quiet-round choice. Limits are in `checks` in `data.js`.
 - **Tendencies.** Ten habits per fighter, 0 to 100, in `tendTable` by style, with personal ones in `twists` (Dom's are also in `ringside/dom.js` as `tend`). They steer every automatic move, call and plan. The menu shows the two strongest in words.
-- **Three hidden stats**, 0 to 100, in `hiddenBy` in `data.js` (Dom's are also in `ringside/dom.js`): `iq` (smart calls over habit, better plans and adjustments), `agg` (pace and risk) and `fat` (fatigue rate, higher tires faster). Never show them, in numbers or words. They are separate from the hidden overall.
+- **Three hidden stats**, 0 to 100, in `hiddenBy` in `data.js` (Dom's are also in `ringside/dom.js`): `iq` (smart calls over habit, better plans and adjustments), `agg` (pace and risk) and `fat` (fatigue rate, higher tires faster). Never show them, in numbers or words. They are separate from the overall.
 - Commentary has a new line, "Vance's instinct: get up now." It has no action and needs no art.
 - Submissions finish or fail sooner. The lock loop plays for fewer exchanges than before.
 
 ## Tuning
 
-- **Style ratings.** Ratings now come from a style and a hidden overall (0 to 100), set in `styles` in `local/game/data.js`. A 90 boxer strikes in the high 90s with a ground game in the 50s. `MMA.overall(fighter)` reads it back. Do not show that number in the game.
+- **Style ratings.** Ratings now come from a style and an overall (0 to 100), set in `styles` in `local/game/data.js`. A 90 boxer strikes in the high 90s with a ground game in the 50s. `MMA.overall(fighter)` reads it back. It now shows as a number on the matchup panel, with every rating as a number in place of bars.
 - **New rating: `tdd`**, takedown defence. Every fighter record needs all eleven ratings in `MMA.STATS`.
 - **New fighters:** pick a style and an overall, then `MMA.ratings(style, overall)` gives the numbers. For a new style, add a row to `styles`.
 - **Dom** is a Power wrestler at 95. I replaced the provisional numbers in `ringside/dom.js`.

@@ -63,7 +63,7 @@ const clinchOff = (f,grappling) => {const g=(f.gof+f.wre)/2,w=grappling?.2:.65;r
 // know these. A fighter only attempts, and only shows the animation for, techniques his rating has reached.
 const subNeed = {rnc:0,kimura:0,americana:50,guillotine:55,armtriangle:60,armbarT:65,triangle:70,ankle:75,kneebar:80,omoplata:86};
 const knows = (f,k) => (f.bjj??f.sub)>=(subNeed[k]??0);
-// HIDDEN OVERALL, 0 to 100. Reads the ratings back through the style. Never shown as a number in the game.
+// OVERALL, 0 to 100. Reads the ratings back through the style. Shown on the matchup panel.
 // Finds the overall whose ratings carry the same weighted total, so a rating stuck at 99 does not drag it down.
 const totals = {};
 const overall = f => {
@@ -127,7 +127,7 @@ const twists = {
  callo:{jab:62,parry:62,subs:68},renn:{subs:94,clinch:40},'p-ferr':{subs:96,shoot:40,scramble:8},'p-aldo':{subs:78,parry:55},'p-stra':{shoot:90,clinch:70,finish:70},
 };
 // THE ROSTER: five boxers, five wrestlers, five jiu-jitsu artists (Dom is added from ringside/dom.js).
-// spec = the group on the menu, tag = what the menu calls him, style = the engine profile, ovr = hidden overall,
+// spec = the group on the menu, tag = what the menu calls him, style = the engine profile, ovr = overall,
 // twist = ratings that differ from the style, rig.skin = whose art he borrows until he has his own.
 const specs = ['Boxing','Wrestling','Jiu-jitsu'];
 const roster = [

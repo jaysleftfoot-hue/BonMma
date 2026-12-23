@@ -115,7 +115,10 @@ body{font:15px/1.24 system-ui,sans-serif;background:#08090c}
 #picks .spec{display:grid;gap:5px;min-width:0}#picks h3{margin:4px 0 0;font:700 13px/1.2 system-ui;text-align:center;color:#fff}
 #app #picks .spec button{min-height:46px;padding:4px 3px;font-size:15px}#app #picks .spec small{font-size:11px;line-height:1.15}
 #app #picks .me{background:#ee433c42;border-color:#ff7970;color:#fff}#app #picks .opp,#app #picks .opp[aria-pressed=true]{background:#2f86d650;border-color:#75caff;color:#fff}
-#app #menu .vs{grid-template-columns:minmax(0,1fr) 104px minmax(0,1fr)}#app #menu .vs span{font:500 13px/1.25 system-ui;white-space:nowrap;color:#fff}#app #menu .vs em{font:500 12px/1.3 system-ui}
+#app #menu .vs{grid-template-columns:minmax(0,1fr) 104px minmax(0,1fr)}#app #menu .vs span{font:500 13px/1.25 system-ui;white-space:nowrap;color:#fff}/* Matchup numbers: the better side is bright */
+#app #menu .vs b{font:600 16px/1.3 system-ui;font-variant-numeric:tabular-nums;color:#cfd4dd}#app #menu .vs b.up{color:#fff;font-weight:800}
+#app #menu .vs b.ovr{font-size:34px;line-height:1.1;font-weight:800;color:#ffda54}
+#app #menu .vs em{font:500 12px/1.3 system-ui}
 #app #picks #slots button{background:#12141e90;border-color:#ffffff42;color:#fff}#app #picks #slots #pickme[aria-pressed=true]{background:#ee433c70;border-color:#ff9a93}#app #picks #slots #pickopp[aria-pressed=true]{background:#2f86d670;border-color:#a5dcff}
 #app #picks #p-dom{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;column-gap:2px;text-align:left}
 #app #picks #p-dom::before{content:"";grid-row:1/3;width:34px;height:32px;background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAOCAYAAAAmL5yKAAABeklEQVR4nG2TPUsDQRCGnxMrC3dTGTRIFmKICEnAwpgqRYSAP8FCCxFrCwttbGKnlYXYRRAbG20UY2ElCCo2fqBCgogfICRnIWgzFnpr7nJPtfvuzjszO6xDAK2MtO6bbs3xtKZbc4L3fYJWRnKjefRXDYDLh1cAsokoAAcXL9a0zUArI43hIQbvr8kmojY4SDYR5eDixZo4weAgu9NFepK95OY3rfb6IbaSzrAsXpCHSsW42Vuw+0ih3F4BQLTbse5B6uuTqFSMSKFstaZbc9DKSKk0IaXShGhlRCsjWzfvIo0z0cpIc3vJ6sEzrYx0AOx/u75s45droRWEnbW9wencGPHZClAB+Fv/0jhe/GuhYlvoBIicX5Ebzbdl81CpGO7tE+7tE43jRatHCmXxPSLARnGATDrum4LH4c4JAJl0nJHV6n8F3ki0MnLy+AnUyYA1WV6p+oxmjqr+MbailZGpZB/5/i4y6Ti0GAG83T3b7KEGwZbCaP0LP1x8pxYnX471AAAAAElFTkSuQmCC") center/contain no-repeat;image-rendering:pixelated}
@@ -294,7 +297,7 @@ const clinchOff = (f,grappling) => {const g=(f.gof+f.wre)/2,w=grappling?.2:.65;r
 // know these. A fighter only attempts, and only shows the animation for, techniques his rating has reached.
 const subNeed = {rnc:0,kimura:0,americana:50,guillotine:55,armtriangle:60,armbarT:65,triangle:70,ankle:75,kneebar:80,omoplata:86};
 const knows = (f,k) => (f.bjj??f.sub)>=(subNeed[k]??0);
-// HIDDEN OVERALL, 0 to 100. Reads the ratings back through the style. Never shown as a number in the game.
+// OVERALL, 0 to 100. Reads the ratings back through the style. Shown on the matchup panel.
 // Finds the overall whose ratings carry the same weighted total, so a rating stuck at 99 does not drag it down.
 const totals = {};
 const overall = f => {
@@ -358,7 +361,7 @@ const twists = {
  callo:{jab:62,parry:62,subs:68},renn:{subs:94,clinch:40},'p-ferr':{subs:96,shoot:40,scramble:8},'p-aldo':{subs:78,parry:55},'p-stra':{shoot:90,clinch:70,finish:70},
 };
 // THE ROSTER: five boxers, five wrestlers, five jiu-jitsu artists (Dom is added from ringside/dom.js).
-// spec = the group on the menu, tag = what the menu calls him, style = the engine profile, ovr = hidden overall,
+// spec = the group on the menu, tag = what the menu calls him, style = the engine profile, ovr = overall,
 // twist = ratings that differ from the style, rig.skin = whose art he borrows until he has his own.
 const specs = ['Boxing','Wrestling','Jiu-jitsu'];
 const roster = [
@@ -1693,13 +1696,13 @@ function show(n){G.screen=n;$('menu').hidden=n!=='menu';$('fight').hidden=n!=='f
 function menu(){
   if(G.opp===save.me)newOpp();
   const a=by(save.me),b=by(G.opp);$('slow').hidden=$('freeze').hidden=false;$('xray').hidden=false;
-  // One column per specialty. No ranking order here: overalls stay hidden
+  // One column per specialty
   const slot=G.slot==='opp'?'opp':'me';
   $('picks').innerHTML=`<div id="slots"><button id="pickme" aria-pressed="${slot==='me'}">You<small>${last(a)}</small></button><button id="pickopp" aria-pressed="${slot==='opp'}">Opponent<small>${last(b)}</small></button></div>`+
    M.specs.map(sp=>`<div class="spec"><h3>${sp}</h3>${M.roster.filter(f=>f.spec===sp).map(f=>`<button id="p-${f.id}" data-id="${f.id}" class="${f.id===save.me?'me':f.id===G.opp?'opp':''}" aria-pressed="${f.id===(slot==='me'?save.me:G.opp)}" aria-label="${f.name}, “${f.nick}”, ${f.tag}">${last(f)}<small>${f.tag}</small></button>`).join('')}</div>`).join('');
   $('tape').innerHTML=`<strong style="color:var(--red)">${a.name}</strong><span>versus</span><strong style="color:var(--sky)">${b.name}</strong><em>“${a.nick}”</em><span></span><em>“${b.nick}”</em>`+
-   Object.entries(M.STAT_NAMES)
-   .map(([k,n])=>`<i class="r"><u style="width:${a[k]}%"></u></i><span>${n}</span><i><u style="width:${b[k]}%"></u></i>`).join('');
+   [['Overall',M.overall(a),M.overall(b)],...Object.entries(M.STAT_NAMES).map(([k,n])=>[n,a[k],b[k]])]
+   .map(([n,x,y],i)=>`<b class="${i?'':'ovr'}${x>y?' up':''}">${x}</b><span>${n}</span><b class="${i?'':'ovr'}${y>x?' up':''}">${y}</b>`).join('');
   // The two strongest habits of each fighter, in words
   const read=f=>M.TENDS.map(k=>[k,M.tend(f,k)-50]).sort((x,y)=>Math.abs(y[1])*(y[1]>0?1.4:1)-Math.abs(x[1])*(x[1]>0?1.4:1)).slice(0,2).map(([k,v])=>M.habits[k][v>0?0:1]).join('. ')+'.';
   const subs=Object.keys(M.subNeed),knows=f=>subs.filter(k=>M.knows(f,k)).length+' of '+subs.length;
