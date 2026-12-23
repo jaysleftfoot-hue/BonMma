@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tale of the Tape</title>
+<meta name="claude:search" content="A retro pixel-art, text-based mixed martial arts game for iPhone. Pick a fighter, choose feet, clinch or ground and a tempo before each round, change the plan mid-round, answer quick decisions when the fight turns, and win by knockout, submission, stoppage or judges' scorecards. Blue 8-bit look with a cage scene and running commentary. Also known as an MMA simulator, cage fighting RPG or text combat game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tale of the Tape">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap">
+<style>
+/* One palette, day and night: NES blue ground, red corner, sky corner, yellow for what matters */
+:root{color-scheme:dark;--bg:#1b2a8c;--deep:#111b5e;--line:#4d62d6;--ink:#fff;--dim:#c3cdff;--red:#ff5a5f;--sky:#74dcff;--gold:#ffd93b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:20px/1.15 VT323,ui-monospace,Menlo,monospace;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+#app{height:100%;max-width:520px;margin:auto;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2{font-family:"Press Start 2P",VT323,monospace;font-weight:400;margin:0;line-height:1.3}
+button{font:inherit;color:inherit;background:var(--deep);border:2px solid var(--line);min-height:44px;padding:4px 6px;border-radius:0;touch-action:manipulation;cursor:pointer}
+button:active{background:var(--line)}button:focus-visible{outline:3px solid var(--gold);outline-offset:-1px}
+button:disabled{opacity:.4}
+button.go{background:var(--gold);border-color:var(--gold);color:#111b5e;font-size:26px;min-height:54px;width:100%}
+canvas{display:block;width:100%;image-rendering:pixelated;background:#0c1340}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+</style></head><body><main id="app">
+<style>
+#hud{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;padding:8px 12px;align-items:start}
+#clock{text-align:center;font-size:30px;line-height:.9}#clock small{display:block;font-size:17px;color:var(--dim);line-height:1.2}
+.v b{display:block;font-weight:400;font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v0 b{color:var(--red)}.v1 b{color:var(--sky)}
+.v p{margin:3px 0 0;display:grid;grid-template-columns:42px 1fr;align-items:center;font-size:16px;line-height:1;color:var(--dim)}
+.v i{display:block;height:9px;background:var(--deep)}.v i u{display:block;height:100%;background:#fff;transition:width .25s steps(5)}
+.v .low u{background:var(--red)}.v .st u{background:var(--gold)}
+#stage{position:relative}#posn{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:18px;color:#111b5e}
+#grip{padding:6px 12px;background:var(--deep);display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;font-size:18px}
+#grip i{height:14px;background:var(--bg)}#grip u{display:block;height:100%;background:var(--red);transition:width .25s steps(6)}
+#log{flex:1 1 90px;min-height:76px;overflow-y:auto;padding:8px 12px;margin:0;background:var(--deep);-webkit-overflow-scrolling:touch}
+#log p{margin:0 0 5px}#log .w0::before,#log .w1::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;background:var(--red)}
+#log .w1::before{background:var(--sky)}#log .miss,#log .def{color:var(--dim)}#log .big,#log .end{color:var(--gold)}
+#acts{padding:8px 10px 10px;display:grid;gap:7px}
+#acts .three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#acts button{line-height:1.05}#acts small{display:block;font-size:16px;color:var(--dim);margin-top:2px}
+#acts .area{min-height:80px;font-size:26px}#acts .tempo{min-height:52px;font-size:18px;padding:4px 1px}#acts .t3{grid-template-columns:1.3fr 1fr 1.1fr}
+#acts [aria-pressed=true]{background:var(--red);border-color:#fff;color:#111b5e}#acts [aria-pressed=true] small{color:#111b5e}
+#acts.live{min-height:246px;align-content:start}
+#acts.live .area,#acts.live .tempo{min-height:46px;font-size:20px}#acts.live .tempo{font-size:18px}
+#acts .edge{color:var(--gold)}
+#acts h2{font:400 25px/1.1 VT323,ui-monospace,Menlo,monospace;text-align:center;color:var(--gold)}
+#acts .opt4{text-align:left;padding:6px 12px;min-height:52px;font-size:22px;width:100%}#acts .opt4 small{margin:1px 0 0}
+#acts .four .opt4{min-height:44px;padding:3px 12px;font-size:20px}
+#tm{height:8px;background:var(--deep)}#tm u{display:block;height:100%;background:var(--gold)}
+@keyframes drain{to{width:0}}
+.good{color:var(--gold)}.bad{color:var(--red)}td small{color:var(--dim);font-size:16px;display:block}
+#acts p{margin:0;font-size:18px;text-align:center}
+#read{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:16px;text-align:center;color:var(--sky)}
+#read i{display:block;height:7px;background:var(--deep);margin-top:2px}#read u{display:block;height:100%;background:var(--sky)}
+#log time{color:var(--dim);margin-right:8px;font-size:18px}#log .bell,#log .call{color:var(--gold);border-top:2px solid var(--line);padding-top:5px}
+#log .call2{color:#fff;background:var(--bg);padding:3px 6px}
+#log .bell::before,#log .call::before{display:none!important}
+@media(max-height:660px){#stage canvas{height:104px;object-fit:cover}#acts .area{min-height:62px}#acts .tempo{min-height:44px}#acts .opt{display:none}#acts.live{min-height:0}#acts .opt4{min-height:44px}#log{min-height:60px}}
+#menu,#over{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.pad{padding:14px 14px 18px;display:grid;gap:12px}
+#menu h1{font-size:clamp(20px,6.4vw,30px);text-align:center;padding:18px 8px 12px}
+#picks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#picks button[aria-pressed=true]{background:var(--red);border-color:#fff;color:#111b5e}
+#picks small{display:block;font-size:16px}
+.vs{display:grid;grid-template-columns:1fr 92px 1fr;column-gap:4px;row-gap:5px;text-align:center;align-items:center;font-size:18px}
+.vs span{color:var(--dim)}.vs i{display:block;height:12px;background:var(--deep)}.vs i u{display:block;height:100%;background:var(--sky)}
+.vs i.r u{background:var(--red);margin-left:auto}.vs strong{font-weight:400;font-size:22px}
+#start{position:sticky;bottom:10px;z-index:1}#menu .vs span{font-size:17px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:6px}.row [aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+#again{position:sticky;bottom:10px}#over h2{font-size:clamp(18px,5.6vw,26px);text-align:center}
+table{width:100%;border-collapse:collapse;text-align:center}td,th{padding:4px;font-weight:400;border-bottom:2px solid var(--line)}th{color:var(--dim)}
+td:first-child,th:first-child{text-align:left}
+.c{text-align:center;margin:0}
+</style>
+
+<section id="menu">
+ <h1>Tale of the Tape</h1>
+ <canvas id="tcv" width="180" height="84" role="img" aria-label="Your fighter facing the opponent in the cage"></canvas>
+ <div class="pad">
+  <div id="picks" aria-label="Choose your fighter"></div>
+  <div class="vs" id="tape"></div>
+  <button id="swap">Change opponent</button>
+  <div class="row"><button id="r3">3 rounds</button><button id="r5">5 rounds, title</button></div>
+  <div class="row"><button id="k10">10s decision clock</button><button id="k0">No clock</button></div>
+  <button class="go" id="start">Fight</button>
+  <p class="c" id="record"></p>
+ </div>
+</section>
+
+<section id="fight" hidden style="display:contents">
+ <div id="fwrap" style="flex:1;display:flex;flex-direction:column;min-height:0">
+ <div id="hud"><div class="v v0" id="v0"></div><div id="clock"></div><div class="v v1" id="v1"></div></div>
+ <div id="stage"><canvas id="cv" width="180" height="84" role="img" aria-label="The fight"></canvas><div id="posn"></div></div>
+ <div id="grip" hidden><span>Free</span><i><u></u></i><span>Tap</span></div>
+ <div id="log" aria-live="polite"></div>
+ <div id="acts"></div>
+ </div>
+</section>
+
+<section id="over" hidden><canvas id="ocv" width="180" height="84" role="img" aria-label="The result in the cage"></canvas><div class="pad" id="ores"></div></section>
+</main>
+<script src="data.js"></script><script src="engine.js"></script><script src="art.js"></script><script src="sprites.js"></script><script src="ui.js"></script>
+</body></html>

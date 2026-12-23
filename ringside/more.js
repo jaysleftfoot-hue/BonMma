@@ -1,0 +1,73 @@
+const tracks=EXTRA_CLIPS,artURLs=EXTRA_SHEETS,loaded={}
+function sheet(k){
+ if(!artURLs[k])return atlas
+ if(!loaded[k]){const im=new Image;loaded[k]=im;im.src=artURLs[k]}
+ return loaded[k]
+}
+const labels={gnp:'Ground punch',gelbow:'Ground elbow',fightarm:'Hand fight',jam:'Bicep jam',control:'Posture control',cover:'Cover up',blockC:'Clinch block',sprawlC:'Clinch sprawl',dirty:'Short uppercut',upelbow:'Elbow from guard',standup:'Disengage',getup:'Get up',reguard:'Recover guard',turnin:'Turn in',down:'Knockdown',ko:'Knockout',rain:'Mounted barrage',win:'Victory'}
+const title=k=>k.replace(/^(.*?)(guard|side|mount|back)?$/,(_,a,b)=>(labels[a]||a[0].toUpperCase()+a.slice(1))+(b?' · '+b:''))
+const reel=[...new Set(['jamguard','gnpguard','coverguard','gelbowguard','upelbow','sweep',...Object.keys(tracks)])]
+picker.innerHTML='<option value="motion">Fight exchanges</option>'+picker.innerHTML+'<optgroup label="Individual exchanges">'+reel.map(k=>'<option value="m-'+k+'">'+title(k)+'</option>').join('')+'</optgroup>'
+const choose=picker.onchange
+let single=null
+picker.onchange=()=>{
+ if(picker.value!=='motion'&&!picker.value.startsWith('m-'))return choose()
+ single=tracks[picker.value.slice(2)]?picker.value.slice(2):null
+ mode='motion';grappling=false;resetReel()
+}
+picker.value='motion';picker.onchange()
+function exchange(menu,v,acts,t){
+ if(menu){
+  if(mode!=='motion')return
+  const u=(time-epoch)/1500,k=single||reel[Math.floor(u)%reel.length]
+  return [k,0,reduce?16:Math.min(40,Math.floor(u%1*46))]
+ }
+ const e=acts.event
+ if(!e){
+  const winner=acts.indexOf('win')
+  if(winner>=0)return [acts.includes('out')?'ko':'win',winner,40]
+  return
+ }
+ const {action,pos,top,kind,who}=e
+ let k=action,lead=top??who
+ if(kind==='end'&&['KO','TKO'].includes(e.method))return top==null?['ko',who,reduce?40:Math.min(40,Math.floor(t/2))]:['control'+pos,top,20]
+ if(e.text.includes('is DOWN!'))k='down'
+ else if(!['hit','miss','def','move','big'].includes(kind)||kind==='big'&&!e.pose)return
+ else if(tracks[action+pos])k=action+pos
+ else if(pos==='clinch'&&tracks[action+'C'])k=action+'C'
+ if(!tracks[k])return
+ const p=Math.min(1,t/(kind==='def'?37:kind==='big'?70:53))
+ let j=Math.floor(40*p),avoid=0
+ if(kind==='miss'){
+  if(['gnp','gelbow','rain'].includes(action))k='jam'+pos
+  else if(['jab','cross','hook','dirty','elbow','knee'].includes(action))avoid=Math.round(7*Math.sin(Math.PI*p))
+  else j=Math.round(12*Math.sin(Math.PI*p))
+ }
+ return [k,lead,reduce?kind==='miss'?0:kind==='move'||k==='down'?40:16:j,avoid]
+}
+function playExchange(x,w,f,[k,who,j,avoid],menu){
+ let [a,ax,b,bx,z,rev]=tracks[k][j]
+ if(avoid){b=tracks[k][0][2];bx+=avoid}
+ const actors=[[b,bx,1-who],[a,ax,who]]
+ if(rev)actors.reverse()
+ if(z>=0)actors.push([z,...actors[0].slice(1)])
+ const mat=/guard$|side$|mount$|back$|^(upelbow|rain|turnin|bridge|sweep)$/.test(k)&&!/^getup|^standup/.test(k)
+ const u=j/40
+ const grounded=mat?1:/^(standup|getup)/.test(k)?Math.max(0,1-u*1.7):k==='down'?Math.max(0,u*2-1):0
+ const scale=1+(Math.min(1.32,w/76)-1)*grounded
+ for(const [cell,off,i] of actors){
+  x.save();x.translate(Math.round(w/2+(who?-off:off)*scale),Math.round(73-2*grounded));x.scale(i?-scale:scale,scale)
+  if(cell!==z){x.fillStyle='#33394b45';x.beginPath();x.ellipse(0,1,14,2,0,0,7);x.fill()}
+  rigs.paint(x,f[i],i,'exchange/'+k,j,i===who?'lead':'partner',cell===z?'overlay':'body',sheet(skinOf(f[i])+i),cell)
+  x.restore()
+ }
+ if(menu){
+  x.save();x.setTransform(1,0,0,1,0,0);x.textAlign='center';x.font='bold 11px monospace'
+  x.fillStyle='#090d18ed';x.fillRect(0,15,w*2,15);x.fillStyle='#ffda54';x.fillText(title(k).toUpperCase(),w,26,w*2-10);x.restore()
+ }
+}
+if(reduce){
+ const button=$('freeze'),pause=button.onclick
+ button.textContent='Play'
+ button.onclick=()=>{reduce=false;resetReel();button.onclick=pause}
+}

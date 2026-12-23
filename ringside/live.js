@@ -1,0 +1,141 @@
+(()=>{
+const M=MMA,original=M.draw,atlas=new Image,clips=CLIPS,ads=ADS.map(url=>{let a=new Image;a.src=url;return a})
+let reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
+RIG_FACTORY
+const rigs=M.rigs=createBonRig(RIG_SKINS,'vance'),skinOf=rigs.skin
+atlas.src='RIG'
+const shots=['punch','bodyPunch','lowKick','bodyKick','highKick']
+let state,time=0,prev=0,lastAd=-1,slow=false,freeze=false
+const $=id=>document.getElementById(id)
+$('slow').onclick=()=>{slow=!slow;$('slow').setAttribute('aria-pressed',slow)}
+$('freeze').onclick=()=>{freeze=!freeze;$('freeze').textContent=freeze?'Resume':'Pause'}
+M.draw=(cv,f,v,acts=[],tick=0)=>{
+ if(state?.cv!==cv||state.f[0].id!==f[0].id||state.f[1].id!==f[1].id||cv.id==='cv'&&state.acts!==acts)state={cv,f,v,acts,start:time}
+ f.forEach((p,i)=>{sheet(skinOf(p)+i);sheet(skinOf(p)+'-strike')})
+ state.tick=tick
+}
+const holds=GRAB_DATA,gripSheets={}
+for(const [k,url] of Object.entries(GRAB_ART)){
+ const im=new Image;im.src=url;gripSheets[k]=im
+}
+let grappling=true,epoch=0
+$('switch').onclick=()=>{grappling=!grappling;epoch=time;$('switch').textContent=grappling?'Strikes':'Grabs';freeze=false;$('freeze').textContent='Pause'}
+function grabScene(menu,v,acts,t){
+ if(reduce&&menu)return
+ if(menu&&grappling){
+  const reel=[['tieup',0],['trip',0],['pin',0],['takeback',0],['neck',0],['stuffed',1],['takedown',1],['hold',1],['pass',1],['mount',1]]
+  const clock=(time-epoch)/1300,[clip,who]=reel[Math.floor(clock)%reel.length]
+  return [clip,who,Math.min(24,Math.floor(clock%1*30))]
+ }
+ const event=acts.grab
+ if(!event){
+  if(!menu&&v.top!=null&&!acts.includes('topPunch')){
+   const mode=({guard:'hold',mount:'mount',side:'pin',back:'neck'})[v.pos]
+   if(mode)return [mode,v.top,mode==='mount'?24:0]
+  }
+  if(!menu&&v.pos==='clinch'&&!acts.some(Boolean))return ['tieup',0,24]
+  return
+ }
+ let {action,who,landed}=event
+ if(!landed){
+  action=({tieup:'denied',trip:'balance',takedown:'stuffed',breakoff:'balance'})[action]||'pressure'
+ }
+ if(action==='pressure'||['kimura','triangle','armbarT','rnc'].includes(action)){
+  if(v.top==null)return
+  action=v.pos==='back'?'neck':v.pos==='guard'?'hold':'pin'
+  who=v.top
+ }
+ const step=reduce?24:Math.min(24,Math.floor(t*.45))
+ if(action==='breakoff')return ['tieup',who,24-step]
+ if(holds[action])return [action,who,step]
+}
+function renderGrip(x,w,f,[clip,who,j]){
+ let [first,ax,second,bx,overlay]=holds[clip][j]
+ const ground=['hold','pin','neck','pass','mount','takeback'].includes(clip)
+ const zoom=Math.min(w/76,1.32),scale=ground?zoom:['trip','takedown'].includes(clip)?1+(zoom-1)*Math.max(0,(j-12)/12):1
+ const actors=[[second,bx,1-who],[first,ax,who]]
+ if(clip==='neck'||clip==='takeback'&&j>17)actors.reverse()
+ if(overlay>=0)actors.push([overlay,...actors[0].slice(1)])
+ for(const [pose,offset,i] of actors){
+  const id=skinOf(f[i]),alt=gripSheets[id],sheet=alt||gripSheets.base
+  const cell=alt?2*pose+i:4*pose+2*Number(rigs.heavy(f[i]))+i
+  x.save();x.translate(Math.round(w/2+scale*(who?-offset:offset)),Math.round(74-(scale-1)*9));x.scale(i?-scale:scale,scale)
+  if(pose!==overlay){x.fillStyle='#33394b45';x.beginPath();x.ellipse(0,1,14,2,0,0,7);x.fill()}
+  rigs.paint(x,f[i],i,'grab/'+clip,j,i===who?'lead':'partner',pose===overlay?'overlay':'body',sheet,cell)
+  x.restore()
+ }
+}
+
+M.board=BonBoard.mount($('videoboard'))
+const tmp=document.createElement('canvas')
+function draw(now){
+ requestAnimationFrame(draw)
+ if(!state)return
+ let {cv,f,v,acts,start,tick}=state,menu=cv.id==='tcv'
+ const dt=Math.max(0,Math.min(50,now-prev));prev=now
+ if(menu? !freeze:!M.stop)time+=dt*(menu&&slow?.35:1)
+ let ad=Math.floor(now/5000)%5
+ if(ads[ad].naturalWidth&&ad!==lastAd){M.sprite.img.cage=ads[ad];lastAd=ad}
+ let bg=M.sprite.img.cage
+ if(!bg)return
+ const zoom=document.getElementById('app').classList.contains('focus'),x=cv.getContext('2d'),w=Math.min(180,Math.max(zoom?82:112,Math.round(82*(cv.clientWidth||112)/(cv.clientHeight||82))))
+ if(cv.width!==w*2){cv.width=w*2;cv.height=164}
+ x.setTransform(2,0,0,2,0,0)
+ x.imageSmoothingEnabled=false
+ let a=acts.findIndex(p=>shots.includes(p)),n=shots.indexOf(acts[a]),hit=acts[1-a]==='hurt',t=(time-start)*.06*(M.quick?2:1)
+ if(menu&&!reduce){
+  let seq=[[0,0],[0,1],[1,2],[1,0],[0,4],[1,3]],idx=Math.floor(time/1150)%seq.length
+  ;[a,n]=seq[idx];t=time%1150*.06;hit=idx!==3
+ }
+ const ex=exchange(menu,v,acts,t)
+ const active=atlas.naturalWidth&&v.pos==='range'&&v.top==null&&!reduce&&(n>=0||!acts.some(Boolean))
+ const hold=grabScene(menu,v,acts,t)
+ if(ex&&f.every((p,i)=>sheet(skinOf(p)+i).naturalWidth)){
+  x.drawImage(bg,Math.floor(w/2)-90,-2);playExchange(x,w,f,ex,menu)
+ }else if(hold&&f.every(p=>(gripSheets[skinOf(p)]||gripSheets.base).naturalWidth)){
+  x.drawImage(bg,Math.floor(w/2)-90,-2)
+  renderGrip(x,w,f,hold)
+ }else if(!active){
+  original(tmp,f.map(p=>({...p,id:skinOf(p)})),v,acts,tick);x.drawImage(tmp,Math.floor(w/2)-90,-2)
+ }else{
+  x.drawImage(bg,Math.floor(w/2)-90,-2)
+  const u=n<0?0:Math.max(0,Math.min(1,(t-8)/15,(54-t)/18)),drive=u*u*(3-2*u)
+  const walk=0,contact=n<2?25:27
+  const elapsed=t-contact
+  for(const i of (a===1?[0,1]:[1,0])){
+   const heavy=rigs.heavy(f[i]),dir=i?-1:1,attacker=i===a
+   let frame=Math.floor(time*(heavy?.035:.047)+i*19)%48,clip='idle'
+   if(n>=0&&t>=6&&t<55&&(attacker||hit)){
+    clip=(attacker?'':'r')+n;frame=Math.floor(t)-6
+   }
+   const cell=clips[Number(heavy)+''+i+clip][frame]
+   const step=attacker||hit?0:-6
+   const at=Math.floor(w/2)+walk-dir*(15-Math.round(drive*step))
+   x.save();x.translate(at,74);x.scale(dir,1)
+   x.fillStyle='#33394b45';x.beginPath();x.ellipse(0,1,14,2,0,0,7);x.fill()
+   rigs.paint(x,f[i],i,'strike/'+(clip==='idle'?'idle':shots[n]),frame,clip==='idle'||attacker?'lead':'partner','body',sheet(skinOf(f[i])+'-strike'),cell)
+   x.restore()
+  }
+  if(hit&&elapsed>=0&&elapsed<5){
+   x.fillStyle='#ffecad'
+   for(let j=0;j<8;j++){
+    const r=4+elapsed*1.65
+    x.fillRect(Math.round(w/2+walk+(a?-1:1)*11+r*Math.cos(j*.785)),Math.round([36,49,62,49,37][n]+r*Math.sin(j*.785)),2,1)
+   }
+  }
+ }
+ x.drawImage(bg,0,14,180,2,0,0,w,12);x.setTransform(1,0,0,1,0,0);x.drawImage(bg,0,4,180,10,0,0,w*2,14)
+
+}
+requestAnimationFrame(draw)
+})()
+;(()=>{
+const app=document.getElementById('app')
+for(const id of ['stage','menu']){
+ const b=document.createElement('button')
+ b.className='expand';b.textContent='⛶  Cage'
+ b.onclick=()=>{const on=app.classList.toggle('focus');b.textContent=on?'Exit cage':'⛶  Cage'}
+ document.getElementById(id).appendChild(b)
+}
+new MutationObserver(()=>{if(document.querySelector('[data-call],#res,#bell')){app.classList.remove('focus');document.querySelectorAll('.expand').forEach(b=>b.textContent='⛶  Cage')}}).observe(document.getElementById('acts'),{childList:true})
+})()
