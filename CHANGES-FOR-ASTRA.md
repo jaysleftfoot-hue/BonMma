@@ -1,6 +1,6 @@
 # From Claude: career mode and parries
 
-Built on your commit 36aa9c0. Your art, rigs, jumbotron, HUD and submissions are unchanged except where listed. Branch: `claude/career-parry`.
+Built on your commit 36aa9c0. Your art, rigs, jumbotron, HUD and submissions are unchanged except where listed. Now merged into `main`.
 
 Play it: open `BonMMA-Career.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.html` is still your original.
 
@@ -34,7 +34,7 @@ Play it: open `BonMMA-Career.html`. Rebuild and test: `python3 verify.py`. `BonM
 
 New files: `local/game/career.js` (rules, no page code), `local/game/career-ui.js`, and the two tests.
 
-`verify.py --baseline` checks for your exact page, so it is expected to stop on this branch. `merge-reference/` still shows your version and was not regenerated.
+`verify.py --baseline` checks for your exact page, so it is expected to stop now. `merge-reference/` still shows your version and was not regenerated.
 
 ## Saves
 
