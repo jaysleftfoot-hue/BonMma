@@ -79,7 +79,9 @@ function draw(cv,f,v,acts=[],t=0){
   }
   x.fillStyle='rgba(27,42,140,.28)';for(const a of at)x.fillRect(Math.round(a[1]-14),77,28,2);
   const order=v.top==null?[1,0]:v.pos==='back'?[v.top,1-v.top]:[1-v.top,v.top];
-  for(const i of order){const a=at[i];const im=img[f[i].id];
+  for(const i of order){const a=at[i];const tile=globalThis.MMA.looks?.sprite(f[i],i,'still/'+a[0]);
+    if(tile){x.save();x.translate(Math.round(a[1]),Math.round(a[2]));x.scale(a[3],1);x.drawImage(tile,-AX,-AY);x.restore();continue}
+    const im=img[f[i].id];
     if(!im){fighter(x,f[i],a[0],a[1],a[2],a[3],TR[i]);continue}
     x.save();x.translate(Math.round(a[1]),Math.round(a[2]));x.scale(a[3],1);
     x.drawImage(im,Math.max(0,order21.indexOf(a[0]))*FW*K,i*FH*K,FW*K,FH*K,-AX,-AY,FW,FH);x.restore()}

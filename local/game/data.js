@@ -139,11 +139,11 @@ const roster = [
  {id:'callo', name:'Teo Calloway', nick:'Blueprint',    spec:'Jiu-jitsu', tag:'Complete game',  style:'All-rounder',    ovr:93, twist:{sub:9,gdf:3,wre:-4,tdd:-3}, skin:'#a86b45',hair:'#33241c'},
  {id:'p-soto',name:'Nico Soto',    nick:'Half Step',    spec:'Boxing',    tag:'Counter puncher',style:'Boxer',          ovr:77, twist:{def:4,spd:3,pow:-6}, rig:{skin:'dunmo'}, skin:'#7a4a30',hair:'#120c0a'},
  {id:'p-mann',name:'Lew Mannix',   nick:'First Shift',  spec:'Boxing',    tag:'Body puncher',   style:'Boxer',          ovr:70, twist:{pow:6,spd:-6,chin:3}, rig:{skin:'vance'}, skin:'#c98a5e',hair:'#2a1a12'},
- {id:'p-hale',name:'Bix Hale',     nick:'Overtime',     spec:'Wrestling', tag:'Chain wrestler', style:'Wrestler',       ovr:84, twist:{car:5,wre:3,sub:-14,pow:-4}, rig:{skin:'quill'}, skin:'#d59a6c',hair:'#8c2f1b'},
- {id:'p-kove',name:'Anders Kove',  nick:'Fence Post',   spec:'Wrestling', tag:'Clinch fighter', style:'Power wrestler', ovr:78, twist:{str:5,gof:-5,pow:-3}, rig:{skin:'callo'}, skin:'#a86b45',hair:'#33241c'},
+ {id:'p-hale',name:'Murad Gasanov',     nick:'Overtime',     spec:'Wrestling', tag:'Chain wrestler', style:'Wrestler',       ovr:84, twist:{car:5,wre:3,sub:-14,pow:-4}, rig:{skin:'quill'}, skin:'#d59a6c',hair:'#8c2f1b'},
+ {id:'p-kove',name:'Isa Radzhabov',  nick:'Fence Post',   spec:'Wrestling', tag:'Clinch fighter', style:'Power wrestler', ovr:78, twist:{str:5,gof:-5,pow:-3}, rig:{skin:'callo'}, skin:'#a86b45',hair:'#33241c'},
  {id:'p-york',name:'Garth Yorke',  nick:'Barn Door',    spec:'Wrestling', tag:'Slammer',        style:'Power wrestler', ovr:71, twist:{pow:5,spd:-5}, rig:{skin:'brusk'}, skin:'#f0bf95',hair:'#c9a24a'},
- {id:'p-ferr',name:'Luca Ferran',  nick:'Spider',       spec:'Jiu-jitsu', tag:'Guard player',   style:'Submission',     ovr:82, twist:{wre:-10,tdd:-6,sub:4,gdf:5}, rig:{skin:'callo'}, skin:'#a86b45',hair:'#33241c'},
- {id:'p-aldo',name:'Pim Aldous',   nick:'The Clerk',    spec:'Jiu-jitsu', tag:'Patient grappler',style:'Submission',    ovr:76, twist:{def:5,car:3,pow:-5}, rig:{skin:'renn'}, skin:'#e3ad7c',hair:'#15131c'},
+ {id:'p-ferr',name:'Lucas Ferraz',  nick:'Spider',       spec:'Jiu-jitsu', tag:'Guard player',   style:'Submission',     ovr:82, twist:{wre:-10,tdd:-6,sub:4,gdf:5}, rig:{skin:'callo'}, skin:'#a86b45',hair:'#33241c'},
+ {id:'p-aldo',name:'Davi Moura',   nick:'The Clerk',    spec:'Jiu-jitsu', tag:'Patient grappler',style:'Submission',    ovr:76, twist:{def:5,car:3,pow:-5}, rig:{skin:'renn'}, skin:'#e3ad7c',hair:'#15131c'},
  {id:'p-stra',name:'Milo Strand',  nick:'Fast Forward', spec:'Jiu-jitsu', tag:'Scrambler',      style:'Submission',     ovr:68, twist:{wre:5,spd:4,gdf:-6}, rig:{skin:'vance'}, skin:'#c98a5e',hair:'#2a1a12'},
 ].map(make).map(f=>({...f,tend:twists[f.id],hidden:hiddenBy[f.id]}));
 

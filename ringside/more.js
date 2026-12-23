@@ -66,7 +66,7 @@ function playExchange(x,w,f,[k,who,j,avoid],menu){
  for(const [cell,off,i] of actors){
   x.save();x.translate(Math.round(w/2+(who?-off:off)*scale),Math.round(73-2*grounded));x.scale(i?-scale:scale,scale)
   if(cell!==z){x.fillStyle='#33394b45';x.beginPath();x.ellipse(0,1,14,2,0,0,7);x.fill()}
-  rigs.paint(x,f[i],i,'exchange/'+k,j,i===who?'lead':'partner',cell===z?'overlay':'body',sheet(skinOf(f[i])+i),cell)
+  rigs.paint(x,f[i],i,'exchange/'+k,avoid&&i!==who&&cell!==z?0:j,i===who?'lead':'partner',cell===z?'overlay':'body',sheet(skinOf(f[i])+i),cell)
   x.restore()
  }
  if(menu){

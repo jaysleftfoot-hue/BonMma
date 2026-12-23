@@ -96,7 +96,7 @@ function draw(now){
   x.drawImage(bg,Math.floor(w/2)-90,-2)
   renderGrip(x,w,f,hold)
  }else if(!active){
-  original(tmp,f.map(p=>({...p,id:skinOf(p)})),v,acts,tick);x.drawImage(tmp,Math.floor(w/2)-90,-2)
+  original(tmp,f.map(p=>M.looks.available(p)?p:{...p,id:skinOf(p)}),v,acts,tick);x.drawImage(tmp,Math.floor(w/2)-90,-2)
  }else{
   x.drawImage(bg,Math.floor(w/2)-90,-2)
   const u=n<0?0:Math.max(0,Math.min(1,(t-8)/15,(54-t)/18)),drive=u*u*(3-2*u)

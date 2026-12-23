@@ -26,6 +26,8 @@ rig=rig[:rig.index("$('switch').onclick")]+code+rig[rig.index('function grabScen
 rig=rig.replace(" const hold=grabScene", ''' const sub=readSubmission(menu,v,acts,t)
  if(sub){displaySub(x,w,f,sub,bg);return}
  const hold=grabScene''')
+looks=(d/'looks.js').read_text().replace('POSE_BANK',(d/'BonRig.json').read_text()).replace('DOM_ICON',url(d/'dom-face.png'))
+rig=looks+';\n'+rig
 def script(m):
  n=m[1];s=(g/n).read_text().replace(".name.split(' ')[1]",".name.split(' ').pop()")
  if n=='art.js':s='MMA.art='+json.dumps(dict(scale=1,cage=ads[0],fighters={k:url(d/(k+'.png')) for k in skins}))

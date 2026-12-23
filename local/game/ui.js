@@ -21,10 +21,14 @@ function menu(){
   // One column per specialty
   const slot=G.slot==='opp'?'opp':'me';
   $('picks').innerHTML=`<div id="slots"><button id="pickme" aria-pressed="${slot==='me'}">You<small>${last(a)}</small></button><button id="pickopp" aria-pressed="${slot==='opp'}">Opponent<small>${last(b)}</small></button></div>`+
-   M.specs.map(sp=>`<div class="spec"><h3>${sp}</h3>${M.roster.filter(f=>f.spec===sp).map(f=>`<button id="p-${f.id}" data-id="${f.id}" class="${f.id===save.me?'me':f.id===G.opp?'opp':''}" aria-pressed="${f.id===(slot==='me'?save.me:G.opp)}" aria-label="${f.name}, “${f.nick}”, ${f.tag}">${last(f)}<small>${f.tag}</small></button>`).join('')}</div>`).join('');
+   M.specs.map(sp=>`<div class="spec"><h3>${sp}</h3>${M.roster.filter(f=>f.spec===sp).map(f=>`<button id="p-${f.id}" data-id="${f.id}" class="${f.id===save.me?'me':f.id===G.opp?'opp':''}" aria-pressed="${f.id===(slot==='me'?save.me:G.opp)}" aria-label="${f.name}, “${f.nick}”, ${f.tag}">${M.looks?`<img alt="" src="${M.looks.portrait(f.id)}">`:''}<span>${last(f)}</span><small>${f.tag}</small></button>`).join('')}</div>`).join('');
   $('tape').innerHTML=`<strong style="color:var(--red)">${a.name}</strong><span>versus</span><strong style="color:var(--sky)">${b.name}</strong><em>“${a.nick}”</em><span></span><em>“${b.nick}”</em>`+
    [['Overall',M.overall(a),M.overall(b)],...Object.entries(M.STAT_NAMES).map(([k,n])=>[n,a[k],b[k]])]
    .map(([n,x,y],i)=>`<b class="${i?'':'ovr'}${x>y?' up':''}">${x}</b><span>${n}</span><b class="${i?'':'ovr'}${y>x?' up':''}">${y}</b>`).join('');
+  if(M.looks){
+    const cards=[a,b].map(f=>M.looks.cast[f.id]).map(c=>c?`<div><strong>${esc(c.home)}</strong>${esc(c.bio)}</div>`:'<div></div>');
+    $('tape').insertAdjacentHTML('afterbegin',`<div class="bios">${cards.join('')}</div>`);
+  }
   // The two strongest habits of each fighter, in words
   const read=f=>M.TENDS.map(k=>[k,M.tend(f,k)-50]).sort((x,y)=>Math.abs(y[1])*(y[1]>0?1.4:1)-Math.abs(x[1])*(x[1]>0?1.4:1)).slice(0,2).map(([k,v])=>M.habits[k][v>0?0:1]).join('. ')+'.';
   const subs=Object.keys(M.subNeed),knows=f=>subs.filter(k=>M.knows(f,k)).length+' of '+subs.length;
