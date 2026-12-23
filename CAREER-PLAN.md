@@ -8,6 +8,7 @@ Playable now. Rules are in `local/game/career.js`, screens in `local/game/career
 - **Climb:** a 15-man division, sorted by overall. Dom is champion.
 - **Gyms:** 10 gyms in four levels (free, local, pro, elite). Each has its own drills, specialties, techniques and a limit on how good it can make you. Join fees are $900, $9,000 and $60,000, plus dues every camp.
 - **Techniques:** 23 to learn, two camp sessions each. Submissions also need enough jiu-jitsu.
+- **Loadout:** two slots for learned punches, two for learned kicks, plus one signature that opens at 2 wins. It can be built on a punch, kick, takedown or submission, and the player names it.
 - **Sponsors:** the five cage banners, two slots, three-fight deals. They pay per fight plus a bonus goal, and grow with hype. Your sponsors take over the banner in your fights.
 - **Purses:** rise with rank, from $220 to $26,000 for a title shot. Champions sign their own contracts: guaranteed money or a pay-per-view cut.
 - **Fight IQ and stamina** are trainable, and show in career only.

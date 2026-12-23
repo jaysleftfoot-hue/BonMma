@@ -5,7 +5,7 @@ const M = globalThis.MMA, R = M.rules;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=s=>{let t=s.seed=(s.seed+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 const pick=(s,a)=>a[Math.floor(rnd(s)*a.length)];
-const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,subs:0,ctrl:0,points:0,tries:0,parries:0,kicks:0,slams:0});
+const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,subs:0,ctrl:0,points:0,tries:0,parries:0,kicks:0,slams:0,body:0});
 
 function create(aId,bId,rounds=3,seed=Date.now()|0){
   // Takes a roster id or a whole fighter (career). start holds damage carried into the fight.
@@ -19,6 +19,19 @@ const cur=f=>f.rs[f.rs.length-1];
 
 // Hidden fatigue rate: 50 is neutral, and the gap grows as the rounds go by
 const leak=(s,f)=>1+(M.hidden(f,'fat')-50)/M.checks.leak*(1+(s.round-1)*.2);
+// Head or body? Habit sets the lean. A clear head also looks at what is open and what is already hurting.
+function aimAt(s,i,guard){
+  const f=s.f[i],d=s.f[1-i],T=M.target;let p=T.base*2**((M.tend(f,'body')-50)/T.swing);
+  if(iq(s,i)){
+    if(guard&&!guard.parry)p*=guard.vs.strike>.1?1.7:1;          // hands glued to the face
+    if(d.body<d.head-18)p*=1.6;else if(d.head<d.body-18)p*=.6;   // work the weaker side
+    if(d.stam<35)p*=1.25;
+  }
+  if(d.stun)p*=.35;                                              // hurt: go for the head
+  if(f.order?.zone)p=f.order.zone==='body'?.85:.06;
+  return rnd(s)<clamp(p,T.min,T.max)?'body':'head';
+}
+const sig=(f,k)=>f.sigName&&f.sigs?.includes(k)?`${f.sigName}! `:'';
 // Which ratings meet depends on where the fight is: hands on the feet, a mix in the clinch, grappling on the mat
 const ESCAPES=new Set(['getup','reguard','bridge','turnin']);
 function skills(s,k,m,a,d){
@@ -123,24 +136,27 @@ function step(s,mv0,mv1){
         if(parried(i,mv[i])){a.counter=0;busy=true;continue}
         p=clamp(p+M.parry.open,.03,.96);
       }
+      // One punch, two targets: the fighter decides as he throws it
+      const zone=m.kind==='strike'&&s.pos==='range'&&M.types.punch.slots&&M.target.hit[mv[i]]?aimAt(s,i,g):null,use=zone==='body'?{...m,area:'body',ko:0,dmg:m.dmg*M.target.out,pose:'bodyPunch',hit:M.target.hit[mv[i]],miss:M.target.miss,target:'body'}:zone?{...m,target:'head'}:m;
+      if(zone==='body')p=clamp(p+M.target.land,.03,.96);
       const riposte=m.kind==='strike'&&s.pos==='range'&&a.counter>0;
       if(m.kind==='strike'||m.kind==='grapple')a.counter=0;     // one try, used whether it lands or not
       const ok=rnd(s)<p;
       if(m.kind==='strike'){
         if(!read)cur(a).thrown++;
         if(s.pos==='range'&&rnd(s)<R.foulRate){foul(i);busy=true;continue}
-        if(!ok){say(pick(s,m.miss),i,'miss',m.pose);continue}
-        busy=true;hurt(i,m,g,(riposte?M.parry.counter.out:1)*(a.sigs?.includes(mv[i])?M.signature.out:1));
+        if(!ok){say(pick(s,use.miss),i,'miss',use.pose,{target:use.target});continue}
+        busy=true;hurt(i,use,g,(riposte?M.parry.counter.out:1)*(a.sigs?.includes(mv[i])?M.signature.out:1));
       }else if(m.kind==='grapple'){
         if(!ok){say(pick(s,m.miss),i,'miss',m.pose);continue}
         busy=true;const [pos,w]=m.to;s.pos=pos;s.top=w==='me'?i:w==='you'?1-i:null;
         if(m.td)cur(a).td++;
         if(m.slam){const x=m.slam*(.7+rnd(s)*.6)*(.5+a.pow/160);d.body=clamp(d.body-x,1,100);cur(a).dmg+=x;cur(a).slams++}
-        say(pick(s,m.hit),i,'move');
+        say(sig(a,mv[i])+pick(s,m.hit),i,'move');
       }else{
         cur(a).subs++;
         if(!ok){say(pick(s,m.miss),i,'miss');continue}
-        busy=true;s.sub={n:++s.locks,by:i,id:mv[i],grip:33+Math.round(rnd(s)*14)};say(pick(s,m.hit),i,'big');
+        busy=true;s.sub={n:++s.locks,by:i,id:mv[i],grip:33+Math.round(rnd(s)*14)};say(sig(a,mv[i])+pick(s,m.hit),i,'big');
       }
     }
     s.stall=s.pos==='range'||busy?0:s.stall+1;
@@ -163,7 +179,8 @@ function step(s,mv0,mv1){
     d[m.area]=clamp(d[m.area]-dmg,0,100);
     if(m.area==='body')tire(1-i,dmg*.5);
     cur(a).dmg+=dmg;cur(a).landed++;if(HABIT[m.id]==='kicks')cur(a).kicks++;
-    say(pick(s,m.hit),i,m.dmg>=10?'big':'hit',m.pose);
+    if(m.target==='body')cur(a).body++;
+    say(sig(a,m.id)+pick(s,m.hit),i,m.dmg>=10?'big':'hit',m.pose,{target:m.target});
     const standing=s.top==null;
     if(m.area==='head'&&standing&&m.ko){
       const k=m.ko*(a.pow/80)*(1+(100-d.head)/45)*(1.8-d.chin/100)*(g?.35:1)*(d.stun?1.7:1);
@@ -274,8 +291,10 @@ function choose(s,i,m,pick,manual=false){
   if(!pick)return;
   const o=M.moments[m.id].options[pick],f=s.f[i],d=s.f[1-i];
   const {n,move,pull={},land,open,out,gas,rest,beats,aim}=o,p={...pull};
+  const weak=d.legs<d.body?'legs':'body',zone=o.zone||(aim&&weak==='body'?'body':undefined);
+  if(aim&&weak==='body')for(const k of ['jab','cross','uppercut','overhand','onetwo','crossupper','jabover'])p[k]=2;
   if(aim)for(const k in M.moves)if(M.moves[k].area===(d.legs<d.body?'legs':'body'))p[k]=aim;
-  f.order={id:pick,name:o.name,n,move,pull:p,land,open,out,gas,rest,beats};
+  f.order={zone,id:pick,name:o.name,n,move,pull:p,land,open,out,gas,rest,beats};
   f.stam=clamp(f.stam+(o.stam||0),0,100);
   if(pick==='time')f.stun=0;
   s.calls.push({who:i,manual,id:m.id,title:m.title,name:o.name,round:s.round,clock:s.clock,left:n,base:swing(s,i),grip:s.sub?.grip,good:0});
@@ -383,6 +402,6 @@ function think(s,i){
   for(const [k,v] of w)if((r-=v)<=0)return k;
   return w[0][0];
 }
-M.STATE=11;                                   // bump with any change to saved fight state
+M.STATE=12;                                   // bump with any change to saved fight state
 Object.assign(M,{create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,iq,adjust,adjustAI});
 }

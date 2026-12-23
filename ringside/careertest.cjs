@@ -13,7 +13,7 @@ for(const bad of [null,5,{},{unlocked:'x',career:{v:9}},{career:{v:1,me:{}}}]){c
 for(const v of [1,2])for(const base of ['vance','brusk','callo']){
  const o={v,base,me:{name:'Old Hand',nick:'x',style:MMA.roster.find(f=>f.id===base).style},stats:{str:84,pow:71,wre:49,sub:36,def:65,chin:67,car:63,spd:69},wear:{head:5,body:0,legs:0},ladder:['callo','brusk','dom','dunmo','renn','vance','quill','me','p-hale','p-soto','p-aldo','p-york','p-mann'].filter(x=>x!==base),rec:[4,1,0],streak:2,belt:false,defenses:0,titles:0,h2h:{},log:[],sigs:['jab'],camp:2,did:[],pick:'quill',bout:{opp:'quill',s:{v:4}}}
  const s=C.normalize({unlocked:['dom'],career:clone(o)}),k=s.career
- assert.equal(k.v,3);assert.deepEqual(k.rec,[4,1,0]);assert.equal(k.ladder.indexOf('me'),o.ladder.indexOf('me'));assert.equal(k.bout,null);assert.deepEqual(s.unlocked,['dom'])
+ assert.equal(k.v,4);assert.deepEqual(k.rec,[4,1,0]);assert.equal(k.ladder.indexOf('me'),o.ladder.indexOf('me'));assert.equal(k.bout,null);assert.deepEqual(s.unlocked,['dom'])
  assert(k.money>=1500&&k.gym==='rec'&&k.hype>0);assert(MMA.STATS.every(z=>k.stats[z]>=10&&k.stats[z]<=99));stable(s)
 }
 // Dom: open in the demo, locked in career, champion of the ladder
@@ -55,11 +55,17 @@ assert.deepEqual([0,1,2,3].map(t=>Math.max(...C.gyms.filter(g=>g.tier===t).map(g
 {const s=C.normalize({}),k=C.start(s,{base:'vance',name:'Big'}),two=()=>C.sponsors.map(x=>C.sponsorPay(k,x).pay).sort((a,b)=>b-a).slice(0,2).reduce((a,b)=>a+b),lo=C.purse(k,{});assert(C.sponsorPay(k,C.sponsor('cheese')).pay+C.sponsorPay(k,C.sponsor('crabs')).pay>lo.show+lo.win)
  k.ladder=['me',...k.ladder.filter(x=>x!=='me')];k.belt=true;k.hype=100;k.pick=C.offers(k)[0].id;assert(C.needsContract(k));assert.equal(C.book(k,1),null);assert(C.signContract(k,'ppv'));assert(!C.signContract(k,'steady'));assert(C.purse(k,{}).show>30*two());assert(C.book(k,1));k.bout=null}
 // retired moves in an old save become their replacements
-{const s=C.normalize({}),k=C.start(s,{base:'vance',name:'Old'});k.kit=['liver','superman','overhand','calfkick'];k.sigs=['hook','jab'];k.learn={backfist:1};const n=C.normalize(clone(s)).career;assert.deepEqual(n.kit,['crossupper','overhand','teep']);assert.deepEqual(n.sigs,['jab']);assert.deepEqual(n.learn,{});for(const g of C.gyms)assert(!g.moves.some(x=>MMA.retired.includes(x)))}
+{const s=C.normalize({}),k=C.start(s,{base:'vance',name:'Old'});k.kit=['liver','superman','overhand','calfkick'];k.v=3;k.sigs=['hook','jab'];delete k.sig;delete k.equip;k.learn={backfist:1};const n=C.normalize(clone(s)).career;assert.deepEqual(n.kit,['crossupper','overhand','teep']);assert.equal(n.sig.move,'jab');assert.equal(n.v,4);assert.deepEqual(n.equip,{punch:['crossupper','overhand'],kick:['teep']});assert(!('sigs' in n));assert.deepEqual(n.learn,{});for(const g of C.gyms)assert(!g.moves.some(x=>MMA.retired.includes(x)))}
 // the real screens, start to finish
 assert(html().includes('Pick your next fight'));for(const t of ['gym','money','me','fight']){act('tab',t);assert(!/undefined|NaN|\\[object/.test(html()),t)}
 act('tab','money');act('sponsor','cheese');assert.equal(c.sponsors.length,1);act('tab','gym');act('learn','uppercut');act('learn','uppercut');assert(html().includes('You learned the uppercut'));act('train','striking');assert.equal(c.camp,0);act('tab','fight')
-assert(!C.toggleSig(c,'jab'));c.rec[0]=2;assert(C.toggleSig(c,'uppercut'));assert(!C.toggleSig(c,'hook'));c.rec[0]=0
+// two punch slots, two kick slots, one signature on any type
+{const s=C.normalize({}),k=C.start(s,{base:'vance',name:'Slot Man'});k.kit=['uppercut','overhand','onetwo','teep','spinkick','flyknee','single'];assert(!C.equip(k,'crossupper')&&!C.equip(k,'jab')&&!C.equip(k,'single'));assert(C.equip(k,'uppercut')&&C.equip(k,'overhand')&&!C.equip(k,'onetwo'));assert(C.equip(k,'teep')&&C.equip(k,'flyknee')&&!C.equip(k,'spinkick'));assert(C.equip(k,'overhand')&&C.equip(k,'onetwo'))
+ const legal=()=>{const f=MMA.create(C.me(k),C.fighter('brusk'),3,1);MMA.startRound(f,{area:'feet',tempo:'normal'},{area:'feet',tempo:'normal'});return MMA.legal(f,0)};let l=legal();for(const m of ['jab','cross','legkick','headkick','uppercut','onetwo','teep','flyknee','single'])assert(l.includes(m),m);for(const m of ['overhand','spinkick'])assert(!l.includes(m),m)
+ assert(!C.setSig(k,'jab','X'));k.rec[0]=2;assert(!C.setSig(k,'wheelkick','X'));assert(C.setSig(k,'spinkick','  The $Sock {a} Drop '));assert.equal(k.sig.name,'The Sock a Drop');l=legal();assert(l.includes('spinkick'))
+ for(const [t,m] of [['punch','cross'],['kick','headkick'],['takedown','takedown'],['submission','kimura']]){assert(C.sigMoves(k,t).includes(m));assert(C.setSig(k,m,''));assert.equal(k.sig.name,'Man Special')}
+ stable(s)}
+c.rec[0]=2;act('tab','me');act('build','open');act('sigtype','takedown');act('sigmove','takedown');el('cbody').oninput({target:{id:'signame',value:'Test Drop'}});act('build','save');assert.deepEqual(c.sig,{move:'takedown',name:'Test Drop'});assert(html().includes('Test Drop'));assert(!/undefined|NaN/.test(html()));act('equip','uppercut');assert.deepEqual(c.equip.punch,[]);act('equip','uppercut');assert.deepEqual(c.equip.punch,['uppercut']);act('tab','fight');c.rec[0]=0
 const seen=()=>JSON.parse(disk['tott.v1']).career
 ;(async()=>{
  c.pick=C.offers(c)[0].id;act('fight');assert.equal(TOTT.G.mode,'career');assert.deepEqual(MMA.adPool,[0]);assert.equal(seen().bout.s.round,0)

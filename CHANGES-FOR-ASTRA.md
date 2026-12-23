@@ -11,6 +11,7 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 **The striking set is now (from Alex):** jab, cross, uppercut, overhand, low kick, high kick and special kicks. All are joint tracks on your rig, in `ringside/newmoves.py`, run by `exchanges.py`, so every look and Dom's guest sheets have them. I rebuilt `extra.json`, `BonRig.json` and the `-x0`, `-x1` sheets with your scripts.
 
 - **Redrawn:** `jab` and `cross` now replace your originals in the bank, with a bigger wind-up, full extension and a knockback. `legkick` and `headkick` are new paired tracks that replace the old strike-sheet versions in fights.
+- **Head or body:** the engine picks the target of every punch thrown at range. The event carries `target: 'head'` or `'body'`. Every punch and combo has a second track for the body, named `jab-body`, `cross-body` and so on.
 - **Punches to learn:** `uppercut`, `overhand`
 - **Combinations of those four punches:** `onetwo`, `crossupper`, `jabover`
 - **Special kicks:** `teep`, `spinkick`, `wheelkick`, `questionkick`, `flyknee`
@@ -43,7 +44,14 @@ Please polish any that look stiff. Contact points are in `HITS` in `constraints.
 - **Parry tracks** go in `extra.json` with 41 cells, and are picked up by name with no code change. The lead is the **defender**, and the partner is the puncher.
 - **Signature strips** need one line each in the `BON_SIG_ART` dictionary in `ringside/build.py`.
 
+## Slots and signatures
+
+- Everyone has the basics: jab, cross, low kick, high kick. On top, a fighter carries up to two learned punches and two learned kicks. See `types` and `kits` in `data.js`.
+- Everyone also has one named signature, in `signatures`. They reuse the base move's animation for now. **Signature art is the most fun thing left to draw:** Dom's is "Dinner Is Served", a body lock slam. Career players name their own, so those stay on the shared art.
+
 ## Your files I changed
+
+- `ringside/build.py` and `more.js`: the page no longer packs the recolored sheets for renn, dunmo, callo and quill, because `looks.js` draws them live. The files stay in the repo. This took the page from 16 MB to under 9 MB.
 
 - `ringside/build.py`: sheets are now embedded in sorted order. File order differed between machines, so `--baseline` failed here even though the content was identical. Submission text now reads "an arm triangle". Embeds the career jab.
 - `ringside/more.js`: the parry art mapping.
@@ -61,7 +69,7 @@ New files: `local/game/career.js` (rules, no page code), `local/game/career-ui.j
 - Same browser key, `tott.v1`. New fields are `unlocked` (list) and `career` (object or null). Old saves load with an empty unlock list and keep their records.
 - Careers from before the style ratings are converted on load. Record, rank, unlocks and training carry over, and a fight in progress starts again.
 - Career fights save at every round break and resume there.
-- `MMA.STATE` is now 11. Increase it with any change to saved fight state.
+- `MMA.STATE` is now 12. Increase it with any change to saved fight state.
 
 ## Roster: 15 fighters
 

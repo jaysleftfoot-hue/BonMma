@@ -4,7 +4,7 @@ from pathlib import Path
 import sys,json
 bank=json.loads((Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).with_name('BonRig.json')).read_text())
 # Spins and throws move limbs faster than the basic exchanges
-FAST={'exchange/'+k for k in 'backfist spinkick wheelkick calfkick flyknee superman questionkick teep suplex slam hiptoss blast anklepick single uppercut overhand liver onetwo legkick headkick crossupper jabover jab cross'.split()}
+FAST={'exchange/'+k for k in 'backfist spinkick wheelkick calfkick flyknee superman questionkick teep suplex slam hiptoss blast anklepick single uppercut overhand liver onetwo legkick headkick crossupper jabover jab cross jab-body cross-body uppercut-body overhand-body onetwo-body crossupper-body jabover-body'.split()}
 worstFast=0
 results={};frames=0;worst=0;longest=0;peak=0;slips=0;touch={}
 for key,move in bank['moves'].items():

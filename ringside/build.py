@@ -2,7 +2,10 @@ import re,json,base64
 from pathlib import Path
 g=Path('local/game');d=Path('ringside')
 skins=json.loads((d/'skins.json').read_text())
-alts=[k for k in skins if k not in ('vance','brusk')]
+# looks.js draws everyone but Dom live, so the recolored fallback sheets stay in the repo and out of the page.
+# Without looks, those skins fall back to the shared base art.
+recolored=('renn','dunmo','callo','quill')
+alts=[k for k in skins if k not in ('vance','brusk',*recolored)]
 def url(p):return 'data:image/png;base64,'+base64.b64encode(p.read_bytes()).decode()
 h=re.sub('<link .*?>','',(g/'index.html').read_text()).replace('Tale of the Tape','BonMMA')
 h=h.replace('<div id="stage">','<div id="stage"><div id="videoboard"></div>')
@@ -20,7 +23,7 @@ subs=json.loads((d/'sub.json').read_text())
 subart={k:url(d/(k+'-sub.png')) for k in alts}
 subart['base']=url(d/'sub.png')
 code=(d/'submissions.js').read_text().replace('SUBCAT',json.dumps(subs)).replace('SCANURL',repr(url(d/'scan.png'))).replace('SUBART',json.dumps(subart))
-urls={f.stem.replace('-x',''):url(f) for pat in ['*-x?.png','*-strike.png'] for f in sorted(d.glob(pat))}
+urls={f.stem.replace('-x',''):url(f) for pat in ['*-x?.png','*-strike.png'] for f in sorted(d.glob(pat)) if not f.name.startswith(recolored)}
 code+=(d/'more.js').read_text().replace('EXTRA_CLIPS',(d/'extra.json').read_text()).replace('EXTRA_SHEETS',json.dumps(urls))
 rig=rig[:rig.index("$('switch').onclick")]+code+rig[rig.index('function grabScene'):]
 rig=rig.replace(" const hold=grabScene", ''' const sub=readSubmission(menu,v,acts,t)

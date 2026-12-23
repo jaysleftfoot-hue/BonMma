@@ -9,7 +9,7 @@ const template=id=>M.roster.find(f=>f.id===id)||(M.dom?.fighter.id===id?M.dom.fi
 // Everyone on the roster, best hidden overall first. That makes Dom the champion.
 const LADDER=[...M.roster.filter(f=>f.id!=='dom'),M.dom.fighter].sort((a,b)=>M.overall(b)-M.overall(a)).map(f=>f.id);
 const START=69;                                     // a new career fighter's overall
-const SESSIONS=3,SLOTS=[2,5,9];                    // wins that open a signature slot
+const SESSIONS=3,SIG_WINS=2;                       // wins that open the one signature slot
 const MOVE_SESSIONS=2;                             // camp sessions to learn a technique
 const STYLES=[['Boxer','Boxing'],['Kickboxer','Boxing'],['Brawler','Boxing'],['Wrestler','Wrestling'],['Power wrestler','Wrestling'],['Submission','Jiu-jitsu'],['All-rounder','Jiu-jitsu']];
 
@@ -111,8 +111,25 @@ function migrate(c){
 const fresh=()=>({money:500,hype:0,gym:'rec',joined:['rec'],kit:[],learn:{},sponsors:[],contract:null,hidden:{iq:45,agg:50,fat:62},earned:{purse:0,sponsor:0},skid:0,beatDom:false,extra:0});
 // v2 had no money or gyms: start with savings and hype that match the record so far
 function addMoney(c){const f=fresh();for(const k in f)if(c[k]===undefined)c[k]=f[k];c.money+=c.rec[0]*350;c.hype=clamp(c.rec[0]*5-c.rec[1]*3,0,70);if(c.belt)c.money+=40000;c.v=3}
-const signatures=['jab','cross','legkick','headkick','takedown','trip','elbow','gnp','rnc','triangle','armbarT','kimura','guillotine'];
-const signable=c=>[...signatures,...c.kit].filter(k=>M.moves[k]&&M.knows({sub:c.stats.sub,kit:c.kit},k));
+// LOADOUT. c.kit is everything learned. c.equip is what goes into the fight: two punches, two kicks. c.sig is the signature.
+const known=c=>({sub:c.stats.sub,kit:c.kit});
+const slotted=k=>['punch','kick'].includes(M.typeOf(k));
+function equip(c,k){
+  const t=M.typeOf(k);if(c.bout||!slotted(k)||!c.kit.includes(k))return false;
+  const e=c.equip[t];if(e.includes(k))c.equip[t]=e.filter(x=>x!==k);else if(e.length<M.types[t].slots)e.push(k);else return false;
+  return true;
+}
+// Moves of one type a signature can be built on
+const sigMoves=(c,t)=>Object.keys(M.moves).filter(k=>M.typeOf(k)===t&&M.knows(known(c),k));
+const sigOpen=c=>c.rec[0]>=SIG_WINS||!!c.sig;
+function setSig(c,k,name){
+  if(c.bout||!sigOpen(c))return false;
+  if(!k){c.sig=null;return true}
+  if(!sigMoves(c,M.typeOf(k)).includes(k))return false;
+  c.sig={move:k,name:cleanName(name)||last(c.me.name)+' Special'};return true;
+}
+// v3 had three unnamed signature moves and no slots
+function addSlots(c){c.equip={punch:[],kick:[]};for(const k of c.kit)if(slotted(k)&&c.equip[M.typeOf(k)].length<M.types[M.typeOf(k)].slots)c.equip[M.typeOf(k)].push(k);const k=(c.sigs||[]).find(k=>M.typeOf(k)&&M.knows(known(c),k));c.sig=k?{move:k,name:last(c.me.name)+' Special'}:null;delete c.sigs;c.v=4}
 
 // Any older or damaged save becomes a valid one. Existing fields are kept.
 function normalize(save){
@@ -120,7 +137,7 @@ function normalize(save){
   s.rec=s.rec&&typeof s.rec==='object'?s.rec:{};
   s.unlocked=Array.isArray(s.unlocked)?[...new Set(s.unlocked.filter(x=>typeof x==='string'))]:[];
   const c=s.career;
-  if(!c||typeof c!=='object'||![1,2,3].includes(c.v)||!c.me?.name||!template(c.base)||!Array.isArray(c.ladder)||!c.ladder.includes('me'))s.career=null;
+  if(!c||typeof c!=='object'||![1,2,3,4].includes(c.v)||!c.me?.name||!template(c.base)||!Array.isArray(c.ladder)||!c.ladder.includes('me'))s.career=null;
   else{
     if(c.v===1)migrate(c);
     if(c.v===2)addMoney(c);
@@ -131,7 +148,9 @@ function normalize(save){
     {const base=M.ratings(c.me.style,START);for(const k of STATS)if(typeof c.stats[k]!=='number')c.stats[k]=base[k]}
     c.ladder=c.ladder.filter(id=>id==='me'||fighter(id));
     for(const id of LADDER)if(id!==c.base&&!c.ladder.includes(id))c.ladder.push(id);   // fighters added in later versions
-    c.sigs=(c.sigs||[]).filter(k=>M.moves[k]&&!M.retired.includes(k));
+    if(c.v===3)addSlots(c);
+    for(const t of ['punch','kick'])c.equip[t]=[...new Set(c.equip?.[t]||[])].filter(k=>c.kit.includes(k)&&M.typeOf(k)===t).slice(0,M.types[t].slots);
+    if(c.sig&&(!M.typeOf(c.sig.move)||!M.knows(known(c),c.sig.move)))c.sig=null;
     if(c.bout&&(!c.ladder.includes(c.bout.opp)||c.bout.s&&c.bout.s.v!==M.STATE))c.bout=null;
     if(c.pick&&!c.ladder.includes(c.pick))c.pick=null;
   }
@@ -144,8 +163,8 @@ const playable=save=>[...M.roster.filter(f=>f.id!=='dom').map(f=>f.id),'dom'].ma
 function start(save,{base,name,style,nick}){
   const t=template(base);style=style||t?.style;
   if(!t||!M.styles[style]||!playable(save).some(p=>p.id===base&&p.open))return null;
-  save.career={v:3,base,me:{name:cleanName(name)||t.name,nick:cleanName(nick)||'The Prospect',style},stats:M.ratings(style,START),wear:{head:0,body:0,legs:0},
-    ladder:[...LADDER.filter(id=>id!==base),'me'],rec:[0,0,0],streak:0,belt:false,defenses:0,titles:0,h2h:{},log:[],sigs:[],camp:SESSIONS,did:[],pick:null,bout:null,...fresh()};
+  save.career={v:4,base,me:{name:cleanName(name)||t.name,nick:cleanName(nick)||'The Prospect',style},stats:M.ratings(style,START),wear:{head:0,body:0,legs:0},
+    ladder:[...LADDER.filter(id=>id!==base),'me'],rec:[0,0,0],streak:0,belt:false,defenses:0,titles:0,h2h:{},log:[],equip:{punch:[],kick:[]},sig:null,camp:SESSIONS,did:[],pick:null,bout:null,...fresh()};
   save.career.pick=offers(save.career)[0].id;
   return save.career;
 }
@@ -161,7 +180,8 @@ function fighter(id,c){
 }
 function me(c){
   const t=template(c.base);
-  return {id:'me',skin:t.skin,hair:t.hair,...c.stats,name:c.me.name,nick:c.me.nick,style:c.me.style,ai:{...M.styles[c.me.style].ai},rig:{skin:t.rig?.skin||c.base},sigs:[...c.sigs],kit:[...c.kit],hidden:{...c.hidden},
+  return {id:'me',skin:t.skin,hair:t.hair,...c.stats,name:c.me.name,nick:c.me.nick,style:c.me.style,ai:{...M.styles[c.me.style].ai},rig:{skin:t.rig?.skin||c.base},sigs:c.sig?[c.sig.move]:[],sigName:c.sig?.name,
+    kit:[...new Set([...c.kit.filter(k=>!slotted(k)),...c.equip.punch,...c.equip.kick,...(c.sig&&M.moves[c.sig.move].tech?[c.sig.move]:[])])],hidden:{...c.hidden},
     start:Object.fromEntries(['head','body','legs'].map(z=>[z,Math.round(100-c.wear[z])]))};
 }
 const isRival=(c,id)=>{const h=c.h2h[id];return !!h&&(h[1]>0||h[0]+h[1]+h[2]>1)};
@@ -207,18 +227,11 @@ const lessons=c=>gym(c.gym).moves.map(id=>{
 function learn(c,id){
   const l=lessons(c).find(l=>l.id===id);if(!l||l.state!=='ready'||c.camp<1||c.bout)return false;
   c.learn[id]=(c.learn[id]||0)+1;c.camp--;c.did.push('move');
-  if(c.learn[id]>=MOVE_SESSIONS){delete c.learn[id];c.kit.push(id)}
+  if(c.learn[id]>=MOVE_SESSIONS){delete c.learn[id];c.kit.push(id);if(slotted(id)&&c.equip[M.typeOf(id)].length<M.types[M.typeOf(id)].slots)c.equip[M.typeOf(id)].push(id)}
   return true;
 }
 // How a matchup looks on paper, in words only. The overall itself stays hidden.
 function outlook(c,id){const p=M.expected(me(c),fighter(id,c));return p>62?'Favoured':p<20?'Big step up':p<40?'Underdog':'Even fight'}
-const slots=c=>SLOTS.filter(n=>c.rec[0]>=n).length;
-function toggleSig(c,k){
-  if(!signable(c).includes(k)||c.bout)return false;
-  if(c.sigs.includes(k))c.sigs=c.sigs.filter(x=>x!==k);
-  else if(c.sigs.length<slots(c))c.sigs.push(k);else return false;
-  return true;
-}
 // Sign the fight. bout.s holds the engine state between rounds, so a closed app resumes instead of losing the fight.
 function book(c,seed){
   const o=offers(c).find(o=>o.id===c.pick);
@@ -276,8 +289,8 @@ function finish(save,s,corner=0,rnd=Math.random){
   // Next camp's dues come out now
   {const g=gym(c.gym);if(g.dues){if(c.money>=g.dues)add(g.name+' dues',-g.dues);else{c.gym='rec';news.push(`You cannot cover dues at ${g.name}. Back to the ${gym('rec').name} until you can.`)}}}
   c.money=Math.max(0,c.money);
-  const open=SLOTS.indexOf(c.rec[0]);
-  if(res===0&&open>=0)news.push('Signature slot open. Pick a move to make your own.');
+  const open=c.rec[0]===SIG_WINS&&!c.sig;
+  if(res===0&&open)news.push('Your signature slot is open. Build and name it in the Fighter tab.');
   // The rest of the division fights too: one neighbouring pair may swap, never the champion
   const i=2+Math.floor(rnd()*(c.ladder.length-2)),up=c.ladder[i-1],dn=c.ladder[i];
   if(dn&&up!=='me'&&dn!=='me'&&rnd()<.5){c.ladder[i-1]=dn;c.ladder[i]=up;news.push(`${last(fighter(dn).name)} beat ${last(fighter(up).name)} to take ${rankName(i-1)}.`)}
@@ -286,5 +299,5 @@ function finish(save,s,corner=0,rnd=Math.random){
   c.extra=res===0&&rival?1:0;c.bout=null;c.did=[];c.camp=gym(c.gym).sessions+c.extra;c.pick=offers(c)[0]?.id||null;
   return {res,news,pay,total:pay.reduce((t,p)=>t+p.amt,0),from:r0,to:rank(c),title};
 }
-M.career={normalize,start,playable,STYLES,offers,fighter,me,train,preview,lessons,learn,toggleSig,signable,slots,book,finish,rank,rankName,isRival,drills,gyms,gym,gymCost,changeGym,sponsors,sponsor,sponsorPay,sponsorOffers,signSponsor,dropSponsor,SPONSOR_SLOTS,SPONSOR_FIGHTS,contracts,signContract,needsContract,purse,signatures,template,gain,SLOTS,SESSIONS,MOVE_SESSIONS,TRAVEL,cap,outlook,cleanName};
+M.career={normalize,start,playable,STYLES,offers,fighter,me,train,preview,lessons,learn,equip,sigMoves,sigOpen,setSig,SIG_WINS,book,finish,rank,rankName,isRival,drills,gyms,gym,gymCost,changeGym,sponsors,sponsor,sponsorPay,sponsorOffers,signSponsor,dropSponsor,SPONSOR_SLOTS,SPONSOR_FIGHTS,contracts,signContract,needsContract,purse,template,gain,SESSIONS,MOVE_SESSIONS,TRAVEL,cap,outlook,cleanName};
 }

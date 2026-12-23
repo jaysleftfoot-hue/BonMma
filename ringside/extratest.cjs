@@ -18,7 +18,7 @@ for(let i=0;i<6;i++)for(let top of [0,1]){
    s.pos=pos;s.top=['range','clinch'].includes(pos)?null:top
    const who=MMA.moves[action].from.includes(pos+'Bot')?1-top:top
    let def=s.top==null?'block':who===top?'cover':'control'
-   if(kind==='hit'&&MMA.moves[action].dmg>=10)kind='big';const e=MMA.step(s,...(who?[def,action]:[action,def])).find(e=>e.kind===kind&&e.action===action)
+   if(kind==='hit'&&MMA.moves[action].dmg>=10)kind='big';const e=MMA.step(s,...(who?[def,action]:[action,def])).find(e=>e.kind===kind&&e.action===action&&e.target!=='body')
    if(!e)continue
    assert(e.origin.pos===pos)
    if(action==='sweep'||action==='bridge')assert.equal(e.view.top,1-top)

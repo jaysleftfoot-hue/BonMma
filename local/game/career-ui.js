@@ -1,6 +1,7 @@
 // CAREER SCREENS. Reads and writes the save through MMA.career, starts fights through TOTT.begin.
 {
 const M=globalThis.MMA,C=M.career,T=globalThis.TOTT,{$,esc,cash,save,store}=T,last=f=>f.name.split(' ').pop();
+let build=null;          // the signature being put together: {type,move,name}
 let draft={base:'vance',style:'Boxer',name:'',nick:''},erase=false,news=null,tab='fight';
 const record=r=>r[0]+'-'+r[1]+(r[2]?'-'+r[2]:'');
 // The career fighter wears the look he was made with
@@ -63,7 +64,7 @@ function gymTab(c){
    <h3>Training camp: ${c.camp} session${c.camp===1?'':'s'} left</h3>
    <div class="g2">${g.drills.map(k=>{const d=C.drills[k],p=C.preview(c,k),n=c.did.filter(x=>x===k).length;return btn('cd-'+k,'train',k,`${d.name}${n?' x'+n:''}<small>${d.note}</small><small>${p.ok?p.text+(g.boost[k]?', specialty':''):p.why}</small>`,{off:busy||c.camp<1||!p.ok})}).join('')}</div>
    <h3>Techniques taught here</h3>
-   <p class="dim">Two sessions each. Yours for life once learned.</p>
+   <p class="dim">Two sessions each. Yours for life once learned. Fill your slots in the Fighter tab.</p>
    <div class="g2">${C.lessons(c).map(l=>btn('cl-'+l.id,'learn',l.id,`${M.moves[l.id].name}<small>${l.state==='known'?'Learned':l.state==='locked'?l.why:l.done?`${l.done} of ${l.need} sessions done`:{strike:M.moves[l.id].area==='head'?'Strike to the head':M.moves[l.id].area==='legs'?'Kick to the legs':'Strike to the body',grapple:'Takedown',sub:'Submission'}[M.moves[l.id].kind]}</small>`,{off:busy||l.state!=='ready'||c.camp<1})).join('')}</div>
    <h3>Other gyms</h3>
    ${C.gyms.filter(x=>x.id!==c.gym).map(x=>{const own=c.joined.includes(x.id),cost=C.gymCost(c,x.id),can=c.money>=cost;return `<div class="card"><h4>${x.name}<b>${['Free','Local','Pro','Elite'][x.tier]}</b></h4><p>${x.line}</p><p class="tags">${x.city}. ${x.spec}. ${x.sessions} sessions a camp, up to about ${x.level} overall.</p><p class="tags">Teaches ${x.moves.map(k=>M.moves[k].name.toLowerCase()+(c.kit.includes(k)?' (known)':'')).join(', ')}.</p>
@@ -81,16 +82,32 @@ function moneyTab(c){
    <h3>Career earnings</h3>
    <div class="card"><div class="purse"><span>Purses</span><b>${cash(e.purse)}</b><span>Sponsors</span><b class="money">${cash(e.sponsor)}${all?` (${Math.round(e.sponsor/all*100)}%)`:''}</b></div></div>`;
 }
+const nm=k=>M.moves[k].name;
+function loadout(c){
+  const row=t=>{const T=M.types[t],own=c.kit.filter(k=>M.typeOf(k)===t),e=c.equip[t];
+    return `<h3>${T.name} slots: ${e.length} of ${T.slots}</h3><p class="dim">Always yours: ${T.basic.map(k=>nm(k).toLowerCase()).join(', ')}.</p>
+     ${own.length?`<div class="g2">${own.map(k=>btn('ce-'+k,'equip',k,nm(k)+`<small>${e.includes(k)?'In your loadout':e.length>=T.slots?'Slots are full':'Tap to equip'}</small>`,{on:e.includes(k),off:!!c.bout||(!e.includes(k)&&e.length>=T.slots)})).join('')}</div>`:`<p class="dim">Learn ${t==='punch'?'punches at a boxing gym':'special kicks at a kickboxing gym'} to fill these.</p>`}`};
+  const others=c.kit.filter(k=>!['punch','kick'].includes(M.typeOf(k)));
+  return row('punch')+row('kick')+(others.length?`<h3>Grappling, no slots needed</h3><p>${others.map(nm).join(', ')}.</p>`:'');
+}
+function signature(c){
+  if(!C.sigOpen(c))return `<h3>Signature move</h3><p class="dim">Your signature slot opens at ${C.SIG_WINS} wins. You will build it on a punch, kick, takedown or submission and name it yourself.</p>`;
+  if(!build)return `<h3>Signature move</h3>${c.sig?`<div class="card on"><h4>${esc(c.sig.name)}<b>${M.types[M.typeOf(c.sig.move)].name}</b></h4><p class="tags">Built on the ${nm(c.sig.move).toLowerCase()}. Lands more often, hits harder, and you go to it more.</p></div>`:'<p class="dim">Your slot is open.</p>'}${btn('sg-open','build','open',c.sig?'Change signature':'Build your signature',{off:!!c.bout})}`;
+  const list=C.sigMoves(c,build.type);
+  return `<h3>Build your signature</h3><p class="dim">1. What kind of move is it?</p>
+   <div class="g2">${Object.entries(M.types).map(([t,T])=>btn('st-'+t,'sigtype',t,T.name,{on:build.type===t})).join('')}</div>
+   <p class="dim">2. Which one is it built on?</p>
+   <div class="g3">${list.map(k=>btn('sm-'+k,'sigmove',k,nm(k),{on:build.move===k})).join('')}</div>
+   <label>3. Name it<input id="signame" maxlength="22" autocomplete="off" autocapitalize="words" placeholder="${esc(last(c.me))} Special" value="${esc(build.name)}"></label>
+   <div class="g2">${btn('sg-no','build','cancel','Cancel')}${btn('sg-yes','build','save','Save signature',{cls:'go2',off:!build.move})}</div>`;
+}
 function meTab(c){
-  const slots=C.slots(c),next=C.SLOTS.find(n=>n>c.rec[0]),f=C.me(c),rows=[...Object.entries(M.STAT_NAMES).map(([k,n])=>[n,c.stats[k]]),['Fight IQ',c.hidden.iq],['Stamina',100-c.hidden.fat]];
-  return head(c)+`<div class="card"><h4>“${esc(c.me.nick)}”<b>${M.overall(f)}</b></h4><p class="tags">${c.me.style}. Overall ${M.overall(f)}.</p></div>
+  const f=C.me(c),rows=[...Object.entries(M.STAT_NAMES).map(([k,n])=>[n,c.stats[k]]),['Fight IQ',c.hidden.iq],['Stamina',100-c.hidden.fat]];
+  return head(c)+`<div class="card"><h4>“${esc(c.me.nick)}”<b>${M.overall(f)}</b></h4><p class="tags">${c.me.style}. Overall ${M.overall(f)}. Knows ${Object.keys(M.subNeed).filter(k=>M.knows(f,k)).length} submissions.</p></div>
+   ${loadout(c)}
+   ${signature(c)}
    <h3>Ratings</h3>
    <div class="st">${rows.map(([n,v])=>`<span>${n}</span><i><u style="width:${v}%"></u></i><span>${Math.floor(v)}</span>`).join('')}</div>
-   <h3>Techniques learned</h3>
-   <p>${c.kit.length?c.kit.map(k=>M.moves[k].name).join(', ')+'.':'None yet. Gyms teach them.'} ${Object.keys(M.subNeed).filter(k=>M.knows(f,k)).length} submissions known.</p>
-   <h3>Signature moves: ${c.sigs.length} of ${slots}</h3>
-   <p class="dim">${slots?'You land these more often, hit harder with them and go to them more.':''}${next?` ${slots?'Another':'Your first'} slot opens at ${next} wins.`:''}</p>
-   ${slots?`<div class="g3">${C.signable(c).map(k=>btn('cs-'+k,'sig',k,M.moves[k].name,{on:c.sigs.includes(k),off:!!c.bout||(!c.sigs.includes(k)&&c.sigs.length>=slots)})).join('')}</div>`:''}
    <h3>Rankings</h3>
    <table>${c.ladder.map((id,i)=>`<tr${id==='me'?' style="color:var(--gold)"':''}><td>${C.rankName(i)}</td><td style="text-align:left">${id==='me'?esc(c.me.name):esc(C.fighter(id,c).name)}</td><td>${c.h2h[id]?record(c.h2h[id]):''}</td></tr>`).join('')}</table>
    ${c.log.length?`<h3>Fight history</h3><table>${c.log.map(l=>`<tr><td style="color:${l.res==='W'?'var(--gold)':l.res==='L'?'var(--red)':'#fff'}">${{W:'Win',L:'Loss',D:'Draw'}[l.res]}</td><td style="text-align:left">${esc(l.opp)}${l.title?', title fight':''}</td><td>${esc(l.method)}, R${l.round}</td></tr>`).join('')}</table>`:''}
@@ -106,7 +123,7 @@ function act(a,v){
     news=r?[r.res===0?(r.to<r.from?`You move up to ${C.rankName(r.to)}.`:'You get the win.'):r.res===1?(r.to>r.from?`You drop to ${C.rankName(r.to)}.`:'You take the loss.'):'A draw. Nobody moves.',`Payday: ${cash(r.total)}.`,...r.news]:null;
     T.G.report=null;tab='fight';T.show('career');top();return}
   if(a==='quick'){T.show('menu');return}
-  if(a==='tab'){tab=v;news=null;draw();top();return}
+  if(a==='tab'){tab=v;news=null;build=null;draw();top();return}
   if(a==='base')draft.base=v;
   if(a==='style')draft.style=v;
   if(a==='start'){if(!C.start(save,draft))return;tab='fight';news=['Welcome to the division.','Sign a sponsor in the Money tab, train in the Gym tab, then pick a fight.'];store();draw();top();return}
@@ -118,7 +135,13 @@ function act(a,v){
     if(a==='sponsor'&&C.signSponsor(c,v))news=[`${C.sponsor(v).name} is on your shorts and the cage banner.`];
     if(a==='drop')C.dropSponsor(c,v);
     if(a==='contract'&&C.signContract(c,v))news=['Signed. Now defend it.'];
-    if(a==='sig')C.toggleSig(c,v);
+    if(a==='equip')C.equip(c,v);
+    if(a==='sigtype'&&build){build.type=v;build.move=null}
+    if(a==='sigmove'&&build)build.move=v;
+    if(a==='build'){
+      if(v==='open')build=c.sig?{type:M.typeOf(c.sig.move),move:c.sig.move,name:c.sig.name}:{type:'punch',move:null,name:''};
+      else{if(v==='save'&&C.setSig(c,build.move,build.name))news=[`${c.sig.name} is your signature.`];build=null}
+    }
     if(a==='erase'){if(erase){save.career=null;erase=false;news=null;top()}else erase=true}
     if(a==='fight'){
       const seed=(Math.random()*2**31)|0;let s=c.bout?.s?JSON.parse(JSON.stringify(c.bout.s)):null;
@@ -128,7 +151,7 @@ function act(a,v){
   }
   store();draw();
 }
-$('cbody').oninput=e=>{if(e.target.id==='cname')draft.name=e.target.value;if(e.target.id==='cnick')draft.nick=e.target.value};
+$('cbody').oninput=e=>{if(e.target.id==='cname')draft.name=e.target.value;if(e.target.id==='cnick')draft.nick=e.target.value;if(e.target.id==='signame'&&build)build.name=e.target.value};
 M.careerUI={draw,act,label,scene,dress};
 dress();M.boot();
 }

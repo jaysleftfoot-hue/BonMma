@@ -22,7 +22,7 @@ def setpoint(p,k,idx,goal,w):
 
 # Career strikes: limb, joint (0 knee/elbow, 1 hand/foot), contact time, and the point on the other fighter
 HITS={'uppercut':('a',1,8,'h',-4,6),'overhand':('a',1,8,'h',-5,-3),'liver':('b',1,8,'n',-6,8),'backfist':('b',1,8,'h',-6,0),'superman':('a',1,8,'h',-6,0),
- 'onetwo':('a',1,10,'h',-6,1),'crossupper':('a',1,11,'h',-4,6),'jabover':('a',1,11,'h',-5,-3),'legkick':('c',1,8,'d',-1,-1),'headkick':('c',1,8,'h',-6,1),'teep':('d',1,8,'p',-6,-7),'calfkick':('c',1,8,'d',-1,3),'spinkick':('d',1,8,'p',-6,-8),'wheelkick':('d',1,8,'h',-6,1),
+ 'onetwo':('a',1,10,'h',-6,1),'crossupper':('a',1,11,'h',-4,6),'jabover':('a',1,11,'h',-5,-3),'legkick':('c',1,8,'d',-1,-1),'jab-body':('b',1,8,'n',-6,8),'cross-body':('a',1,8,'n',-6,9),'uppercut-body':('a',1,8,'n',-6,9),'overhand-body':('a',1,8,'n',-6,7),'onetwo-body':('a',1,10,'n',-6,9),'crossupper-body':('a',1,11,'n',-6,9),'jabover-body':('a',1,11,'n',-6,7),'headkick':('c',1,8,'h',-6,1),'teep':('d',1,8,'p',-6,-7),'calfkick':('c',1,8,'d',-1,3),'spinkick':('d',1,8,'p',-6,-8),'wheelkick':('d',1,8,'h',-6,1),
  'flyknee':('d',0,8,'h',-7,4),'questionkick':('d',1,8,'h',-6,1)}
 def tune(n,t,a,x,b,y):
  if n in HITS:
