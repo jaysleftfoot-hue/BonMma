@@ -22,6 +22,9 @@ function menu(){
   $('tape').innerHTML=`<strong style="color:var(--red)">${a.name}</strong><span>versus</span><strong style="color:var(--sky)">${b.name}</strong>`+
    Object.entries(M.STAT_NAMES)
    .map(([k,n])=>`<i class="r"><u style="width:${a[k]}%"></u></i><span>${n}</span><i><u style="width:${b[k]}%"></u></i>`).join('');
+  // The two strongest habits of each fighter, in words
+  const read=f=>M.TENDS.map(k=>[k,M.tend(f,k)-50]).sort((x,y)=>Math.abs(y[1])*(y[1]>0?1.4:1)-Math.abs(x[1])*(x[1]>0?1.4:1)).slice(0,2).map(([k,v])=>M.habits[k][v>0?0:1]).join('. ')+'.';
+  $('tape').innerHTML+=`<em>${read(a)}</em><span>Habits</span><em>${read(b)}</em>`;
   $('r3').setAttribute('aria-pressed',G.rounds===3);$('r5').setAttribute('aria-pressed',G.rounds===5);
   $('k10').setAttribute('aria-pressed',!!G.clock);$('k0').setAttribute('aria-pressed',!G.clock);
   const r=save.rec[a.id];$('record').textContent=r?`${last(a)}'s record: ${r[0]} wins, ${r[1]} losses, ${r[2]} draws`:`${last(a)} has not fought yet`;
@@ -90,14 +93,19 @@ async function live(){
   while(s.phase==='fight'){
     await unpaused();if(G.s!==s)return;
     const m=M.moment(s,0);
+    let stop=false;
     if(m){
-      const c=await decision(m);if(G.s!==s)return;
-      M.choose(s,0,m,c);
-      note(c?'Your call: '+m.options.find(o=>o.id===c).name.toLowerCase()+'.':'No call in time. Sticking with the plan.',0);
+      stop=!rush&&M.wants(s,0,m);                          // only the big moments reach the player
+      const c=stop?await decision(m):null;if(G.s!==s)return;
+      const pick=c||M.chooseAI(s,0,m),name=m.options.find(o=>o.id===pick).name.toLowerCase();
+      M.choose(s,0,m,pick,!!c);
+      if(stop&&!c){s.asks[0].all++;s.asked[0]['ask-'+m.id+(s.sub?s.sub.n:'')]=1}
+      if(c)note('Your call: '+name+'.',0);
+      else if(stop||!/^lock/.test(m.id))note(`${last(s.f[0])}'s instinct: ${name}.`,0);
     }
     const w=M.moment(s,1);if(w)M.choose(s,1,w,M.chooseAI(s,1,w));
     note(M.adjustAI(s,1),1);
-    buttons();if(m)$('log').scrollTop=1e6;
+    buttons();if(stop)$('log').scrollTop=1e6;
     for(const e of M.step(s,M.think(s,0),M.think(s,1))){
       await unpaused();if(G.s!==s)return;
       view=e.view;acts=[];
@@ -125,12 +133,13 @@ function finish(){
 }
 
 function over(){
-  const s=G.s,r=s.result,w=r.winner,mine=s.calls.filter(c=>c.who===0),sum=(i,k)=>s.f[i].rs.reduce((a,x)=>a+x[k],0);
+  const s=G.s,r=s.result,w=r.winner,mine=s.calls.filter(c=>c.who===0&&c.manual),auto=s.calls.filter(c=>c.who===0&&!c.manual),sum=(i,k)=>s.f[i].rs.reduce((a,x)=>a+x[k],0);
   $('ores').innerHTML=`<h2 style="color:${w===0?'var(--gold)':'var(--ink)'}">${w==null?'Draw':w===0?'You win':'You lose'}</h2>
    <p class="c">${w==null?r.method:last(s.f[w])+' by '+r.method+(r.totals?'':', '+r.detail.toLowerCase())}<br>${r.totals?'After '+s.rounds+' rounds':'Round '+r.round+' at '+mmss(r.time)}</p>
    ${s.cards[0].length?`<table><tr><th>Judge</th>${s.cards[0].map((_,i)=>`<th>R${i+1}</th>`).join('')}${r.totals?'<th>Total</th>':''}</tr>${M.judges.map((j,i)=>`<tr><td>${j}</td>${s.cards[i].map(c=>`<td>${c.join('-')}</td>`).join('')}${r.totals?`<td style="color:var(--gold)">${r.totals[i].join('-')}</td>`:''}</tr>`).join('')}</table>`:''}
    <table><tr><th>Stats</th><th style="color:var(--red)">${last(s.f[0])}</th><th style="color:var(--sky)">${last(s.f[1])}</th></tr>
    ${[['Strikes landed',i=>sum(i,'landed')+' of '+sum(i,'thrown')],['Punches parried',i=>sum(i,'parries')],['Knockdowns',i=>sum(i,'kd')],['Takedowns',i=>sum(i,'td')],['Sub attempts',i=>sum(i,'subs')],['Control time',i=>mmss(sum(i,'ctrl'))]].map(([n,g])=>`<tr><td>${n}</td><td>${g(0)}</td><td>${g(1)}</td></tr>`).join('')}</table>
+   ${auto.length?`<p class="c">Instinct calls: ${auto.filter(c=>c.good>0).length} of ${auto.length} paid off</p>`:''}
    ${mine.length?`<table><tr><th>Your calls: ${mine.filter(c=>c.good>0).length} of ${mine.length} paid off</th><th></th></tr>${mine.map(c=>`<tr><td>${esc(c.name)}<small>R${c.round} ${mmss(c.clock)}, ${esc(c.title.replace(/[.!]$/,''))}</small></td><td class="${c.good>0?'good':c.good<0?'bad':''}">${c.good>0?'Paid off':c.good<0?'Cost you':'Even'}</td></tr>`).join('')}</table>`:''}
    ${G.mode==='career'?'<button class="go" id="again" data-c="hub">Continue career</button>':'<button class="go" id="again">Next opponent</button><button id="rematch">Rematch</button>'}`;
   drawOver();

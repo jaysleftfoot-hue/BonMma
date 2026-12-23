@@ -9,22 +9,46 @@ const STATS = ['str','pow','def','spd','chin','car','tdd','wre','sub'];
 const STAT_NAMES = {str:'Striking',pow:'Power',def:'Defence',spd:'Speed',chin:'Chin',car:'Cardio',tdd:'TD defence',wre:'Wrestling',sub:'Subs'};
 const styles = {
  //                         str pow def spd chn car tdd wre sub
- 'Boxer':          {shape:[  7, -2,  5,  3, -4, -3,-10,-34,-40], use:[.26,.14,.18,.12,.06,.08,.12,.02,.02], lift:0.6, ai:{strike:1.5,grapple:.5,sub:.6}},
- 'Kickboxer':      {shape:[  6, -1,  3,  6, -7, -2,-12,-33,-36], use:[.25,.14,.15,.15,.05,.09,.13,.02,.02], lift:0.6, ai:{strike:1.5,grapple:.4,sub:.6}},
- 'Brawler':        {shape:[ -1, 11,-11, -6, 11, -8,-10,-24,-34], use:[.20,.26,.08,.07,.18,.07,.10,.03,.01], lift:3.4, ai:{strike:1.7,grapple:.5,sub:.4}},
- 'Wrestler':       {shape:[-18, -5,-10, -8,  2,  5,  6,  8,-13], use:[.07,.07,.07,.05,.09,.14,.16,.28,.07], lift:-2.5, ai:{strike:.8,grapple:1.7,sub:.8}},
- 'Power wrestler': {shape:[-13,  7,-12,-13,  5, -6,  4,  6,-15], use:[.09,.16,.06,.04,.12,.08,.14,.25,.06], lift:0.4, ai:{strike:1.1,grapple:1.5,sub:.85}},
- 'Submission':     {shape:[-22,-27,-10, -4, -6,  4, -8, -3,  9], use:[.06,.03,.08,.08,.06,.13,.08,.20,.28], lift:-1.3, ai:{strike:.7,grapple:1.4,sub:1.9}},
- 'All-rounder':    {shape:[ -4, -7, -4, -4, -4, -1, -4, -5, -7], use:[.14,.10,.12,.10,.08,.12,.12,.12,.10], lift:-1.3, ai:{strike:1,grapple:1,sub:1}},
+ 'Boxer':          {shape:[  7, -2,  5,  3, -4, -3,-10,-34,-40], use:[.26,.14,.18,.12,.06,.08,.12,.02,.02], lift:5.4, ai:{strike:1.5,grapple:.5,sub:.6}},
+ 'Kickboxer':      {shape:[  6, -1,  3,  6, -7, -2,-12,-33,-36], use:[.25,.14,.15,.15,.05,.09,.13,.02,.02], lift:0.8, ai:{strike:1.5,grapple:.4,sub:.6}},
+ 'Brawler':        {shape:[  2, 13, -8, -3, 13, -6, -8,-22,-34], use:[.20,.26,.08,.07,.18,.07,.10,.03,.01], lift:5.9, ai:{strike:1.7,grapple:.5,sub:.4}},
+ 'Wrestler':       {shape:[-18, -5,-10, -8,  2,  5,  6,  8,-13], use:[.07,.07,.07,.05,.09,.14,.16,.28,.07], lift:-1.6, ai:{strike:.8,grapple:1.7,sub:.8}},
+ 'Power wrestler': {shape:[-13,  7,-12,-13,  5, -6,  4,  6,-15], use:[.09,.16,.06,.04,.12,.08,.14,.25,.06], lift:2.3, ai:{strike:1.1,grapple:1.5,sub:.85}},
+ 'Submission':     {shape:[-18,-22, -5,  0, -1,  7, -4,  3, 18], use:[.06,.03,.08,.08,.06,.13,.08,.20,.28], lift:-12.9, ai:{strike:.7,grapple:1.4,sub:1.9}},
+ 'All-rounder':    {shape:[ -4, -7, -4, -4, -4, -1, -4, -5, -7], use:[.14,.10,.12,.10,.08,.12,.12,.12,.10], lift:0.1, ai:{strike:1,grapple:1,sub:1}},
 };
+// TENDENCIES, 0 to 100, 50 is neutral. What a fighter likes to do, whether or not he is good at it.
+// They steer every automatic choice. twist them per fighter with tend:{...}; anything left out comes from the style.
+const TENDS = ['jab','power','kicks','body','shoot','clinch','subs','parry','press','finish','scramble'];
+const tendTable = {
+ //                jab pow kck bdy sht cln sub pry prs fin scr
+ 'Boxer':         [80, 60, 15, 60, 12, 28, 15, 78, 55, 60, 75],
+ 'Kickboxer':     [50, 50, 85, 45, 12, 28, 18, 55, 50, 60, 75],
+ 'Brawler':       [25, 88, 30, 45, 22, 50, 12, 30, 85, 90, 60],
+ 'Wrestler':      [45, 45, 25, 40, 82, 62, 35, 38, 60, 45, 42],
+ 'Power wrestler':[30, 75, 20, 50, 74, 68, 35, 28, 70, 75, 42],
+ 'Submission':    [42, 32, 45, 35, 70, 48, 88, 40, 40, 38, 28],
+ 'All-rounder':   [55, 50, 50, 50, 50, 48, 48, 52, 50, 52, 50],
+};
+const tend = (f,k) => f.tend?.[k] ?? (tendTable[f.style]||tendTable['All-rounder'])[TENDS.indexOf(k)] ?? 50;
+// How each habit reads on the menu: [when high, when low]
+const habits = {jab:['Works behind the jab','Rarely jabs'],power:['Loads up on power shots','Picks light shots'],kicks:['Kicks a lot','Almost never kicks'],body:['Goes to the body','Ignores the body'],
+ shoot:['Shoots for takedowns','Avoids the mat'],clinch:['Likes the clinch','Stays out of the clinch'],subs:['Hunts submissions','Rarely tries submissions'],parry:['Parries and counters','Does not parry'],
+ press:['Always coming forward','Patient'],finish:['Goes wild for the finish','Careful with a hurt opponent'],scramble:['Scrambles back up','Fights off his back']};
 const rnd1 = v => Math.max(10,Math.min(99,Math.round(v)));
 // Ratings for a style at a given overall. twist = personal quirks on top.
 const ratings = (style,ovr,twist={}) => Object.fromEntries(STATS.map((k,i)=>[k,rnd1(ovr+styles[style].lift+styles[style].shape[i]+(twist[k]||0))]));
 // HIDDEN OVERALL, 0 to 100. Reads the ratings back through the style. Never shown as a number in the game.
-const overall = f => {const y=styles[f.style]||styles['All-rounder'],w=y.use.reduce((a,b)=>a+b,0);
-  return Math.max(0,Math.min(100,Math.round(STATS.reduce((t,k,i)=>t+y.use[i]*((f[k]??f.wre)-y.shape[i]-y.lift),0)/w)))};
+// Finds the overall whose ratings carry the same weighted total, so a rating stuck at 99 does not drag it down.
+const totals = {};
+const overall = f => {
+  const st=styles[f.style]?f.style:'All-rounder',y=styles[st],sum=r=>STATS.reduce((n,k,i)=>n+y.use[i]*(r[k]??r.wre),0),key=st+y.lift;
+  const row=totals[key]||(totals[key]=Array.from({length:101},(_,o)=>sum(ratings(st,o)))),v=sum(f);
+  return row.reduce((b,x,o)=>Math.abs(x-v)<Math.abs(row[b]-v)?o:b,0);
+};
 const make = ({ovr,twist,...f}) => ({...f,...ratings(f.style,ovr,twist),ai:{...styles[f.style].ai}});
 
+const twists = {vance:{jab:88},brusk:{shoot:90,press:66},renn:{subs:94,clinch:40},dunmo:{kicks:92,parry:48},quill:{power:94,press:90},callo:{jab:62,parry:62},dom:{clinch:78,power:82}};
 const roster = [
  {id:'vance', name:'Marrow Vance', nick:'The Lever',    style:'Boxer',      ovr:86, skin:'#c98a5e',hair:'#2a1a12'},
  {id:'brusk', name:'Ilya Brusk',   nick:'Anvil',        style:'Wrestler',   ovr:89, skin:'#f0bf95',hair:'#c9a24a'},
@@ -32,7 +56,7 @@ const roster = [
  {id:'dunmo', name:'Osei Dunmore', nick:'Low Tide',     style:'Kickboxer',  ovr:88, skin:'#7a4a30',hair:'#120c0a'},
  {id:'quill', name:'Rafa Quill',   nick:'Last Call',    style:'Brawler',    ovr:84, skin:'#d59a6c',hair:'#8c2f1b'},
  {id:'callo', name:'Teo Calloway', nick:'Blueprint',    style:'All-rounder',ovr:91, skin:'#a86b45',hair:'#33241c'},
-].map(make);
+].map(make).map(f=>({...f,tend:twists[f.id]}));
 
 // MOVES. from: roles where it is legal. Roles: range, clinch, and guard/side/mount/back + Top/Bot.
 // kind: strike | grapple | sub | defend. to: [position, who ends on top: 'me' | 'you' | null]
@@ -151,58 +175,59 @@ const openers = {
 //   beats = opposing calls it punishes (+land), stand/ground = only offered there, stat = what the AI looks at
 const STR=n=>Object.fromEntries(['jab','cross','hook','body','legkick','bodykick','headkick','knee','dirty','elbow','gnp','gelbow','rain'].map(k=>[k,n]));
 const only=(o,rest=.25)=>({...STR(rest),...o});
+// Most moments settle themselves. ask:'big' may stop the fight for the player, 'small' only if the round is quiet.
 const moments = {
- lock:     {title:'You have the {hold}!',repeat:1,options:{
-   squeeze:{name:'Squeeze now',note:'Biggest gain, burns your arms',n:1,move:'squeeze',w:1.3},
+ lock:     {ask:'big',title:'You have the {hold}!',repeat:1,options:{
+   squeeze:{tend:'finish',name:'Squeeze now',note:'Biggest gain, burns your arms',n:1,move:'squeeze',w:1.3},
    adjust: {name:'Fix the angle',note:'Slower, but harder to escape',n:1,move:'adjust',w:1},
    letgo:  {name:'Let it go',note:'Save your gas, keep the position',n:1,move:'letgo',w:.06}}},
- locked:   {title:'You are caught in a {hold}!',repeat:1,options:{
+ locked:   {ask:'big',title:'You are caught in a {hold}!',repeat:1,options:{
    peel:   {name:'Peel the grip',note:'Steady and safe',n:1,move:'peel',w:1.4},
-   explode:{name:'Explode out',note:'Could break it, could sink it deeper',n:1,move:'explode',w:.6}}},
- hurtThem: {title:'{d} is hurt!',repeat:1,options:{
-   swarm:  {name:'Swarm',note:'Go for the finish, wide open to counters',n:2,pull:STR(2),land:.05,out:1.35,open:.12,gas:1.5,rest:.05,beats:['shell'],stat:'pow',w:1.2},
-   pick:   {name:'Pick your shots',note:'Accurate, no big risk',n:3,pull:{jab:1.4,cross:2,hook:1.6,gelbow:1.5},land:.07,rest:.4,beats:['swing'],stat:'str',w:1},
-   shoot:  {name:'Put them down',note:'Take them down while they wobble',n:2,stand:1,move:'takedown',land:.16,pull:{takedown:6},beats:['tie'],stat:'wre',w:.7},
-   choke:  {name:'Hunt the neck',note:'Go straight for a submission',n:3,ground:1,pull:{...STR(.3),kimura:4,rnc:4,armbarT:4,takeback:3,mount:2,pass:2},land:.1,stat:'sub',w:.7}}},
- hurtMe:   {title:'You are hurt!',repeat:1,options:{
+   explode:{tend:'press',name:'Explode out',note:'Could break it, could sink it deeper',n:1,move:'explode',w:.6}}},
+ hurtThem: {ask:'big',title:'{d} is hurt!',repeat:1,options:{
+   swarm:  {tend:'finish',name:'Swarm',note:'Go for the finish, wide open to counters',n:2,pull:STR(2),land:.05,out:1.35,open:.12,gas:1.5,rest:.05,beats:['shell'],stat:'pow',w:1.2},
+   pick:   {tend:'jab',name:'Pick your shots',note:'Accurate, no big risk',n:3,pull:{jab:1.4,cross:2,hook:1.6,gelbow:1.5},land:.07,rest:.4,beats:['swing'],stat:'str',w:1},
+   shoot:  {tend:'shoot',name:'Put them down',note:'Take them down while they wobble',n:2,stand:1,move:'takedown',land:.16,pull:{takedown:6},beats:['tie'],stat:'wre',w:.7},
+   choke:  {tend:'subs',name:'Hunt the neck',note:'Go straight for a submission',n:3,ground:1,pull:{...STR(.3),kimura:4,rnc:4,armbarT:4,takeback:3,mount:2,pass:2},land:.1,stat:'sub',w:.7}}},
+ hurtMe:   {ask:'big',title:'You are hurt!',repeat:1,options:{
    shell:  {name:'Shell up',note:'Block and clear your head',n:2,open:-.05,rest:4,pull:STR(.3),stam:2,beats:['pick'],stat:'def',w:1},
-   tie:    {name:'Grab hold',note:'Clinch or tie up to survive',n:2,stand:1,move:'tieup',land:.12,open:-.03,pull:{tieup:6},beats:['swarm'],stat:'wre',w:1},
-   swing:  {name:'Swing back',note:'Trade. Someone may fall',n:2,pull:STR(2),land:.06,out:1.3,open:.07,rest:.05,beats:['swarm'],stat:'pow',w:.6},
-   scramble:{name:'Scramble',note:'Fight for position right now',n:2,ground:1,pull:{getup:4,reguard:4,sweep:3,bridge:3,turnin:4},land:.1,gas:1.3,rest:.2,stat:'wre',w:1}}},
- onTop:    {title:'You are on top in {pos}.',options:{
-   pound:  {name:'Ground and pound',note:'Damage now, easier to escape',n:4,pull:{...STR(2.6),pass:.3,mount:.3,takeback:.2},out:1.12,open:.03,rest:.3,beats:['hunt'],stat:'pow',w:1},
-   advance:{name:'Advance position',note:'Work toward mount or the back',n:4,pull:only({pass:4,mount:4,takeback:4,armbarT:2,rnc:2}),land:.07,rest:.5,beats:['wait'],stat:'wre',w:1},
+   tie:    {tend:'clinch',name:'Grab hold',note:'Clinch or tie up to survive',n:2,stand:1,move:'tieup',land:.12,open:-.03,pull:{tieup:6},beats:['swarm'],stat:'wre',w:1},
+   swing:  {tend:'power',name:'Swing back',note:'Trade. Someone may fall',n:2,pull:STR(2),land:.06,out:1.3,open:.07,rest:.05,beats:['swarm'],stat:'pow',w:.6},
+   scramble:{tend:'scramble',name:'Scramble',note:'Fight for position right now',n:2,ground:1,pull:{getup:4,reguard:4,sweep:3,bridge:3,turnin:4},land:.1,gas:1.3,rest:.2,stat:'wre',w:1}}},
+ onTop:    {ask:'small',title:'You are on top in {pos}.',options:{
+   pound:  {tend:'power',name:'Ground and pound',note:'Damage now, easier to escape',n:4,pull:{...STR(2.6),pass:.3,mount:.3,takeback:.2},out:1.12,open:.03,rest:.3,beats:['hunt'],stat:'pow',w:1},
+   advance:{tend:'subs',name:'Advance position',note:'Work toward mount or the back',n:4,pull:only({pass:4,mount:4,takeback:4,armbarT:2,rnc:2}),land:.07,rest:.5,beats:['wait'],stat:'wre',w:1},
    ride:   {name:'Hold them down',note:'Bank control time, catch your breath',n:4,pull:{standup:0},open:-.01,rest:3,gas:.7,beats:['up'],stat:'car',w:.6}}},
- onBottom: {title:'You are on the bottom in {pos}.',options:{
-   up:     {name:'Get up now',note:'Best chance to stand, costs gas',n:3,pull:{getup:6,turnin:4,reguard:2.5,bridge:4},land:.08,gas:1.25,rest:.2,beats:['pound'],stat:'wre',w:1.1},
-   hunt:   {name:'Attack off your back',note:'Submissions and sweeps, you will eat shots',n:4,pull:{triangle:4,kimura:4,sweep:3,reguard:3,getup:.2,bridge:3},land:.07,open:.02,rest:.3,beats:['advance'],stat:'sub',w:1},
+ onBottom: {ask:'small',title:'You are on the bottom in {pos}.',options:{
+   up:     {tend:'scramble',name:'Get up now',note:'Best chance to stand, costs gas',n:3,pull:{getup:6,turnin:4,reguard:2.5,bridge:4},land:.08,gas:1.25,rest:.2,beats:['pound'],stat:'wre',w:1.1},
+   hunt:   {tend:'subs',name:'Attack off your back',note:'Submissions and sweeps, you will eat shots',n:4,pull:{triangle:4,kimura:4,sweep:3,reguard:3,getup:.2,bridge:3},land:.07,open:.02,rest:.3,beats:['advance'],stat:'sub',w:1},
    wait:   {name:'Tie up and stall',note:'Make the referee stand you up',n:4,pull:{getup:.2,sweep:.2},open:-.07,rest:5,gas:.6,beats:['pound'],stat:'car',w:.6}}},
- fence:    {title:'You are locked up on the fence.',options:{
-   rough:  {name:'Rough them up',note:'Knees, elbows, dirty boxing',n:3,pull:{knee:2.5,dirty:2.5,elbow:3,breakoff:.05},out:1.08,rest:.4,beats:['exit'],stat:'str',w:1},
-   dump:   {name:'Look for the trip',note:'Ends on top if it lands',n:3,pull:{trip:8,knee:.4,dirty:.4,elbow:.4,breakoff:.05},land:.07,beats:['rough'],stat:'wre',w:1},
-   exit:   {name:'Break and strike',note:'Get your space back',n:2,move:'breakoff',pull:{breakoff:8,cross:2,hook:2},land:.07,beats:['dump'],stat:'spd',w:.8}}},
+ fence:    {ask:'small',title:'You are locked up on the fence.',options:{
+   rough:  {tend:'power',name:'Rough them up',note:'Knees, elbows, dirty boxing',n:3,pull:{knee:2.5,dirty:2.5,elbow:3,breakoff:.05},out:1.08,rest:.4,beats:['exit'],stat:'str',w:1},
+   dump:   {tend:'shoot',name:'Look for the trip',note:'Ends on top if it lands',n:3,pull:{trip:8,knee:.4,dirty:.4,elbow:.4,breakoff:.05},land:.07,beats:['rough'],stat:'wre',w:1},
+   exit:   {tend:'scramble',name:'Break and strike',note:'Get your space back',n:2,move:'breakoff',pull:{breakoff:8,cross:2,hook:2},land:.07,beats:['dump'],stat:'spd',w:.8}}},
  fouled:   {title:'{d} fouled you. The referee offers you time.',repeat:1,options:{
    time:   {name:'Take the time',note:'Recover gas and clear your head',n:1,stam:12,w:1},
-   wave:   {name:'Wave it on',note:'Go right back at them while they apologise',n:3,land:.07,out:1.1,rest:.3,w:.7}}},
- parried:  {title:'Parried! {d} is wide open.',repeat:1,options:{
-   fire:   {name:'Counter straight',note:'Highest chance to land',n:1,move:'cross',land:.05,beats:['swing'],stat:'str',w:1.2},
-   high:   {name:'Counter head kick',note:'Low chance, could end it',n:1,move:'headkick',land:.06,out:1.1,stat:'pow',w:.5},
-   level:  {name:'Drop for the takedown',note:'They are leaning the wrong way',n:1,move:'takedown',land:.16,stat:'wre',w:.7}}},
- rhythm:   {title:'{d} keeps coming behind punches.',options:{
-   parry:  {name:'Look to parry',note:'Time a punch and open up a counter. Kicks beat it',n:3,pull:{parry:16,...STR(.5)},beats:['swarm'],stat:'def',w:1},
+   wave:   {tend:'press',name:'Wave it on',note:'Go right back at them while they apologise',n:3,land:.07,out:1.1,rest:.3,w:.7}}},
+ parried:  {ask:'big',title:'Parried! {d} is wide open.',repeat:1,options:{
+   fire:   {tend:'power',name:'Counter straight',note:'Highest chance to land',n:1,move:'cross',land:.05,beats:['swing'],stat:'str',w:1.2},
+   high:   {tend:'kicks',name:'Counter head kick',note:'Low chance, could end it',n:1,move:'headkick',land:.06,out:1.1,stat:'pow',w:.5},
+   level:  {tend:'shoot',name:'Drop for the takedown',note:'They are leaning the wrong way',n:1,move:'takedown',land:.16,stat:'wre',w:.7}}},
+ rhythm:   {ask:'small',title:'{d} keeps coming behind punches.',options:{
+   parry:  {tend:'parry',name:'Look to parry',note:'Time a punch and open up a counter. Kicks beat it',n:3,pull:{parry:16,...STR(.5)},beats:['swarm'],stat:'def',w:1},
    angle:  {name:'Step off the line',note:'Make them miss and catch your breath',n:3,pull:{circle:4},rest:1.2,stat:'spd',w:.8},
-   under:  {name:'Shoot under it',note:'Duck the punch, take the hips',n:2,move:'takedown',pull:{takedown:6},land:.08,stat:'wre',w:.7}}},
- late:     {title:'Last minute of the round.',options:{
-   steal:  {name:'Empty the tank',note:'Steal the round, start the next one tired',n:4,pull:STR(1.5),land:.04,out:1.25,open:.04,gas:1.5,rest:.05,beats:['coast'],stat:'car',w:1},
-   score:  {name:'Late takedown',note:'Judges remember it',n:3,stand:1,pull:{takedown:12,tieup:3,trip:8},land:.09,beats:['steal'],stat:'wre',w:.8},
+   under:  {tend:'shoot',name:'Shoot under it',note:'Duck the punch, take the hips',n:2,move:'takedown',pull:{takedown:6},land:.08,stat:'wre',w:.7}}},
+ late:     {ask:'small',title:'Last minute of the round.',options:{
+   steal:  {tend:'press',name:'Empty the tank',note:'Steal the round, start the next one tired',n:4,pull:STR(1.5),land:.04,out:1.25,open:.04,gas:1.5,rest:.05,beats:['coast'],stat:'car',w:1},
+   score:  {tend:'shoot',name:'Late takedown',note:'Judges remember it',n:3,stand:1,pull:{takedown:12,tieup:3,trip:8},land:.09,beats:['steal'],stat:'wre',w:.8},
    coast:  {name:'Protect the lead',note:'Give them nothing, save gas',n:4,open:-.03,gas:.7,rest:3,beats:['score'],stat:'def',w:.7}}},
- tired:    {title:'You are running out of gas.',options:{
+ tired:    {ask:'small',title:'You are running out of gas.',options:{
    breathe:{name:'Slow it down',note:'Recover, give up some offence',n:3,rest:4,gas:.6,open:-.03,stam:6,w:1.2},
-   dig:    {name:'Dig deep',note:'Ignore it and keep swinging',n:3,rest:.3,land:.06,out:1.15,gas:1.15,w:.6},
-   hang:   {name:'Lean on them',note:'Clinch and let them carry you',n:3,stand:1,move:'tieup',pull:{tieup:6},land:.08,gas:.6,stam:3,w:.7}}},
- target:   {title:"{d}'s {part} {verb} failing.",options:{
-   hammer: {name:'Go after it',note:'Everything at the weak spot',n:4,aim:4,land:.03,rest:.4,w:1.2},
-   feint:  {name:'Fake it, go high',note:'They will drop their hands',n:3,pull:{cross:2,hook:3,headkick:4,elbow:3},land:.05,out:1.1,rest:.4,w:.8},
+   dig:    {tend:'press',name:'Dig deep',note:'Ignore it and keep swinging',n:3,rest:.3,land:.06,out:1.15,gas:1.15,w:.6},
+   hang:   {tend:'clinch',name:'Lean on them',note:'Clinch and let them carry you',n:3,stand:1,move:'tieup',pull:{tieup:6},land:.08,gas:.6,stam:3,w:.7}}},
+ target:   {ask:'small',title:"{d}'s {part} {verb} failing.",options:{
+   hammer: {tend:'press',name:'Go after it',note:'Everything at the weak spot',n:4,aim:4,land:.03,rest:.4,w:1.2},
+   feint:  {tend:'kicks',name:'Fake it, go high',note:'They will drop their hands',n:3,pull:{cross:2,hook:3,headkick:4,elbow:3},land:.05,out:1.1,rest:.4,w:.8},
    mix:    {name:'Stick to the plan',note:'Stay unpredictable, stay safe',n:3,open:-.03,w:.6}}},
 };
 // A career signature move: easier to land, hits harder, and the fighter goes to it more.
@@ -216,9 +241,12 @@ const parry = {
  win:['{a} parries the {m} and {d} is off balance!','{a} swats the {m} aside. There is the opening!'],
  lose:['{a} reaches for the parry too early.','{a} guesses wrong on the parry.'],
 };
+// AUTOMATIC CHECKS. iq: chance to make the smart choice for the ratings instead of the habitual one,
+// from the hidden overall. pull: how strongly habits steer moves (points per doubling).
+const checks = {iq:{at:80,base:.5,per:45,stun:.25,tired:.15},pull:30,perRound:2,small:2,smallFrom:225,grip:1.6};
 const calls = {switches:2, gap:2, counter:.10};   // plan switches per round, exchanges between prompts, bonus for beating their call
 
 const rules = {roundSecs:300, exchange:[13,24], stallLimit:5, foulRate:.012, foulPointAt:2, foulDQAt:4};
 const judges = ['Harlow','Pike','Santoro'];
-globalThis.MMA = {features,roster,styles,STATS,STAT_NAMES,ratings,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,rules,judges};
+globalThis.MMA = {features,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,rules,judges};
 }

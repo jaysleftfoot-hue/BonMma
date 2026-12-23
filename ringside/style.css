@@ -75,3 +75,4 @@ body{font:15px/1.24 system-ui,sans-serif;background:#08090c}
 #app #picks #p-dom::before{content:"";width:48px;height:42px;flex:none;background:url("DOM_ICON") center/contain no-repeat;image-rendering:pixelated}
 #app #picks #p-dom small{text-align:left;font:700 13px/1.25 system-ui}
 #app #picks #p-dom small span{display:block;color:#eee;font:500 11px/1.3 system-ui}
+#app #over .pad{background:#1a1e27}

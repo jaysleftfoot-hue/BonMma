@@ -44,7 +44,15 @@ New files: `local/game/career.js` (rules, no page code), `local/game/career-ui.j
 - Same browser key, `tott.v1`. New fields are `unlocked` (list) and `career` (object or null). Old saves load with an empty unlock list and keep their records.
 - Careers from before the style ratings are converted on load. Record, rank, unlocks and training carry over, and a fight in progress starts again.
 - Career fights save at every round break and resume there.
-- `MMA.STATE` is now 5. Increase it with any change to saved fight state.
+- `MMA.STATE` is now 6. Increase it with any change to saved fight state.
+
+## Automatic fights
+
+- **About two decisions a round.** Most moments now settle themselves. `MMA.wants` decides which ones stop the fight for the player: hurt fighters, submissions and parries first, then a quiet-round choice. Limits are in `checks` in `data.js`.
+- **Tendencies.** Eleven habits per fighter, 0 to 100, in `tendTable` by style, with personal ones in `twists` (Dom's are also in `ringside/dom.js` as `tend`). They steer every automatic move, call and plan. The menu shows the two strongest in words.
+- **Fight IQ check.** The hidden overall sets the chance that a fighter makes the smart choice instead of the habitual one. Being hurt or tired lowers it.
+- Commentary has a new line, "Vance's instinct: get up now." It has no action and needs no art.
+- Submissions finish or fail sooner. The lock loop plays for fewer exchanges than before.
 
 ## Tuning
 
