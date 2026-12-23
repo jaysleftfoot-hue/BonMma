@@ -4,7 +4,7 @@ Built on your commit 36aa9c0. Your art, rigs, jumbotron, HUD and submissions are
 
 Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.html` is still your original.
 
-**Current focus (from Alex): refine the demo's gameplay first.** Career mode is switched off for now (`features.career` in `local/game/data.js`), so parry art and looks for the eight new fighters matter most. Signature strips can wait.
+**Current focus (from Alex): refine the demo's gameplay first.** Career mode is switched off for now (`features.career` in `local/game/data.js`), so parry art matters most. Signature strips can wait.
 
 ## Done from START-HERE section 4
 
@@ -20,7 +20,6 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 | Parry that works | `parry-jab`, `parry-cross`, `parry-hook`, `parry-body` | The puncher's own track with the defender swaying back |
 | Parry attempt and wrong guess | `parry-attempt`, `parry-fail` | `block` |
 | Signature strips | `exchange/cross`, `exchange/hook`, `exchange/elbow`, `exchange/gnpguard` | Shared animation |
-| Eight fighter looks | Skins listed under Roster | Borrowed art |
 
 - **Parry tracks** go in `extra.json` with 41 cells, and are picked up by name with no code change. The lead is the **defender**, and the partner is the puncher.
 - **Signature strips** need one line each in the `BON_SIG_ART` dictionary in `ringside/build.py`.
@@ -50,10 +49,10 @@ New files: `local/game/career.js` (rules, no page code), `local/game/career-ui.j
 Five per specialty, in `roster` in `local/game/data.js`. Dom is the 15th and still comes from `ringside/dom.js`, now at an overall of 95, the best in the game.
 
 - **Boxing:** Vance, Dunmore, Quill, Soto, Mannix
-- **Wrestling:** Brusk, Dom, Hale, Kove, Yorke
-- **Jiu-jitsu:** Renn, Calloway, Ferran, Aldous, Strand
+- **Wrestling:** Brusk, Dom, Gasanov, Radzhabov, Yorke
+- **Jiu-jitsu:** Renn, Calloway, Ferraz, Moura, Strand
 
-**Eight of them borrow art through `rig.skin` and need their own look:** Soto (dunmo), Mannix (vance), Hale (quill), Kove (callo), Yorke (brusk), Ferran (callo), Aldous (renn), Strand (vance). When a skin is ready, add it to `skins.json` under the fighter's ID and remove his `rig` line.
+**Every fighter now has his own look** from your `ringside/looks.js`. `rig.skin` stays in place for motion weight and as a fallback. See `ROSTER-FOR-CLAUDE.md`.
 
 The menu is now three columns with a You / Opponent switch. Dom keeps his portrait inside the Wrestling column and his nickname moved to the matchup panel. That replaced the Dom button code in `build.py` and `style.css`.
 
