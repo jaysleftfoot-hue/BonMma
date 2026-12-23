@@ -105,7 +105,7 @@ function train(c,k){
   c.camp--;c.did.push(k);return true;
 }
 // How a matchup looks on paper, in words only. The overall itself stays hidden.
-function outlook(c,id){const d=M.overall(me(c))-M.overall(fighter(id,c));return d>4?'Favoured':d<-11?'Big step up':d<-4?'Underdog':'Even fight'}
+function outlook(c,id){const p=M.expected(me(c),fighter(id,c));return p>62?'Favoured':p<20?'Big step up':p<40?'Underdog':'Even fight'}
 const slots=c=>SLOTS.filter(n=>c.rec[0]>=n).length;
 function toggleSig(c,k){
   if(!signatures.includes(k)||c.bout)return false;

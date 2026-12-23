@@ -14,6 +14,7 @@ A later goal. The demo's gameplay comes first. The working code is parked behind
 - Give Dom a champion's overall in career. He is 88 today and Calloway is 91.
 - Beating Dom already unlocks him as a playable career fighter. With Dom as champion, that happens when the player wins the belt.
 - Add fight IQ and stamina to the career fighter: starting values, training and the save. Stamina improves by lowering `fat`. Today a career fighter copies both from the fighter he is based on.
+- Retune the climb for the new win curve. Gaps under 10 points are now close fights and gaps over 14 are very hard, so the time to the belt will have changed.
 - Add the secret champion as a hidden fighter. Keep the name, art and ranking out of every screen until Dom is beaten.
 
 ## Still open

@@ -13,7 +13,14 @@ for(const k of M.STATS)assert.equal(dom[k],M.ratings(dom.style,88)[k],'dom.js '+
 const v=M.create('vance','renn',3,1);M.startRound(v,{area:'feet',tempo:'normal'},{area:'ground',tempo:'normal'})
 assert(M.odds(v,0,'jab')>M.odds(v,1,'jab')+.12)
 v.pos='guard';v.top=0;const top=M.odds(v,0,'pass');v.top=1;assert(M.odds(v,1,'pass')>top+.12)
-// better fighters win more, no style is a free win
-let six=0,n=0;const avg=S.map(a=>{let t=0;for(const b of S){if(a!==b)t+=rate(mk(a,86),mk(b,86),70);six+=rate(mk(a,86),mk(b,76),24);n++}return t/6})
-assert(six/n>.66&&six/n<.86,'10 point gap '+six/n);avg.forEach((w,i)=>assert(w>.38&&w<.62,S[i]+' '+w))
-console.log('Ratings verified. Ten point gap wins',Math.round(six/n*100)+'%, styles',avg.map(x=>Math.round(x*100)).join(' '))
+// Alex's win curve, then what the engine really does with it
+for(const [g,w] of [[0,50],[1,50.5],[9,55],[14,80]])assert.equal(M.winChance(g),w)
+for(let g=0;g<40;g++)assert(M.winChance(g+1)>M.winChance(g));assert.equal(M.winChance(-9),45)
+const {all}=require('./balance.cjs'),seen=[[0,40],[9,40],[14,40],[20,30]].map(([g,n])=>{const w=all(99,99-g,n)*100;assert(Math.abs(w-M.winChance(g))<5,'gap '+g+' '+w);return g+': '+w.toFixed(0)+'%'})
+// styles swing close fights and fade in mismatches
+const wb=g=>rate(mk('Wrestler',90-g),mk('Boxer',90),500)
+assert(wb(0)>.56);assert(wb(8)>.45);assert(wb(20)<.12)
+for(const a of S)for(const b of S)assert(Math.abs(M.styleWin(a,b)+M.styleWin(b,a)-100)<1e-9)
+// staging leaves the visible ratings alone and is fair in both corners
+const [x,y]=M.matchup(M.roster[0],M.roster[1]),[y2,x2]=M.matchup(M.roster[1],M.roster[0]);for(const k of M.STATS){assert(Math.abs(x[k]-x2[k])<1e-9&&Math.abs(y[k]-y2[k])<1e-9)}
+console.log('Ratings verified. Better fighter wins by gap',seen.join(', '))

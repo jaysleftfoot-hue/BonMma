@@ -10,7 +10,8 @@ const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,subs:0,ctrl:0,points:0,
 function create(aId,bId,rounds=3,seed=Date.now()|0){
   // Takes a roster id or a whole fighter (career). start holds damage carried into the fight.
   const mk=x=>{const f=typeof x==='string'?M.roster.find(f=>f.id===x):x,z=f.start||{};return {...f,head:z.head??100,body:z.body??100,legs:z.legs??100,stam:100,stun:0,counter:0,streak:0,focus:0,fouls:0,rs:[],plan:null,order:null,switches:0}};
-  return {v:M.STATE,n:0,cue:[null,null],asked:[{},{}],lastAsk:[-9,-9],asks:[{all:0,small:0},{all:0,small:0}],locks:0,calls:[],seed,rounds,round:0,clock:R.roundSecs,f:[mk(aId),mk(bId)],pos:'range',top:null,sub:null,stall:0,phase:'plan',edge:null,cards:M.judges.map(()=>[]),result:null};
+  const pair=[mk(aId),mk(bId)];M.matchup(...pair,M.forceEdge).forEach((r,i)=>Object.assign(pair[i],r));   // see winCurve in data.js
+  return {v:M.STATE,n:0,cue:[null,null],asked:[{},{}],lastAsk:[-9,-9],asks:[{all:0,small:0},{all:0,small:0}],locks:0,calls:[],seed,rounds,round:0,clock:R.roundSecs,f:pair,pos:'range',top:null,sub:null,stall:0,phase:'plan',edge:null,cards:M.judges.map(()=>[]),result:null};
 }
 const role=(s,i)=>s.sub?(s.sub.by===i?'subAtk':'subDef'):s.pos==='range'||s.pos==='clinch'?s.pos:s.pos+(s.top===i?'Top':'Bot');
 const legal=(s,i)=>Object.keys(M.moves).filter(k=>M.moves[k].from.includes(role(s,i)));
@@ -65,7 +66,7 @@ function step(s,mv0,mv1){
   const secs=Math.min(s.clock,Math.round(R.exchange[0]+rnd(s)*(R.exchange[1]-R.exchange[0])));
   s.clock-=secs;
   if(s.top!=null)cur(s.f[s.top]).ctrl+=secs;
-  const tire=(i,c)=>{const f=s.f[i];f.stam=clamp(f.stam-c*M.tempos[f.plan.tempo].gas*(f.order?.gas||1)*(1.55-f.car/125)*leak(s,f)*(1+(100-f.body)/220),0,100)};
+  const tire=(i,c)=>{const f=s.f[i];f.stam=clamp(f.stam-c*M.tempos[f.plan.tempo].gas*(f.order?.gas||1)*(1.5-f.car/125)*leak(s,f)*(1+(100-f.body)/220),0,100)};
 
   if(s.sub)lock(); else exchange();
 
@@ -151,14 +152,14 @@ function step(s,mv0,mv1){
 
   function hurt(i,m,g,boost=1){
     const a=s.f[i],d=s.f[1-i];
-    const dmg=m.dmg*(.75+rnd(s)*.5)*(.51+a.pow/160)*(.55+.45*a.stam/100)*(g?g.soak:1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*(1+(M.hidden(a,'agg')-50)/M.checks.force)*boost;
+    const dmg=m.dmg*(.75+rnd(s)*.5)*(.54+a.pow/160)*(.55+.45*a.stam/100)*(g?g.soak:1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*(1+(M.hidden(a,'agg')-50)/M.checks.force)*boost;
     d[m.area]=clamp(d[m.area]-dmg,0,100);
     if(m.area==='body')tire(1-i,dmg*.5);
     cur(a).dmg+=dmg;cur(a).landed++;
     say(pick(s,m.hit),i,m.dmg>=10?'big':'hit',m.pose);
     const standing=s.top==null;
     if(m.area==='head'&&standing&&m.ko){
-      const k=m.ko*(a.pow/84)*(1+(100-d.head)/45)*(1.84-d.chin/100)*(g?.35:1)*(d.stun?1.7:1);
+      const k=m.ko*(a.pow/80)*(1+(100-d.head)/45)*(1.8-d.chin/100)*(g?.35:1)*(d.stun?1.7:1);
       if(rnd(s)<k){
         cur(a).kd++;
         if(d.head<30||rnd(s)<m.ko*.9){d.head=0;say('{d} is OUT! It is all over!',i,'end');return end(i,'KO',m.name)}
@@ -349,7 +350,7 @@ function think(s,i){
   const sharp=iq(s,i);                                       // a clear head leans on the best options
   const w=legal(s,i).map(k=>{
     const m=M.moves[k];let v;
-    if(m.kind==='defend')v=.28+(tired?.7:0)+(f.stun?.9:0)+(f.head<30?.25:0),v*=T.rest*(O.rest??1)*(m.parry?(f.def/85)**2*2.6:1);
+    if(m.kind==='defend')v=.28+(tired?.7:0)+(f.stun?.9:0)+(f.head<30?.25:0),v*=T.rest*(O.rest??1)*(m.parry?(f.def/80)**2*2.6:1);
     else{
       v=odds(s,i,k)*(m.kind==='strike'?m.dmg/8:m.kind==='sub'?1.5:1)*Math.sqrt(f.ai[m.kind]||1)*(pull[k]||1);
       if(tired)v*=8/(m.cost+6)*.8;
@@ -370,6 +371,6 @@ function think(s,i){
   for(const [k,v] of w)if((r-=v)<=0)return k;
   return w[0][0];
 }
-M.STATE=7;                                   // bump with any change to saved fight state
+M.STATE=8;                                   // bump with any change to saved fight state
 Object.assign(M,{create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,iq,adjust,adjustAI});
 }

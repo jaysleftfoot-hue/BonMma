@@ -280,6 +280,51 @@ const overall = f => {
   const row=totals[key]||(totals[key]=Array.from({length:101},(_,o)=>sum(ratings(st,o)))),v=sum(f);
   return row.reduce((b,x,o)=>Math.abs(x-v)<Math.abs(row[b]-v)?o:b,0);
 };
+// WIN CURVE, set by Alex: [overall gap, win % for the better fighter with nobody steering].
+// Small gaps barely matter, then it climbs steeply. 1, 9 and 14 are his numbers, the rest joins them up.
+const winCurve = [[0,50],[1,50.5],[5,52.5],[9,55],[10,57.5],[11,61],[12,66],[13,72.5],[14,80],[15,84.5],[16,88],[18,92.5],[20,95],[25,98],[30,99.3],[40,99.9]];
+// How much rating edge the engine needs to produce each win rate. Measured by: node ringside/balance.cjs 300 curve
+const edgeFor = [[50, 0], [53.1, 1], [56.4, 2], [59.1, 3], [60.9, 4], [66.3, 6], [71.2, 8], [75.4, 10], [81.8, 13], [85.7, 16], [90.3, 20], [94, 25], [96, 30], [98.1, 40], [100, 55]];
+// Every fight is staged at one level, so two 60s and two 99s are equally even.
+const LEVEL = 80;
+// Hidden stats count toward the overall: at equal overalls the smarter or fitter man gives up a little rating for it.
+const worth = {iq:.12,agg:.01,fat:-.108};
+// STYLE MATCHUPS: win % for the row style against the column at equal overalls. Set by hand, this is where styles make fights.
+// Wrestlers drag boxers down and grind out rounds, submission fighters punish wrestlers, brawlers catch submission fighters.
+const styleOdds = {
+ Boxer:     {Kickboxer:47,Brawler:57,Wrestler:37,'Power wrestler':40,Submission:47,'All-rounder':50},
+ Kickboxer: {Brawler:55,Wrestler:42,'Power wrestler':44,Submission:49,'All-rounder':50},
+ Brawler:   {Wrestler:46,'Power wrestler':48,Submission:57,'All-rounder':48},
+ Wrestler:  {'Power wrestler':51,Submission:42,'All-rounder':52},
+ 'Power wrestler':{Submission:45,'All-rounder':50},
+ Submission:{'All-rounder':48},
+};
+const styleFade = [[0,1],[10,1],[20,.35],[30,0]];   // how much the matchup still counts at a given overall gap
+// Calibration, not design: rating points that cancel the engine's own lean for each pairing. From balance.cjs styles.
+const styleEdge = {
+ "Boxer":{"Kickboxer":0,"Brawler":-1.7,"Wrestler":-1.6,"Power wrestler":-3.2,"Submission":-1,"All-rounder":1.3},
+ "Kickboxer":{"Boxer":0,"Brawler":-4.1,"Wrestler":0.6,"Power wrestler":-1.9,"Submission":0.7,"All-rounder":3},
+ "Brawler":{"Boxer":1.7,"Kickboxer":4.1,"Wrestler":6.1,"Power wrestler":3.8,"Submission":4.2,"All-rounder":7.7},
+ "Wrestler":{"Boxer":1.6,"Kickboxer":-0.6,"Brawler":-6.1,"Power wrestler":-3.7,"Submission":1,"All-rounder":-0.4},
+ "Power wrestler":{"Boxer":3.2,"Kickboxer":1.9,"Brawler":-3.8,"Wrestler":3.7,"Submission":3.8,"All-rounder":2.2},
+ "Submission":{"Boxer":1,"Kickboxer":-0.7,"Brawler":-4.2,"Wrestler":-1,"Power wrestler":-3.8,"All-rounder":-4.4},
+ "All-rounder":{"Boxer":-1.3,"Kickboxer":-3,"Brawler":-7.7,"Wrestler":0.4,"Power wrestler":-2.2,"Submission":4.4},
+};
+const line = (t,x) => {let i=1;while(i<t.length-1&&x>t[i][0])i++;const [a,b]=t[i-1],[c,d]=t[i];return b+(d-b)*Math.max(0,Math.min(1,(x-a)/(c-a)))};
+const winChance = gap => gap<0?100-line(winCurve,-gap):line(winCurve,gap);
+// Win % for a against b with nobody steering: the overall curve, shifted by the style matchup
+const styleWin = (a,b) => styleOdds[a]?.[b] ?? (styleOdds[b]?.[a]!=null?100-styleOdds[b][a]:50);
+const expected = (a,b) => {const L=p=>Math.log(p/(100-p)),gap=overall(a)-overall(b);
+  return 100/(1+Math.exp(-(L(winChance(gap))+L(styleWin(a.style,b.style))*line(styleFade,Math.abs(gap)))))};
+// The two sets of ratings the engine fights with. Shape and personal quirks stay; the gap follows the curve.
+function matchup(a,b,force){
+  const oa=overall(a),ob=overall(b),p=expected(a,b),edge=force??Math.sign(p-50)*line(edgeFor,Math.max(p,100-p));
+  const rel=HIDDEN.reduce((t,k)=>t+worth[k]*(hidden(a,k)-hidden(b,k)),0)+((styleEdge[a.style]||{})[b.style]||0);
+  return [[a,oa,1],[b,ob,-1]].map(([f,o,side])=>{
+    const y=styles[f.style]||styles['All-rounder'],own=ratings(styles[f.style]?f.style:'All-rounder',o);
+    return Object.fromEntries(STATS.map((k,i)=>[k,Math.max(5,LEVEL+y.lift+y.shape[i]+((f[k]??f.wre)-own[k])+side*(edge-rel)/2)]));
+  });
+}
 const make = ({ovr,twist,...f}) => ({...f,...ratings(f.style,ovr,twist),ai:{...styles[f.style].ai}});
 
 const twists = {vance:{jab:88},brusk:{shoot:90},renn:{subs:94,clinch:40},dunmo:{kicks:92,parry:48},quill:{power:94},callo:{jab:62,parry:62},dom:{clinch:78,power:82}};
@@ -485,7 +530,7 @@ const calls = {switches:2, gap:2, counter:.10};   // plan switches per round, ex
 
 const rules = {roundSecs:300, exchange:[13,24], stallLimit:5, foulRate:.012, foulPointAt:2, foulDQAt:4};
 const judges = ['Harlow','Pike','Santoro'];
-globalThis.MMA = {features,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,rules,judges};
+globalThis.MMA = {features,winCurve,edgeFor,styleEdge,winChance,styleOdds,styleWin,expected,matchup,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,rules,judges};
 }
 
 // Demo is open. The career host saves the returned list of fighter IDs.
@@ -562,7 +607,8 @@ const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,subs:0,ctrl:0,points:0,
 function create(aId,bId,rounds=3,seed=Date.now()|0){
   // Takes a roster id or a whole fighter (career). start holds damage carried into the fight.
   const mk=x=>{const f=typeof x==='string'?M.roster.find(f=>f.id===x):x,z=f.start||{};return {...f,head:z.head??100,body:z.body??100,legs:z.legs??100,stam:100,stun:0,counter:0,streak:0,focus:0,fouls:0,rs:[],plan:null,order:null,switches:0}};
-  return {v:M.STATE,n:0,cue:[null,null],asked:[{},{}],lastAsk:[-9,-9],asks:[{all:0,small:0},{all:0,small:0}],locks:0,calls:[],seed,rounds,round:0,clock:R.roundSecs,f:[mk(aId),mk(bId)],pos:'range',top:null,sub:null,stall:0,phase:'plan',edge:null,cards:M.judges.map(()=>[]),result:null};
+  const pair=[mk(aId),mk(bId)];M.matchup(...pair,M.forceEdge).forEach((r,i)=>Object.assign(pair[i],r));   // see winCurve in data.js
+  return {v:M.STATE,n:0,cue:[null,null],asked:[{},{}],lastAsk:[-9,-9],asks:[{all:0,small:0},{all:0,small:0}],locks:0,calls:[],seed,rounds,round:0,clock:R.roundSecs,f:pair,pos:'range',top:null,sub:null,stall:0,phase:'plan',edge:null,cards:M.judges.map(()=>[]),result:null};
 }
 const role=(s,i)=>s.sub?(s.sub.by===i?'subAtk':'subDef'):s.pos==='range'||s.pos==='clinch'?s.pos:s.pos+(s.top===i?'Top':'Bot');
 const legal=(s,i)=>Object.keys(M.moves).filter(k=>M.moves[k].from.includes(role(s,i)));
@@ -617,7 +663,7 @@ function step(s,mv0,mv1){
   const secs=Math.min(s.clock,Math.round(R.exchange[0]+rnd(s)*(R.exchange[1]-R.exchange[0])));
   s.clock-=secs;
   if(s.top!=null)cur(s.f[s.top]).ctrl+=secs;
-  const tire=(i,c)=>{const f=s.f[i];f.stam=clamp(f.stam-c*M.tempos[f.plan.tempo].gas*(f.order?.gas||1)*(1.55-f.car/125)*leak(s,f)*(1+(100-f.body)/220),0,100)};
+  const tire=(i,c)=>{const f=s.f[i];f.stam=clamp(f.stam-c*M.tempos[f.plan.tempo].gas*(f.order?.gas||1)*(1.5-f.car/125)*leak(s,f)*(1+(100-f.body)/220),0,100)};
 
   if(s.sub)lock(); else exchange();
 
@@ -703,14 +749,14 @@ function step(s,mv0,mv1){
 
   function hurt(i,m,g,boost=1){
     const a=s.f[i],d=s.f[1-i];
-    const dmg=m.dmg*(.75+rnd(s)*.5)*(.51+a.pow/160)*(.55+.45*a.stam/100)*(g?g.soak:1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*(1+(M.hidden(a,'agg')-50)/M.checks.force)*boost;
+    const dmg=m.dmg*(.75+rnd(s)*.5)*(.54+a.pow/160)*(.55+.45*a.stam/100)*(g?g.soak:1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*(1+(M.hidden(a,'agg')-50)/M.checks.force)*boost;
     d[m.area]=clamp(d[m.area]-dmg,0,100);
     if(m.area==='body')tire(1-i,dmg*.5);
     cur(a).dmg+=dmg;cur(a).landed++;
     say(pick(s,m.hit),i,m.dmg>=10?'big':'hit',m.pose);
     const standing=s.top==null;
     if(m.area==='head'&&standing&&m.ko){
-      const k=m.ko*(a.pow/84)*(1+(100-d.head)/45)*(1.84-d.chin/100)*(g?.35:1)*(d.stun?1.7:1);
+      const k=m.ko*(a.pow/80)*(1+(100-d.head)/45)*(1.8-d.chin/100)*(g?.35:1)*(d.stun?1.7:1);
       if(rnd(s)<k){
         cur(a).kd++;
         if(d.head<30||rnd(s)<m.ko*.9){d.head=0;say('{d} is OUT! It is all over!',i,'end');return end(i,'KO',m.name)}
@@ -901,7 +947,7 @@ function think(s,i){
   const sharp=iq(s,i);                                       // a clear head leans on the best options
   const count=legal(s,i).filter(k=>M.moves[k].kind==='sub').length;const w=legal(s,i).map(k=>{
     const m=M.moves[k];let v;
-    if(m.kind==='defend')v=.28+(tired?.7:0)+(f.stun?.9:0)+(f.head<30?.25:0),v*=T.rest*(O.rest??1)*(m.parry?(f.def/85)**2*2.6:1);
+    if(m.kind==='defend')v=.28+(tired?.7:0)+(f.stun?.9:0)+(f.head<30?.25:0),v*=T.rest*(O.rest??1)*(m.parry?(f.def/80)**2*2.6:1);
     else{
       v=odds(s,i,k)*(m.kind==='strike'?m.dmg/8:m.kind==='sub'?1.5:1)*Math.sqrt(f.ai[m.kind]||1)*(pull[k]||1);
       if(tired)v*=8/(m.cost+6)*.8;
@@ -922,7 +968,7 @@ function think(s,i){
   for(const [k,v] of w)if((r-=v)<=0)return k;
   return w[0][0];
 }
-M.STATE=7;                                   // bump with any change to saved fight state
+M.STATE=8;                                   // bump with any change to saved fight state
 Object.assign(M,{create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,iq,adjust,adjustAI});
 }
 </script><script>// CAREER: pure rules, no DOM and no timers. Everything lives in the player's save as plain JSON.
@@ -1032,7 +1078,7 @@ function train(c,k){
   c.camp--;c.did.push(k);return true;
 }
 // How a matchup looks on paper, in words only. The overall itself stays hidden.
-function outlook(c,id){const d=M.overall(me(c))-M.overall(fighter(id,c));return d>4?'Favoured':d<-11?'Big step up':d<-4?'Underdog':'Even fight'}
+function outlook(c,id){const p=M.expected(me(c),fighter(id,c));return p>62?'Favoured':p<20?'Big step up':p<40?'Underdog':'Even fight'}
 const slots=c=>SLOTS.filter(n=>c.rec[0]>=n).length;
 function toggleSig(c,k){
   if(!signatures.includes(k)||c.bout)return false;

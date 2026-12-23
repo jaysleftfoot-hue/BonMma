@@ -44,7 +44,7 @@ New files: `local/game/career.js` (rules, no page code), `local/game/career-ui.j
 - Same browser key, `tott.v1`. New fields are `unlocked` (list) and `career` (object or null). Old saves load with an empty unlock list and keep their records.
 - Careers from before the style ratings are converted on load. Record, rank, unlocks and training carry over, and a fight in progress starts again.
 - Career fights save at every round break and resume there.
-- `MMA.STATE` is now 7. Increase it with any change to saved fight state.
+- `MMA.STATE` is now 8. Increase it with any change to saved fight state.
 
 ## Automatic fights
 
@@ -61,7 +61,9 @@ New files: `local/game/career.js` (rules, no page code), `local/game/career-ui.j
 - **New fighters:** pick a style and an overall, then `MMA.ratings(style, overall)` gives the numbers. For a new style, add a row to `styles`.
 - **Dom** is a Power wrestler at 88. I replaced the provisional numbers in `ringside/dom.js`.
 - **The engine** compares striking on the feet, a mix in the clinch, and grappling on the mat.
-- **Balance check:** `node ringside/balance.cjs 60 86`. Equal overalls win about half the time in every style, and a 10-point gap wins about 76%.
+- **Win curve (Alex's numbers).** `winCurve` in `data.js` sets how often the better overall wins with nobody steering: 1 point 50.5%, 9 points 55%, 14 points 80%, 20 points 95%. Every fight is staged to match it, so change the curve there and not the ratings.
+- **Style matchups.** `styleOdds` sets each style against each other at equal overalls, for example a wrestler over a boxer 63%. The effect fades after a 10-point gap.
+- **Calibration.** `edgeFor` and `styleEdge` are measured, not designed. After changing moves, tendencies or the engine, run `node ringside/balance.cjs 500 styles`, then `200 curve`, and paste in the results. `node ringside/balance.cjs 100` prints the report.
 - Your six submissions and AI weighting are kept as you set them.
 - Parry numbers are in `parry` in `data.js`.
 - Played on autopilot, careers that win the belt take about 19 to 22 fights.

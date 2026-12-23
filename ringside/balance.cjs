@@ -1,17 +1,41 @@
-// Balance report, run by hand after changing styles, moves or the engine:
-//   node ringside/balance.cjs 60 86        60 fights per pairing at overall 86
-//   node ringside/balance.cjs 260 86 fit   also works out new lift values for styles in local/game/data.js
-require('../local/game/data.js');require('../local/game/engine.js');
-const M=MMA,S=Object.keys(M.styles);let sd=1;const N=+process.argv[2]||150,O=+process.argv[3]||86;
-const mk=(st,o)=>({id:st+o,name:'A '+st.split(' ')[0],style:st,...M.ratings(st,o),ai:{...M.styles[st].ai}});
-const res={};let nf=0;
-function f(a,b){const s=M.create(a,b,3,sd+=7919);while(s.phase!=='over'){if(s.phase==='plan')M.startRound(s,M.planAI(s,0),M.planAI(s,1));else{for(const i of [0,1]){const m=M.moment(s,i);if(m)M.choose(s,i,m,M.chooseAI(s,i,m));M.adjustAI(s,i)}M.step(s,M.think(s,0),M.think(s,1))}}nf++;const k=s.result.method.replace(/^\w+ d/,'D');res[k]=(res[k]||0)+1;return s.result.winner==null?.5:+(s.result.winner===0)}
-const rate=(a,b,n)=>{let t=0;for(let i=0;i<n;i++)t+=i%2?f(a,b):1-f(b,a);return t/n};
-module.exports={M,S,mk,rate,f};
+// Balance tools, run by hand after changing styles, moves, tendencies or the engine:
+//   node ringside/balance.cjs 100          report: style against style, finishes, and the win curve
+//   node ringside/balance.cjs 400 styles   prints new styleEdge values for local/game/data.js
+//   node ringside/balance.cjs 300 curve    prints new edgeFor values for local/game/data.js
+require('../local/game/data.js');require('../local/game/engine.js')
+const M=MMA,S=Object.keys(M.styles);let sd=1
+const mk=(st,o)=>({id:st+o,name:'A '+st.split(' ')[0],style:st,...M.ratings(st,o),ai:{...M.styles[st].ai}})
+const res={}
+function f(a,b){
+ const s=M.create(a,b,3,sd+=7919)
+ while(s.phase!=='over'){
+  if(s.phase==='plan')M.startRound(s,M.planAI(s,0),M.planAI(s,1))
+  else{for(const i of [0,1]){const m=M.moment(s,i);if(m)M.choose(s,i,m,M.chooseAI(s,i,m));M.adjustAI(s,i)}M.step(s,M.think(s,0),M.think(s,1))}
+ }
+ const k=s.result.method.replace(/^\w+ d/,'D');res[k]=(res[k]||0)+1
+ return s.result.winner==null?.5:+(s.result.winner===0)
+}
+const rate=(a,b,n)=>{let t=0;for(let i=0;i<n;i++)t+=i%2?f(a,b):1-f(b,a);return t/n}
+const all=(hi,lo,n)=>{let t=0;for(const a of S)for(const b of S)t+=rate(mk(a,hi),mk(b,lo),n);return t/S.length**2}
+module.exports={M,S,mk,rate,f,all}
 if(require.main===module){
-if(process.argv[4])for(let it=0;it<9;it++){const w=S.map(a=>S.filter(b=>b!==a).reduce((t,b)=>t+rate(mk(a,O),mk(b,O),N),0)/6);S.forEach((a,i)=>M.styles[a].lift+=(.5-w[i])*12);const m=S.reduce((t,a)=>t+M.styles[a].lift,0)/7;S.forEach(a=>M.styles[a].lift-=m)}
-console.log('lift',S.map(a=>a+' '+M.styles[a].lift.toFixed(1)).join(', '));
-for(const k in res)delete res[k];nf=0;
-console.log('style v style at',O);for(const a of S){const r=S.map(b=>rate(mk(a,O),mk(b,O),N*2));console.log(a.padEnd(15),r.map(x=>(x*100).toFixed(0).padStart(4)).join(''),' avg',(r.filter((_,i)=>S[i]!==a).reduce((x,y)=>x+y)/6*100).toFixed(0))}
-console.log(Object.entries(res).map(([k,v])=>k+' '+(v/nf*100).toFixed(0)).join(', '));
-for(const g of [0,3,6,10,15,20]){let t=0;for(const a of S)for(const b of S)t+=rate(mk(a,O),mk(b,O-g),40);console.log('gap',g,(t/49*100).toFixed(0)+'%')}}
+ const N=+process.argv[2]||100,job=process.argv[3]
+ if(job==='styles'){
+  M.forceEdge=0;const E=M.styleEdge;for(const a of S)E[a]??={}
+  for(let it=0;it<5;it++)for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++){
+   const a=S[i],b=S[j],w=rate(mk(a,85),mk(b,85),N);E[a][b]=(E[a][b]||0)+(w-.5)*(it<1?28:it<3?18:9);E[b][a]=-E[a][b]
+  }
+  for(const a of S)for(const b in E[a])E[a][b]=+E[a][b].toFixed(1)
+  console.log(JSON.stringify(E))
+ }else if(job==='curve'){
+  const pts=[0,1,2,3,4,6,8,10,13,16,20,25,30,40].map(e=>{M.forceEdge=e;let t=0;for(const a of S)for(const b of S)for(let i=0;i<N;i++){M.forceEdge=i%2?e:-e;t+=i%2?f(mk(a,85),mk(b,85)):1-f(mk(b,85),mk(a,85))}t/=N;return [+(t/49*100).toFixed(1),e]})
+  pts[0][0]=50;console.log(JSON.stringify(pts))
+ }else{
+  console.log('equal overalls, actual (target)')
+  for(const a of S)console.log(a.padEnd(15),S.map(b=>((rate(mk(a,85),mk(b,85),N*2)*100).toFixed(0)+' ('+M.styleWin(a,b)+')').padStart(9)).join(''))
+  const n=Object.values(res).reduce((a,b)=>a+b);console.log(Object.entries(res).map(([k,v])=>k+' '+(v/n*100).toFixed(0)).join(', '))
+  for(const g of [0,1,5,9,12,14,16,20,25])console.log('99 v',99-g,'target',M.winChance(g)+'%','actual',(all(99,99-g,N)*100).toFixed(1)+'%')
+ 
+  console.log('lower-rated wrestler against a boxer',[0,5,10,15,20].map(g=>'-'+g+': '+(rate(mk('Wrestler',90-g),mk('Boxer',90),N*4)*100).toFixed(0)+'%').join('  '))
+ }
+}
