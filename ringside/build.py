@@ -31,7 +31,6 @@ rig=looks+';\n'+rig
 def script(m):
  n=m[1];s=(g/n).read_text().replace(".name.split(' ')[1]",".name.split(' ').pop()")
  if n=='art.js':s='MMA.art='+json.dumps(dict(scale=1,cage=ads[0],fighters={k:url(d/(k+'.png')) for k in skins}))
- if n=='career-ui.js':s='globalThis.BON_SIG_ART='+json.dumps({'jab':dict(skin='vance',clip='exchange/jab',role='lead',urls=[url(d/('career-jab-%d.png'%c)) for c in (0,1)])})+';\n'+s
  if n=='data.js':
   s+='\n'+(d/'dom.js').read_text()+";MMA.dom=DomGuest;if(DomGuest.available('demo'))MMA.roster.push(DomGuest.fighter);"
   moves={}
@@ -62,7 +61,7 @@ def script(m):
       const lock=view.sub||(attempt?{by:e.who,id:e.action}:prior)
       if(lock&&view.top!=null){
        const phase=e.kind==='end'&&s.result?.method==='Submission'?'finish':attempt?(e.kind==='miss'?'miss':'enter'):view.sub?'lock':'release'
-       acts.submission={key:lock.id==='kimura'&&lock.by!==view.top?'kimuraB':lock.id,top:view.top,phase,action:e.action}
+       acts.submission={key:M.moves[lock.id].art||(lock.id==='kimura'&&lock.by!==view.top?'kimuraB':lock.id),title:M.moves[lock.id].art&&M.moves[lock.id].name,pos:view.pos,top:view.top,phase,action:e.action}
       }""")
   hstart=s.index('  for(const i of [0,1])',s.index('function hud(){'))
   s=s[:hstart]+"""  $('hud').innerHTML=fightPanel(s.f,v,s.rounds,lastHudFight===s?lastHudValues:null);

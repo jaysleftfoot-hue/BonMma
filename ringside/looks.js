@@ -92,10 +92,14 @@ const build={
  rows:[.14,'l.l.l l.l.l l.l.l l.l.l'],spikes:[-.45,'ll... .ll.. ..ll. ...ll']
 }
 const faces=new Map(),cache=new Map()
+// A career fighter keeps his own ID and wears somebody's look
+const worn={},who=id=>worn[id]||id
+function wear(id,look){if(look)worn[id]=look;else delete worn[id]}
 function canvas(w,h){
  const cv=document.createElement('canvas');cv.width=w;cv.height=h;return cv
 }
 function portrait(id){
+ id=who(id)
  if(!faces.has(id)){
   if(id==='dom')return 'DOM_ICON'
   if(!cast[id]||typeof CanvasRenderingContext2D==='undefined')return ''
@@ -167,7 +171,7 @@ function render(C,[p,mode,part],blue,heavy){
  head(ctx,C,H,mode,H[0]>N[0]);arm(false)
  return cv
 }
-function available(f){return f.id!=='dom'&&!!cast[f.id]&&typeof CanvasRenderingContext2D!=='undefined'}
+function available(f){const id=who(f.id);return id!=='dom'&&!!cast[id]&&typeof CanvasRenderingContext2D!=='undefined'}
 function sprite(f,corner,key,frame,role,layer){
  if(!available(f))return
  const heavy=MMA.rigs.heavy(f),move=bank.moves[key]
@@ -176,12 +180,12 @@ function sprite(f,corner,key,frame,role,layer){
  const still=key.startsWith('still/')?key.slice(6):null
  const row=still?[MMA.sprite.poses[still]||MMA.sprite.poses.stand,still,null]:bank.poses[pose]
  if(!row)return
- const id=[f.id,corner,heavy,still||pose].join('/')
+ const id=[who(f.id),corner,heavy,still||pose].join('/')
  if(!cache.has(id)){
   if(cache.size>=240)cache.delete(cache.keys().next().value)
-  cache.set(id,render(cast[f.id],row,corner,heavy))
+  cache.set(id,render(cast[who(f.id)],row,corner,heavy))
  }
  return cache.get(id)
 }
-return {cast,portrait,sprite,available}
+return {cast,portrait,sprite,available,wear}
 })()

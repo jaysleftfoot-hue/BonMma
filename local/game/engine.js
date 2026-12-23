@@ -5,7 +5,7 @@ const M = globalThis.MMA, R = M.rules;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=s=>{let t=s.seed=(s.seed+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 const pick=(s,a)=>a[Math.floor(rnd(s)*a.length)];
-const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,subs:0,ctrl:0,points:0,tries:0,parries:0});
+const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,subs:0,ctrl:0,points:0,tries:0,parries:0,kicks:0,slams:0});
 
 function create(aId,bId,rounds=3,seed=Date.now()|0){
   // Takes a roster id or a whole fighter (career). start holds damage carried into the fight.
@@ -24,8 +24,8 @@ const ESCAPES=new Set(['getup','reguard','bridge','turnin']);
 function skills(s,k,m,a,d){
   const G=m.kind==='grapple';
   if(m.kind==='sub')return [a.sub-4,d.sub*.5+d.gdf*.5,240];
-  if(k==='takedown')return [a.wre,d.tdd,240];
-  if(k==='trip'||k==='tieup')return [M.clinchOff(a,true),M.clinchDef(d,true),240];
+  if(m.td&&s.pos==='range')return [a.wre,d.tdd,240];
+  if(m.td||k==='tieup')return [M.clinchOff(a,true),M.clinchDef(d,true),240];
   if(k==='breakoff')return [M.clinchDef(a,true),M.clinchOff(d,true),260];
   if(G&&ESCAPES.has(k))return [a.gdf,d.gof*.5+d.wre*.5,260];      // getting out is defence against his control
   if(G)return [a.gof,d.gdf,260];
@@ -53,7 +53,7 @@ function odds(s,i,k){
 // The triangle pays off in the exchanges it is about, not as a flat bonus
 function planMod(s,i,k,m){
   if(s.edge==null)return 0;
-  const z=s.f[s.edge].plan.area,E=M.edge[z],mine=s.edge===i,entry=k==='takedown'||k==='trip',up=s.pos==='range'||s.pos==='clinch';
+  const z=s.f[s.edge].plan.area,E=M.edge[z],mine=s.edge===i,entry=!!m.td,up=s.pos==='range'||s.pos==='clinch';
   if(z==='ground')return mine&&(entry||s.top===i)?(entry?E.entry:E.land):0;
   if(z==='feet')return s.pos!=='range'?0:mine&&m.kind==='strike'?E.land:!mine&&(k==='tieup'||entry)?-E.deny:0;
   return !up?0:mine&&(k==='tieup'||(s.pos==='clinch'&&m.kind==='strike'))?E.land:!mine&&entry?-E.deny:0;
@@ -135,6 +135,7 @@ function step(s,mv0,mv1){
         if(!ok){say(pick(s,m.miss),i,'miss',m.pose);continue}
         busy=true;const [pos,w]=m.to;s.pos=pos;s.top=w==='me'?i:w==='you'?1-i:null;
         if(m.td)cur(a).td++;
+        if(m.slam){const x=m.slam*(.7+rnd(s)*.6)*(.5+a.pow/160);d.body=clamp(d.body-x,1,100);cur(a).dmg+=x;cur(a).slams++}
         say(pick(s,m.hit),i,'move');
       }else{
         cur(a).subs++;
@@ -161,7 +162,7 @@ function step(s,mv0,mv1){
     const dmg=m.dmg*(.75+rnd(s)*.5)*(.54+a.pow/160)*(.55+.45*a.stam/100)*(g?g.soak:1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*(1+(M.hidden(a,'agg')-50)/M.checks.force)*boost;
     d[m.area]=clamp(d[m.area]-dmg,0,100);
     if(m.area==='body')tire(1-i,dmg*.5);
-    cur(a).dmg+=dmg;cur(a).landed++;
+    cur(a).dmg+=dmg;cur(a).landed++;if(HABIT[m.id]==='kicks')cur(a).kicks++;
     say(pick(s,m.hit),i,m.dmg>=10?'big':'hit',m.pose);
     const standing=s.top==null;
     if(m.area==='head'&&standing&&m.ko){
@@ -341,8 +342,9 @@ function planAI(s,i){
 
 // AI: score every legal move, then pick by weight. Style weights live on each fighter.
 // Which habit a move belongs to
+for(const k in M.moves)M.moves[k].id=k;
 const HABIT={jab:'jab',cross:'power',hook:'power',elbow:'power',dirty:'power',gelbow:'power',upelbow:'power',rain:'finish',gnp:'agg',body:'body',knee:'body',legkick:'kicks',bodykick:'kicks',headkick:'kicks',
-  takedown:'shoot',trip:'shoot',tieup:'clinch',breakoff:'scramble',getup:'scramble',turnin:'scramble',bridge:'scramble',reguard:'subs',takeback:'subs',parry:'parry'};
+  takedown:'shoot',trip:'shoot',onetwo:'jab',uppercut:'power',overhand:'power',backfist:'power',superman:'power',liver:'body',teep:'kicks',calfkick:'kicks',spinkick:'kicks',wheelkick:'kicks',questionkick:'kicks',flyknee:'kicks',single:'shoot',blast:'shoot',anklepick:'shoot',suplex:'shoot',slam:'shoot',hiptoss:'shoot',tieup:'clinch',breakoff:'scramble',getup:'scramble',turnin:'scramble',bridge:'scramble',reguard:'subs',takeback:'subs',parry:'parry'};
 const habit=(f,k)=>{const h=HABIT[k]||(M.moves[k].kind==='sub'?'subs':null);return h?2**((M.tend(f,h)-50)/M.checks.pull):1};
 // The fight IQ check. Smarter fighters read the situation; tired or hurt fighters fall back on habit.
 function iq(s,i){const f=s.f[i],q=M.checks.iq;return rnd(s)<clamp(q.base+(M.hidden(f,'iq')-q.at)/q.per-(f.stun?q.stun:0)-(f.stam<30?q.tired:0),.1,.92)}
@@ -353,12 +355,16 @@ function think(s,i){
     if(s.sub.by===i)return f.stam<12&&s.sub.grip<40?'letgo':rnd(s)<(s.sub.grip>60?.75:.5)?'squeeze':'adjust';
     return rnd(s)<(s.sub.grip>70?.6:.25)&&f.stam>15?'explode':'peel';
   }
+  // Knowing more moves means more variety, not more of everything: each family shares its weight
+  const here=legal(s,i),crowd=(set,base)=>Math.max(1,set.length/base)**.75,strikes=crowd(here.filter(k=>M.moves[k].kind==='strike'),s.pos==='range'?7:99),downs=crowd(here.filter(k=>M.moves[k].td),1);
   const sharp=iq(s,i);                                       // a clear head leans on the best options
   const w=legal(s,i).map(k=>{
     const m=M.moves[k];let v;
     if(m.kind==='defend')v=.28+(tired?.7:0)+(f.stun?.9:0)+(f.head<30?.25:0),v*=T.rest*(O.rest??1)*(m.parry?(f.def/80)**2*2.6:1);
     else{
       v=odds(s,i,k)*(m.kind==='strike'?m.dmg/8:m.kind==='sub'?1.5:1)*Math.sqrt(f.ai[m.kind]||1)*(pull[k]||1);
+      if(m.kind==='strike')v/=strikes;else if(m.td)v/=downs;
+      if(m.slam)v*=1+m.slam/12;
       if(tired)v*=8/(m.cost+6)*.8;
       if(m.area&&d[m.area]<35)v*=1.6;
       if(d.stun&&m.kind==='strike')v*=1.8;
@@ -377,6 +383,6 @@ function think(s,i){
   for(const [k,v] of w)if((r-=v)<=0)return k;
   return w[0][0];
 }
-M.STATE=9;                                   // bump with any change to saved fight state
+M.STATE=10;                                   // bump with any change to saved fight state
 Object.assign(M,{create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,iq,adjust,adjustAI});
 }

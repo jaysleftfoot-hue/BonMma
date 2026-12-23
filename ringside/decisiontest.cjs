@@ -13,7 +13,7 @@ for(let k=0;k<500;k++){
 const per=asked/rounds;assert(per>1.4&&per<2.3,'decisions per round '+per);assert(two/full>.85)
 // habits show up in what fighters do
 const share=(id,set)=>{let n=0,t=0;for(let k=0;k<60;k++){const s=M.create(id,'callo',3,k*91+5);M.startRound(s,{area:'feet',tempo:'normal'},{area:'feet',tempo:'normal'});for(let j=0;j<14&&s.phase==='fight';j++){if(s.pos==='range'){const x=M.think(s,0);t++;n+=set.includes(x)}M.step(s,M.think(s,0),M.think(s,1))}}return n/t}
-const kicks=['legkick','bodykick','headkick'];assert(share('dunmo',kicks)>2*share('vance',kicks));assert(share('vance',['jab'])>1.5*share('quill',['jab']))
+const kicks=['legkick','bodykick','headkick','teep','calfkick','spinkick','questionkick','flyknee','wheelkick'];assert(share('dunmo',kicks)>2*share('vance',kicks));assert(share('vance',['jab'])>1.5*share('quill',['jab']))
 // hidden stats: each one does its own job
 const own=(h,o=85)=>({...mk('Boxer',o),hidden:{iq:60,agg:50,fat:50,...h}})
 const pass=(q,stun=0)=>{const s=M.create(own({iq:q}),mk('Boxer',80),3,3);s.f[0].stun=stun;let n=0;for(let i=0;i<4000;i++)n+=M.iq(s,0);return n/4000}

@@ -4,7 +4,23 @@ Built on your commit 36aa9c0. Your art, rigs, jumbotron, HUD and submissions are
 
 Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.html` is still your original.
 
-**Current focus (from Alex): refine the demo's gameplay first.** Career mode is switched off for now (`features.career` in `local/game/data.js`), so parry art matters most. Signature strips can wait.
+**Current focus (from Alex): career mode.** It is on and playable. See `CAREER-PLAN.md`.
+
+## New in this update
+
+**18 new animations, on your rig.** They are joint tracks in `ringside/newmoves.py`, run by `exchanges.py`, so every look and Dom's guest sheets have them. I rebuilt `extra.json`, `BonRig.json` and the `-x0`, `-x1` sheets with your scripts. The original tracks are unchanged.
+
+- **Punches:** uppercut, overhand, liver shot, spinning backfist, superman punch, one-two
+- **Kicks:** teep, calf kick, spinning back kick, wheel kick, question mark kick, flying knee
+- **Takedowns:** single leg, blast double, ankle pick, suplex, body lock slam, hip toss
+
+Please polish any that look stiff. Contact points are in `HITS` in `constraints.py`, and `contact_test.py` allows faster limbs on these.
+
+**Seven new submissions borrow existing holds and X-rays** through `art` in `data.js`. They need their own, in this order: heel hook (ankle), D'arce (armtriangle), armbar from guard (triangle), north-south choke (armtriangle), twister (rnc), toe hold (kneebar), gogoplata (omoplata). Add each to `sub.json`, then delete its `art` value.
+
+**Would be great to have:** a small logo or interior for each of the 10 gyms, and sponsor patches for the shorts. The game does not have slots for these yet, so tell me the sizes you want.
+
+**Your files I changed:** `looks.js` has `wear(id, look)`, so the career fighter can use any look. `live.js` reads `MMA.adPool` to choose banners. `submissions.js` takes an optional title and position. `build.py` no longer embeds the sample career jab, because it showed the old Vance. The files are still there and `rigtest.cjs` still covers them.
 
 ## Done from START-HERE section 4
 
@@ -42,7 +58,7 @@ New files: `local/game/career.js` (rules, no page code), `local/game/career-ui.j
 - Same browser key, `tott.v1`. New fields are `unlocked` (list) and `career` (object or null). Old saves load with an empty unlock list and keep their records.
 - Careers from before the style ratings are converted on load. Record, rank, unlocks and training carry over, and a fight in progress starts again.
 - Career fights save at every round break and resume there.
-- `MMA.STATE` is now 9. Increase it with any change to saved fight state.
+- `MMA.STATE` is now 10. Increase it with any change to saved fight state.
 
 ## Roster: 15 fighters
 

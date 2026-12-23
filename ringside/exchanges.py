@@ -110,6 +110,7 @@ clip('down',[(0,idle),(4,[S,-14,combo(S),15]),(10,[dip,-10,sit,6]),(15,[drive,-6
 out=deepcopy(poses['out'])
 clip('ko',[(0,idle),(3,[S,-15,combo(S),15]),(7,[S,-16,tilt,11]),(10,[S,-17,sit,9]),(13,[S,-17,fall,8]),(15,[S,-17,out,8]),(20,[poses['win'],-17,out,8])])
 clip('win',[(0,idle),(6,[poses['win'],-15,dip,15]),(13,[shift(poses['win'],1,1),-15,dip,15]),(20,[poses['win'],-15,dip,15])])
+exec(open('newmoves.py').read())
 if os.getenv('RIG_EXPORT'):
  json.dump(data,open('extra.json','w'))
  json.dump(pieces,open('exchanges.bones.json','w'))

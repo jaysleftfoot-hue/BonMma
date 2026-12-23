@@ -20,7 +20,17 @@ def setpoint(p,k,idx,goal,w):
  other=p[k][1-idx]
  p[k][1-idx]=[v+round((u-r)*.52) for v,u,r in zip(other,new,old)]
 
+# Career strikes: limb, joint (0 knee/elbow, 1 hand/foot), contact time, and the point on the other fighter
+HITS={'uppercut':('a',1,8,'h',-4,6),'overhand':('a',1,8,'h',-5,-3),'liver':('b',1,8,'n',-6,8),'backfist':('b',1,8,'h',-6,0),'superman':('a',1,8,'h',-6,0),
+ 'onetwo':('a',1,10,'h',-6,1),'teep':('d',1,8,'p',-6,-7),'calfkick':('c',1,8,'d',-1,3),'spinkick':('d',1,8,'p',-6,-8),'wheelkick':('d',1,8,'h',-6,1),
+ 'flyknee':('d',0,8,'h',-7,4),'questionkick':('d',1,8,'h',-6,1)}
 def tune(n,t,a,x,b,y):
+ if n in HITS:
+  k,j,at,part,dx,dy=HITS[n];q=b[part][0] if part=='d' else b[part]
+  setpoint(a,k,j,[y-x-q[0]+dx,min(-3,q[1]+dy)],max(0,min(1,(t-at+2)/2,(at+3-t)/2)))
+  # never stretch a limb to reach
+  o=a['p'] if k in 'cd' else [a['n'][0]+(-3 if k=='a' else 2),a['n'][1]+2];f=a[k][1];d=hypot(f[0]-o[0],f[1]-o[1]);cap=25 if k in 'cd' else 23
+  if d>cap:a[k][1]=lerp(o,f,cap/d)
  if n in ('bridge','sweep'):
   u=max(0,min(1,(t-7)/7))
   # Arc the original top to the outside of the reversing fighter.

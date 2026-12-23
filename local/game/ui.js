@@ -2,6 +2,7 @@
 {
 const M=globalThis.MMA,$=i=>document.getElementById(i),last=f=>f.name.split(' ')[1];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const cash=n=>(n<0?'-':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const KEY='tott.v1';let save={me:'vance',rec:{}};
@@ -145,6 +146,7 @@ function over(){
   const s=G.s,r=s.result,w=r.winner,mine=s.calls.filter(c=>c.who===0&&c.manual),auto=s.calls.filter(c=>c.who===0&&!c.manual),sum=(i,k)=>s.f[i].rs.reduce((a,x)=>a+x[k],0);
   $('ores').innerHTML=`<h2 style="color:${w===0?'var(--gold)':'var(--ink)'}">${w==null?'Draw':w===0?'You win':'You lose'}</h2>
    <p class="c">${w==null?r.method:last(s.f[w])+' by '+r.method+(r.totals?'':', '+r.detail.toLowerCase())}<br>${r.totals?'After '+s.rounds+' rounds':'Round '+r.round+' at '+mmss(r.time)}</p>
+   ${G.report?.pay?`<table class="payday"><tr><th>Payday</th><th>${cash(G.report.total)}</th></tr>${G.report.pay.map(p=>`<tr><td>${esc(p.label)}</td><td class="${p.amt<0?'bad':''}">${cash(p.amt)}</td></tr>`).join('')}</table>`:''}
    ${s.cards[0].length?`<table><tr><th>Judge</th>${s.cards[0].map((_,i)=>`<th>R${i+1}</th>`).join('')}${r.totals?'<th>Total</th>':''}</tr>${M.judges.map((j,i)=>`<tr><td>${j}</td>${s.cards[i].map(c=>`<td>${c.join('-')}</td>`).join('')}${r.totals?`<td style="color:var(--gold)">${r.totals[i].join('-')}</td>`:''}</tr>`).join('')}</table>`:''}
    <table><tr><th>Stats</th><th style="color:var(--red)">${last(s.f[0])}</th><th style="color:var(--sky)">${last(s.f[1])}</th></tr>
    ${[['Strikes landed',i=>sum(i,'landed')+' of '+sum(i,'thrown')],['Punches parried',i=>sum(i,'parries')],['Knockdowns',i=>sum(i,'kd')],['Takedowns',i=>sum(i,'td')],['Sub attempts',i=>sum(i,'subs')],['Control time',i=>mmss(sum(i,'ctrl'))]].map(([n,g])=>`<tr><td>${n}</td><td>${g(0)}</td><td>${g(1)}</td></tr>`).join('')}</table>
@@ -155,7 +157,7 @@ function over(){
 }
 const drawOver=()=>{const w=G.s.result.winner,a=[];if(w!=null){a[w]='win';if(G.s.result.method==='KO')a[1-w]='out'}M.draw($('ocv'),G.s.f,{pos:'range',top:null},a,tick)};
 function begin(s,mode='demo'){
-  G.mode=mode;G.report=null;view=null;G.s=s||M.create(save.me,G.opp,G.rounds,(Math.random()*2**31)|0);busy=false;paused=rush=false;ask=answer=null;
+  G.mode=mode;M.adPool=mode==='career'?save.career.sponsors.map(x=>M.career.sponsor(x.id).ad):null;G.report=null;view=null;G.s=s||M.create(save.me,G.opp,G.rounds,(Math.random()*2**31)|0);busy=false;paused=rush=false;ask=answer=null;
   G.log=[{text:`${G.s.f[0].name}, "${G.s.f[0].nick}", in the red corner. ${G.s.f[1].name}, "${G.s.f[1].nick}", in the blue.`,who:0,kind:'info'},{text:`Set your plan. The blue bars show where ${last(G.s.f[1])} is likely to take it.`,who:1,kind:'def'}];
   if(G.s.round)G.log.push({text:`Back to it. Round ${G.s.round+1} is next.`,who:0,kind:'call'});
   keep();show('fight');
@@ -198,6 +200,6 @@ if(!calm)setInterval(()=>{tick++;
 const hot=window.claude?.hot;
 hot?.snapshot(()=>({G}));
 const boot=d=>{if(d?.G&&(!d.G.s||d.G.s.v===M.STATE)&&d.G.plan)G=d.G;if(!M.features.career&&(G.mode==='career'||G.screen==='career')){G.mode='demo';G.screen='menu'}if(G.mode==='career'&&!save.career)G.screen='menu';show(G.screen)};
-globalThis.TOTT={get G(){return G},save,store,show,begin,esc,mmss,$};
+globalThis.TOTT={get G(){return G},save,store,show,begin,esc,mmss,cash,$};
 M.boot=()=>hot?.ready?hot.ready(boot):boot(hot?.data);   // career-ui.js starts the game once it has loaded
 }

@@ -102,15 +102,24 @@ td:first-child,th:first-child{text-align:left}
  #app #career button:disabled{opacity:.45}
  #career input{font:600 17px system-ui;width:100%;min-height:46px;padding:0 12px;border:1px solid #ffffff66;border-radius:9px;background:#0d1118;color:#fff;user-select:text;-webkit-user-select:text}
  #career label{font-size:14px;color:#fff;display:grid;gap:5px}
- #career .st{display:grid;grid-template-columns:76px 1fr 26px;gap:3px 8px;align-items:center;font-size:13px;color:#fff}
+ #career .st{display:grid;grid-template-columns:104px 1fr 26px;gap:3px 8px;align-items:center;font-size:13px;color:#fff}
  #career .st i,#career .st u{display:block;height:7px}#career .st i{background:#0b0e15}#career .st u{background:var(--gold)}#career .st span:nth-child(3n){text-align:right}
+ #ctabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;position:sticky;top:0;z-index:3;background:#1a1e27;padding:8px 14px 6px}
+ #app #ctabs button{min-height:44px;font-size:14px;border-radius:9px 9px 0 0;border-width:0 0 3px;border-color:#ffffff30;background:none}#app #ctabs button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#ffffff10}
+ #career .purse{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:14px;color:#fff}#career .purse b{font-weight:700;text-align:right}
+ #career .card{border:1px solid #ffffff38;border-radius:9px;padding:10px 12px;display:grid;gap:7px;background:#12161f}#career .card.on{border-color:var(--gold)}
+ #career .card h4{margin:0;font:750 16px/1.2 system-ui;color:#fff;display:flex;justify-content:space-between;gap:8px}#career .card h4 b{color:var(--gold);white-space:nowrap}
+ #career .card .tags{color:#cfd4dd;font-size:13px}#career .money{color:#8ff0b0}
+ #career .looks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#app #career .looks button{padding:4px 2px;min-height:62px;font-size:12px}#career .looks img{display:block;width:36px;height:34px;object-fit:contain;margin:0 auto 2px;image-rendering:pixelated}
  #career .news{border:1px solid #ffda5488;background:#2b240fcc;border-radius:9px;padding:9px 12px;display:grid;gap:4px}
  #app #career .go{position:sticky;bottom:8px;z-index:2;background:#ffdb56}
  #career table{font-size:13px;color:#fff}#app #gocareer{font-size:18px;min-height:56px;border-color:#ffdc68;background:#3b2d0c}#app #gocareer small{display:block;font-size:12px;font-weight:500;margin-top:2px}
+ #app #career .go2{background:#ffdb56;color:#17151a;border-color:#ffe597;font-weight:750}
  #app #career .quiet{background:none;border-color:transparent;color:#fff;text-decoration:underline;font-weight:500;font-size:14px}
  #app #career .warn{border-color:#ff7970;background:#5a1a1a}
  </style>
  <canvas id="ccv" width="180" height="84" role="img" aria-label="Your fighter and the next opponent"></canvas>
+ <div id="ctabs"></div>
  <div class="pad" id="cbody"></div>
 </section>
 

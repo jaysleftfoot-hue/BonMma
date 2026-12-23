@@ -74,7 +74,8 @@ function draw(now){
  let {cv,f,v,acts,start,tick}=state,menu=cv.id==='tcv'
  const dt=Math.max(0,Math.min(50,now-prev));prev=now
  if(menu? !freeze:!M.stop)time+=dt*(menu&&slow?.35:1)
- let ad=Math.floor(now/5000)%5
+ const pool=M.adPool?.length?M.adPool:[0,1,2,3,4] // in career, your sponsors get the banner
+ let ad=pool[Math.floor(now/5000)%pool.length]
  if(ads[ad].naturalWidth&&ad!==lastAd){M.sprite.img.cage=ads[ad];lastAd=ad}
  let bg=M.sprite.img.cage
  if(!bg)return

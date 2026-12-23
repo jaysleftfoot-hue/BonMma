@@ -5,7 +5,7 @@ const assert=require('assert')
 const cat=JSON.parse(fs.readFileSync('ringside/sub.json'))
 let now=0,tests=0
 const go=()=>{calls=[];frame(now+=33);assert(calls.every(a=>a.every(Number.isFinite)))}
-assert.equal(Object.values(MMA.moves).filter(m=>m.kind==='sub').length,10)
+assert.equal(Object.values(MMA.moves).filter(m=>m.kind==='sub'&&!m.art).length,10)
 for(let [k,v] of Object.entries(cat)){
  MMA.draw(el('tcv'),MMA.roster.slice(0,2),{pos:'range',top:null})
  el('tech').value=k;el('tech').onchange()

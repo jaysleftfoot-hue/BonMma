@@ -3,6 +3,9 @@ from math import dist
 from pathlib import Path
 import sys,json
 bank=json.loads((Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).with_name('BonRig.json')).read_text())
+# Spins and throws move limbs faster than the basic exchanges
+FAST={'exchange/'+k for k in 'backfist spinkick wheelkick calfkick flyknee superman questionkick teep suplex slam hiptoss blast anklepick single uppercut overhand liver onetwo'.split()}
+worstFast=0
 results={};frames=0;worst=0;longest=0;peak=0;slips=0;touch={}
 for key,move in bank['moves'].items():
  for variant in (['frames'] if 'frames' in move else ['standard','heavy']):
@@ -24,7 +27,9 @@ for key,move in bank['moves'].items():
     if s<(9 if name=='heads' else 4):results[name]=results.get(name,0)+1
    if prev:
     peak=max(peak,max(dist(pts[i,'h'],prev[i,'h']) for i in range(2)))
-    worst=max(worst,max(dist(pts[k],prev[k]) for k in pts))
+    step=max(dist(pts[k],prev[k]) for k in pts)
+    if key in FAST:worstFast=max(worstFast,step)
+    else:worst=max(worst,step)
     if key in ['exchange/jab','exchange/cross','exchange/hook']:
      slips+=sum(pts[0,k]!=prev[0,k] for k in 'cd')
    prev=pts
@@ -36,5 +41,5 @@ for key,move in bank['moves'].items():
 print(len(bank['moves']),'tracks,',frames,'samples. Intrusions',results,'foot slips',slips,'peak head step',round(peak,1),'peak joint step',round(worst,1),'longest segment',round(longest,1))
 print('Contact distances',touch)
 if len(sys.argv)==1:
- assert not results and not slips and peak<8 and worst<11 and longest<=15
+ assert not results and not slips and peak<8 and worst<11 and worstFast<15 and longest<=15
  assert all(4<=v<=8 for v in touch.values())
