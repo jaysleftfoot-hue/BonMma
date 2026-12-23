@@ -16,6 +16,8 @@ const role=(s,i)=>s.sub?(s.sub.by===i?'subAtk':'subDef'):s.pos==='range'||s.pos=
 const legal=(s,i)=>Object.keys(M.moves).filter(k=>M.moves[k].from.includes(role(s,i)));
 const cur=f=>f.rs[f.rs.length-1];
 
+// Hidden fatigue rate: 50 is neutral, and the gap grows as the rounds go by
+const leak=(s,f)=>1+(M.hidden(f,'fat')-50)/M.checks.leak*(1+(s.round-1)*.2);
 // Which ratings meet depends on where the fight is: hands on the feet, a mix in the clinch, grappling on the mat
 function skills(s,k,m,a,d){
   if(m.kind==='sub')return [a.sub-4,d.sub*.5+d.wre*.5,240];
@@ -35,6 +37,7 @@ function odds(s,i,k){
   p+=M.tempos[d.plan.tempo].open*(m.kind==='strike'?1:.5)+(a.plan.tempo==='safe'&&d.plan.tempo==='push'?M.counter:0)+planMod(s,i,k,m);
   if(a.sigs?.includes(k))p+=M.signature.land;
   if(a.counter&&m.kind==='strike'&&s.pos==='range')p+=M.parry.counter.land;
+  p+=(M.hidden(a,'iq')-M.hidden(d,'iq'))/M.checks.read;          // reading what is coming
   p+=(a.order?.land||0)+(d.order?.open||0)*(m.kind==='strike'?1:.6);
   if(a.order&&d.order&&a.order.beats?.includes(d.order.id))p+=M.calls.counter;
   return clamp(p,.05,.95);
@@ -62,7 +65,7 @@ function step(s,mv0,mv1){
   const secs=Math.min(s.clock,Math.round(R.exchange[0]+rnd(s)*(R.exchange[1]-R.exchange[0])));
   s.clock-=secs;
   if(s.top!=null)cur(s.f[s.top]).ctrl+=secs;
-  const tire=(i,c)=>{const f=s.f[i];f.stam=clamp(f.stam-c*M.tempos[f.plan.tempo].gas*(f.order?.gas||1)*(1.55-f.car/125)*(1+(100-f.body)/220),0,100)};
+  const tire=(i,c)=>{const f=s.f[i];f.stam=clamp(f.stam-c*M.tempos[f.plan.tempo].gas*(f.order?.gas||1)*(1.55-f.car/125)*leak(s,f)*(1+(100-f.body)/220),0,100)};
 
   if(s.sub)lock(); else exchange();
 
@@ -99,7 +102,7 @@ function step(s,mv0,mv1){
     let busy=false;
     for(const i of [0,1])if(df[i]){const f=s.f[i];f.stam=clamp(f.stam+df[i].rec*f.car/75,0,100);if(df[i].cost)tire(i,df[i].cost);
       if(df[i].parry){cur(f).tries++;say(df[i].say,i,'def',df[i].pose,{parry:'attempt'})}else say(df[i].say,i,'def',df[i].pose)}
-    const init=i=>s.f[i].spd+rnd(s)*50-(s.f[i].stun?25:0);
+    const init=i=>s.f[i].spd+(M.hidden(s.f[i],'agg')-50)*.4+rnd(s)*50-(s.f[i].stun?25:0);
     const order=init(0)>=init(1)?[0,1]:[1,0];
     for(const i of order){
       const m=M.moves[mv[i]];
@@ -148,7 +151,7 @@ function step(s,mv0,mv1){
 
   function hurt(i,m,g,boost=1){
     const a=s.f[i],d=s.f[1-i];
-    const dmg=m.dmg*(.75+rnd(s)*.5)*(.51+a.pow/160)*(.55+.45*a.stam/100)*(g?g.soak:1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*boost;
+    const dmg=m.dmg*(.75+rnd(s)*.5)*(.51+a.pow/160)*(.55+.45*a.stam/100)*(g?g.soak:1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*(1+(M.hidden(a,'agg')-50)/M.checks.force)*boost;
     d[m.area]=clamp(d[m.area]-dmg,0,100);
     if(m.area==='body')tire(1-i,dmg*.5);
     cur(a).dmg+=dmg;cur(a).landed++;
@@ -225,7 +228,7 @@ function startRound(s,p0,p1){
   s.round++;
   [p0,p1].forEach((p,i)=>{
     const f=s.f[i];f.plan=p;f.stun=0;f.counter=f.streak=0;f.order=null;f.switches=M.calls.switches;f.rs.push(blankRound());
-    if(s.round>1){f.stam=clamp(f.stam+24+f.car/5,0,100);for(const z of ['head','body'])f[z]=clamp(f[z]+4,0,100)}
+    if(s.round>1){f.stam=clamp(f.stam+24+f.car/5-(M.hidden(f,'fat')-50)*.1,0,100);for(const z of ['head','body'])f[z]=clamp(f[z]+4,0,100)}
   });
   s.cue=[null,null];s.asked=[{},{}];s.lastAsk=[-9,-9];s.asks=[{all:0,small:0},{all:0,small:0}];s.n=0;setEdge(s);
   s.clock=R.roundSecs;s.pos='range';s.top=null;s.sub=null;s.stall=0;s.phase='fight';
@@ -296,7 +299,7 @@ function adjustAI(s,i){
   const f=s.f[i],o=s.f[1-i],r=cur(f),q=cur(o),down=q.dmg+q.kd*14-r.dmg-r.kd*14;
   if(f.stam<25&&f.plan.tempo!=='safe')return adjust(s,i,{tempo:'safe'});
   if(s.sub||s.n<4||s.clock<50)return null;
-  if(f.switches&&(s.edge===1-i||down>12)&&rnd(s)<.13){
+  if(f.switches&&(s.edge===1-i||down>12)&&rnd(s)<.04+M.hidden(f,'iq')/800){
     const area=Object.keys(M.areas).find(a=>M.areas[a].beats===o.plan.area);
     if(area!==f.plan.area&&fit(s,i,area)>-14)return adjust(s,i,{area});
   }
@@ -313,7 +316,7 @@ function lean(s,i){
   for(const a in M.areas){
     const T=k=>M.tend(f,k),like={feet:(T('jab')+T('power')+T('kicks'))/3,clinch:T('clinch'),ground:(T('shoot')+T('subs'))/2}[a];
     let v=Math.exp(fit(s,i,a)/16)*2**((like-50)/40);
-    if(f.plan){if(a===f.plan.area)v*=won?1.7:.6;if(M.areas[a].beats===o.plan.area)v*=1.5}
+    if(f.plan){if(a===f.plan.area)v*=won?1.7:.6;if(M.areas[a].beats===o.plan.area)v*=1+M.hidden(f,'iq')/140}
     t+=w[a]=v;
   }
   for(const a in w)w[a]/=t;
@@ -324,18 +327,18 @@ function planAI(s,i){
   for(const a in w){area=a;if((r-=w[a])<=0)break}
   const lead=s.cards[0].reduce((t,c)=>t+c[i]-c[1-i],0),lastRd=s.round===s.rounds-1;
   let c=f.stam<40?[.65,.3,.05]:lead<0&&lastRd?[0,.25,.75]:lead>0&&lastRd?[.5,.4,.1]:o.head<45?[.1,.4,.5]:[.25,.5,.25];
-  {const p=2**((M.tend(f,'press')-50)/30);c=[c[0]/p,c[1],c[2]*p];const t=c[0]+c[1]+c[2];c=c.map(x=>x/t)}
+  {const p=2**((M.hidden(f,'agg')-50)/30);c=[c[0]/p,c[1],c[2]*p];const t=c[0]+c[1]+c[2];c=c.map(x=>x/t)}
   r=rnd(s);
   return {area,tempo:r<c[0]?'safe':r<c[0]+c[1]?'normal':'push'};
 }
 
 // AI: score every legal move, then pick by weight. Style weights live on each fighter.
 // Which habit a move belongs to
-const HABIT={jab:'jab',cross:'power',hook:'power',elbow:'power',dirty:'power',gelbow:'power',upelbow:'power',rain:'finish',gnp:'press',body:'body',knee:'body',legkick:'kicks',bodykick:'kicks',headkick:'kicks',
+const HABIT={jab:'jab',cross:'power',hook:'power',elbow:'power',dirty:'power',gelbow:'power',upelbow:'power',rain:'finish',gnp:'agg',body:'body',knee:'body',legkick:'kicks',bodykick:'kicks',headkick:'kicks',
   takedown:'shoot',trip:'shoot',tieup:'clinch',breakoff:'scramble',getup:'scramble',turnin:'scramble',bridge:'scramble',reguard:'subs',takeback:'subs',parry:'parry'};
 const habit=(f,k)=>{const h=HABIT[k]||(M.moves[k].kind==='sub'?'subs':null);return h?2**((M.tend(f,h)-50)/M.checks.pull):1};
-// The fight IQ check. Better overalls read the situation; tired or hurt fighters fall back on habit.
-function iq(s,i){const f=s.f[i],q=M.checks.iq;return rnd(s)<clamp(q.base+(M.overall(f)-q.at)/q.per-(f.stun?q.stun:0)-(f.stam<30?q.tired:0),.1,.92)}
+// The fight IQ check. Smarter fighters read the situation; tired or hurt fighters fall back on habit.
+function iq(s,i){const f=s.f[i],q=M.checks.iq;return rnd(s)<clamp(q.base+(M.hidden(f,'iq')-q.at)/q.per-(f.stun?q.stun:0)-(f.stam<30?q.tired:0),.1,.92)}
 function think(s,i){
   const f=s.f[i],O=f.order||{},d=s.f[1-i],tired=f.stam<30,T=M.tempos[f.plan.tempo],pull=M.pull[f.plan.area];
   if(O.move){const k=O.move;O.move=null;if(legal(s,i).includes(k))return k}
@@ -343,6 +346,7 @@ function think(s,i){
     if(s.sub.by===i)return f.stam<12&&s.sub.grip<40?'letgo':rnd(s)<(s.sub.grip>60?.75:.5)?'squeeze':'adjust';
     return rnd(s)<(s.sub.grip>70?.6:.25)&&f.stam>15?'explode':'peel';
   }
+  const sharp=iq(s,i);                                       // a clear head leans on the best options
   const w=legal(s,i).map(k=>{
     const m=M.moves[k];let v;
     if(m.kind==='defend')v=.28+(tired?.7:0)+(f.stun?.9:0)+(f.head<30?.25:0),v*=T.rest*(O.rest??1)*(m.parry?(f.def/85)**2*2.6:1);
@@ -359,13 +363,13 @@ function think(s,i){
       if(k==='breakoff')v*=.5;
     }
     v*=O.pull?.[k]??1;
-    v*=m.kind==='defend'&&!m.parry?2**((50-M.tend(f,'press'))/60):habit(f,k)**(O.pull?.[k]>1?.4:1);
-    return [k,v**1.5];
+    v*=m.kind==='defend'&&!m.parry?2**((50-M.hidden(f,'agg'))/42):habit(f,k)**(O.pull?.[k]>1?.4:1);
+    return [k,v**(sharp?1.9:1.2)];
   });
   let r=rnd(s)*w.reduce((a,x)=>a+x[1],0);
   for(const [k,v] of w)if((r-=v)<=0)return k;
   return w[0][0];
 }
-M.STATE=6;                                   // bump with any change to saved fight state
+M.STATE=7;                                   // bump with any change to saved fight state
 Object.assign(M,{create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,iq,adjust,adjustAI});
 }

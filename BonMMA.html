@@ -234,32 +234,41 @@ const STATS = ['str','pow','def','spd','chin','car','tdd','wre','sub'];
 const STAT_NAMES = {str:'Striking',pow:'Power',def:'Defence',spd:'Speed',chin:'Chin',car:'Cardio',tdd:'TD defence',wre:'Wrestling',sub:'Subs'};
 const styles = {
  //                         str pow def spd chn car tdd wre sub
- 'Boxer':          {shape:[  7, -2,  5,  3, -4, -3,-10,-34,-40], use:[.26,.14,.18,.12,.06,.08,.12,.02,.02], lift:5.4, ai:{strike:1.5,grapple:.5,sub:.6}},
- 'Kickboxer':      {shape:[  6, -1,  3,  6, -7, -2,-12,-33,-36], use:[.25,.14,.15,.15,.05,.09,.13,.02,.02], lift:0.8, ai:{strike:1.5,grapple:.4,sub:.6}},
- 'Brawler':        {shape:[  2, 13, -8, -3, 13, -6, -8,-22,-34], use:[.20,.26,.08,.07,.18,.07,.10,.03,.01], lift:5.9, ai:{strike:1.7,grapple:.5,sub:.4}},
- 'Wrestler':       {shape:[-18, -5,-10, -8,  2,  5,  6,  8,-13], use:[.07,.07,.07,.05,.09,.14,.16,.28,.07], lift:-1.6, ai:{strike:.8,grapple:1.7,sub:.8}},
- 'Power wrestler': {shape:[-13,  7,-12,-13,  5, -6,  4,  6,-15], use:[.09,.16,.06,.04,.12,.08,.14,.25,.06], lift:2.3, ai:{strike:1.1,grapple:1.5,sub:.85}},
- 'Submission':     {shape:[-18,-22, -5,  0, -1,  7, -4,  3, 18], use:[.06,.03,.08,.08,.06,.13,.08,.20,.28], lift:-12.9, ai:{strike:.7,grapple:1.4,sub:1.9}},
- 'All-rounder':    {shape:[ -4, -7, -4, -4, -4, -1, -4, -5, -7], use:[.14,.10,.12,.10,.08,.12,.12,.12,.10], lift:0.1, ai:{strike:1,grapple:1,sub:1}},
+ 'Boxer':          {shape:[  7, -2,  5,  3, -4, -3,-10,-34,-40], use:[.26,.14,.18,.12,.06,.08,.12,.02,.02], lift:5.2, ai:{strike:1.5,grapple:.5,sub:.6}},
+ 'Kickboxer':      {shape:[  6, -1,  3,  6, -7, -2,-12,-33,-36], use:[.25,.14,.15,.15,.05,.09,.13,.02,.02], lift:2.3, ai:{strike:1.5,grapple:.4,sub:.6}},
+ 'Brawler':        {shape:[  2, 13, -8, -3, 13, -6, -8,-22,-34], use:[.20,.26,.08,.07,.18,.07,.10,.03,.01], lift:7.8, ai:{strike:1.7,grapple:.5,sub:.4}},
+ 'Wrestler':       {shape:[-18, -5,-10, -8,  2,  5,  6,  8,-13], use:[.07,.07,.07,.05,.09,.14,.16,.28,.07], lift:-2.6, ai:{strike:.8,grapple:1.7,sub:.8}},
+ 'Power wrestler': {shape:[-13,  7,-12,-13,  5, -6,  4,  6,-15], use:[.09,.16,.06,.04,.12,.08,.14,.25,.06], lift:3.2, ai:{strike:1.1,grapple:1.5,sub:.85}},
+ 'Submission':     {shape:[-18,-22, -5,  0, -1,  7, -4,  3, 18], use:[.06,.03,.08,.08,.06,.13,.08,.20,.28], lift:-15.2, ai:{strike:.7,grapple:1.4,sub:1.9}},
+ 'All-rounder':    {shape:[ -4, -7, -4, -4, -4, -1, -4, -5, -7], use:[.14,.10,.12,.10,.08,.12,.12,.12,.10], lift:-0.8, ai:{strike:1,grapple:1,sub:1}},
 };
 // TENDENCIES, 0 to 100, 50 is neutral. What a fighter likes to do, whether or not he is good at it.
 // They steer every automatic choice. twist them per fighter with tend:{...}; anything left out comes from the style.
-const TENDS = ['jab','power','kicks','body','shoot','clinch','subs','parry','press','finish','scramble'];
+const TENDS = ['jab','power','kicks','body','shoot','clinch','subs','parry','finish','scramble'];
 const tendTable = {
- //                jab pow kck bdy sht cln sub pry prs fin scr
- 'Boxer':         [80, 60, 15, 60, 12, 28, 15, 78, 55, 60, 75],
- 'Kickboxer':     [50, 50, 85, 45, 12, 28, 18, 55, 50, 60, 75],
- 'Brawler':       [25, 88, 30, 45, 22, 50, 12, 30, 85, 90, 60],
- 'Wrestler':      [45, 45, 25, 40, 82, 62, 35, 38, 60, 45, 42],
- 'Power wrestler':[30, 75, 20, 50, 74, 68, 35, 28, 70, 75, 42],
- 'Submission':    [42, 32, 45, 35, 70, 48, 88, 40, 40, 38, 28],
- 'All-rounder':   [55, 50, 50, 50, 50, 48, 48, 52, 50, 52, 50],
+ //                jab pow kck bdy sht cln sub pry fin scr
+ 'Boxer':         [80, 60, 15, 60, 12, 28, 15, 78, 60, 75],
+ 'Kickboxer':     [50, 50, 85, 45, 12, 28, 18, 55, 60, 75],
+ 'Brawler':       [25, 88, 30, 45, 22, 50, 12, 30, 90, 60],
+ 'Wrestler':      [45, 45, 25, 40, 82, 62, 35, 38, 45, 42],
+ 'Power wrestler':[30, 75, 20, 50, 74, 68, 35, 28, 75, 42],
+ 'Submission':    [42, 32, 45, 35, 70, 48, 88, 40, 38, 28],
+ 'All-rounder':   [55, 50, 50, 50, 50, 48, 48, 52, 52, 50],
 };
-const tend = (f,k) => f.tend?.[k] ?? (tendTable[f.style]||tendTable['All-rounder'])[TENDS.indexOf(k)] ?? 50;
+// HIDDEN STATS, 0 to 100. Never shown in the game, as numbers or in words.
+//   iq  = fight IQ: smart calls over habit, better game plans, quicker adjustments
+//   agg = aggression: pushes the pace, rests less, takes the riskier call
+//   fat = fatigue rate: how fast he tires and how little he gets back. Higher is worse. 50 is average.
+// Cardio is the size of the tank, fat is how fast it leaks.
+const HIDDEN = ['iq','agg','fat'];
+const hiddenByStyle = {Boxer:[70,55,45],Kickboxer:[70,50,48],Brawler:[55,85,62],Wrestler:[70,60,42],'Power wrestler':[64,70,60],Submission:[78,40,44],'All-rounder':[74,50,46]};
+const hidden = (f,k) => f.hidden?.[k] ?? (hiddenByStyle[f.style]||hiddenByStyle['All-rounder'])[HIDDEN.indexOf(k)];
+const hiddenBy = {vance:{iq:80,agg:52,fat:46},brusk:{iq:76,agg:66,fat:36},renn:{iq:88,agg:36,fat:42},dunmo:{iq:72,agg:54,fat:50},quill:{iq:48,agg:92,fat:68},callo:{iq:92,agg:48,fat:42},dom:{iq:68,agg:76,fat:62}};
+const tend = (f,k) => HIDDEN.includes(k) ? hidden(f,k) : f.tend?.[k] ?? (tendTable[f.style]||tendTable['All-rounder'])[TENDS.indexOf(k)] ?? 50;
 // How each habit reads on the menu: [when high, when low]
 const habits = {jab:['Works behind the jab','Rarely jabs'],power:['Loads up on power shots','Picks light shots'],kicks:['Kicks a lot','Almost never kicks'],body:['Goes to the body','Ignores the body'],
  shoot:['Shoots for takedowns','Avoids the mat'],clinch:['Likes the clinch','Stays out of the clinch'],subs:['Hunts submissions','Rarely tries submissions'],parry:['Parries and counters','Does not parry'],
- press:['Always coming forward','Patient'],finish:['Goes wild for the finish','Careful with a hurt opponent'],scramble:['Scrambles back up','Fights off his back']};
+ finish:['Goes wild for the finish','Careful with a hurt opponent'],scramble:['Scrambles back up','Fights off his back']};
 const rnd1 = v => Math.max(10,Math.min(99,Math.round(v)));
 // Ratings for a style at a given overall. twist = personal quirks on top.
 const ratings = (style,ovr,twist={}) => Object.fromEntries(STATS.map((k,i)=>[k,rnd1(ovr+styles[style].lift+styles[style].shape[i]+(twist[k]||0))]));
@@ -273,7 +282,7 @@ const overall = f => {
 };
 const make = ({ovr,twist,...f}) => ({...f,...ratings(f.style,ovr,twist),ai:{...styles[f.style].ai}});
 
-const twists = {vance:{jab:88},brusk:{shoot:90,press:66},renn:{subs:94,clinch:40},dunmo:{kicks:92,parry:48},quill:{power:94,press:90},callo:{jab:62,parry:62},dom:{clinch:78,power:82}};
+const twists = {vance:{jab:88},brusk:{shoot:90},renn:{subs:94,clinch:40},dunmo:{kicks:92,parry:48},quill:{power:94},callo:{jab:62,parry:62},dom:{clinch:78,power:82}};
 const roster = [
  {id:'vance', name:'Marrow Vance', nick:'The Lever',    style:'Boxer',      ovr:86, skin:'#c98a5e',hair:'#2a1a12'},
  {id:'brusk', name:'Ilya Brusk',   nick:'Anvil',        style:'Wrestler',   ovr:89, skin:'#f0bf95',hair:'#c9a24a'},
@@ -281,7 +290,7 @@ const roster = [
  {id:'dunmo', name:'Osei Dunmore', nick:'Low Tide',     style:'Kickboxer',  ovr:88, skin:'#7a4a30',hair:'#120c0a'},
  {id:'quill', name:'Rafa Quill',   nick:'Last Call',    style:'Brawler',    ovr:84, skin:'#d59a6c',hair:'#8c2f1b'},
  {id:'callo', name:'Teo Calloway', nick:'Blueprint',    style:'All-rounder',ovr:91, skin:'#a86b45',hair:'#33241c'},
-].map(make).map(f=>({...f,tend:twists[f.id]}));
+].map(make).map(f=>({...f,tend:twists[f.id],hidden:hiddenBy[f.id]}));
 
 // MOVES. from: roles where it is legal. Roles: range, clinch, and guard/side/mount/back + Top/Bot.
 // kind: strike | grapple | sub | defend. to: [position, who ends on top: 'me' | 'you' | null]
@@ -408,7 +417,7 @@ const moments = {
    letgo:  {name:'Let it go',note:'Save your gas, keep the position',n:1,move:'letgo',w:.06}}},
  locked:   {ask:'big',title:'You are caught in a {hold}!',repeat:1,options:{
    peel:   {name:'Peel the grip',note:'Steady and safe',n:1,move:'peel',w:1.4},
-   explode:{tend:'press',name:'Explode out',note:'Could break it, could sink it deeper',n:1,move:'explode',w:.6}}},
+   explode:{tend:'agg',name:'Explode out',note:'Could break it, could sink it deeper',n:1,move:'explode',w:.6}}},
  hurtThem: {ask:'big',title:'{d} is hurt!',repeat:1,options:{
    swarm:  {tend:'finish',name:'Swarm',note:'Go for the finish, wide open to counters',n:2,pull:STR(2),land:.05,out:1.35,open:.12,gas:1.5,rest:.05,beats:['shell'],stat:'pow',w:1.2},
    pick:   {tend:'jab',name:'Pick your shots',note:'Accurate, no big risk',n:3,pull:{jab:1.4,cross:2,hook:1.6,gelbow:1.5},land:.07,rest:.4,beats:['swing'],stat:'str',w:1},
@@ -433,7 +442,7 @@ const moments = {
    exit:   {tend:'scramble',name:'Break and strike',note:'Get your space back',n:2,move:'breakoff',pull:{breakoff:8,cross:2,hook:2},land:.07,beats:['dump'],stat:'spd',w:.8}}},
  fouled:   {title:'{d} fouled you. The referee offers you time.',repeat:1,options:{
    time:   {name:'Take the time',note:'Recover gas and clear your head',n:1,stam:12,w:1},
-   wave:   {tend:'press',name:'Wave it on',note:'Go right back at them while they apologise',n:3,land:.07,out:1.1,rest:.3,w:.7}}},
+   wave:   {tend:'agg',name:'Wave it on',note:'Go right back at them while they apologise',n:3,land:.07,out:1.1,rest:.3,w:.7}}},
  parried:  {ask:'big',title:'Parried! {d} is wide open.',repeat:1,options:{
    fire:   {tend:'power',name:'Counter straight',note:'Highest chance to land',n:1,move:'cross',land:.05,beats:['swing'],stat:'str',w:1.2},
    high:   {tend:'kicks',name:'Counter head kick',note:'Low chance, could end it',n:1,move:'headkick',land:.06,out:1.1,stat:'pow',w:.5},
@@ -443,15 +452,15 @@ const moments = {
    angle:  {name:'Step off the line',note:'Make them miss and catch your breath',n:3,pull:{circle:4},rest:1.2,stat:'spd',w:.8},
    under:  {tend:'shoot',name:'Shoot under it',note:'Duck the punch, take the hips',n:2,move:'takedown',pull:{takedown:6},land:.08,stat:'wre',w:.7}}},
  late:     {ask:'small',title:'Last minute of the round.',options:{
-   steal:  {tend:'press',name:'Empty the tank',note:'Steal the round, start the next one tired',n:4,pull:STR(1.5),land:.04,out:1.25,open:.04,gas:1.5,rest:.05,beats:['coast'],stat:'car',w:1},
+   steal:  {tend:'agg',name:'Empty the tank',note:'Steal the round, start the next one tired',n:4,pull:STR(1.5),land:.04,out:1.25,open:.04,gas:1.5,rest:.05,beats:['coast'],stat:'car',w:1},
    score:  {tend:'shoot',name:'Late takedown',note:'Judges remember it',n:3,stand:1,pull:{takedown:12,tieup:3,trip:8},land:.09,beats:['steal'],stat:'wre',w:.8},
    coast:  {name:'Protect the lead',note:'Give them nothing, save gas',n:4,open:-.03,gas:.7,rest:3,beats:['score'],stat:'def',w:.7}}},
  tired:    {ask:'small',title:'You are running out of gas.',options:{
    breathe:{name:'Slow it down',note:'Recover, give up some offence',n:3,rest:4,gas:.6,open:-.03,stam:6,w:1.2},
-   dig:    {tend:'press',name:'Dig deep',note:'Ignore it and keep swinging',n:3,rest:.3,land:.06,out:1.15,gas:1.15,w:.6},
+   dig:    {tend:'agg',name:'Dig deep',note:'Ignore it and keep swinging',n:3,rest:.3,land:.06,out:1.15,gas:1.15,w:.6},
    hang:   {tend:'clinch',name:'Lean on them',note:'Clinch and let them carry you',n:3,stand:1,move:'tieup',pull:{tieup:6},land:.08,gas:.6,stam:3,w:.7}}},
  target:   {ask:'small',title:"{d}'s {part} {verb} failing.",options:{
-   hammer: {tend:'press',name:'Go after it',note:'Everything at the weak spot',n:4,aim:4,land:.03,rest:.4,w:1.2},
+   hammer: {tend:'agg',name:'Go after it',note:'Everything at the weak spot',n:4,aim:4,land:.03,rest:.4,w:1.2},
    feint:  {tend:'kicks',name:'Fake it, go high',note:'They will drop their hands',n:3,pull:{cross:2,hook:3,headkick:4,elbow:3},land:.05,out:1.1,rest:.4,w:.8},
    mix:    {name:'Stick to the plan',note:'Stay unpredictable, stay safe',n:3,open:-.03,w:.6}}},
 };
@@ -467,21 +476,24 @@ const parry = {
  lose:['{a} reaches for the parry too early.','{a} guesses wrong on the parry.'],
 };
 // AUTOMATIC CHECKS. iq: chance to make the smart choice for the ratings instead of the habitual one,
-// from the hidden overall. pull: how strongly habits steer moves (points per doubling).
-const checks = {iq:{at:80,base:.5,per:45,stun:.25,tired:.15},pull:30,perRound:2,small:2,smallFrom:225,grip:1.6};
+// from hidden fight IQ. at = the IQ that passes half the time. pull: how strongly habits steer moves (points per doubling).
+const checks = {iq:{at:60,base:.5,per:90,stun:.25,tired:.15},pull:30,perRound:2,small:2,smallFrom:225,grip:1.6,
+  read:900,       // IQ gap: points per +100% to land
+  force:290,      // aggression: points per +100% damage
+  leak:260};
 const calls = {switches:2, gap:2, counter:.10};   // plan switches per round, exchanges between prompts, bonus for beating their call
 
 const rules = {roundSecs:300, exchange:[13,24], stallLimit:5, foulRate:.012, foulPointAt:2, foulDQAt:4};
 const judges = ['Harlow','Pike','Santoro'];
-globalThis.MMA = {features,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,rules,judges};
+globalThis.MMA = {features,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,rules,judges};
 }
 
 // Demo is open. The career host saves the returned list of fighter IDs.
 const DomGuest=(()=>{
  const fighter={id:'dom',name:'Dom',nick:'The Dinner Demolisher',style:'Power wrestler',
   // MMA.ratings('Power wrestler', 88). Change both together, see styles in local/game/data.js
-  str:77,pow:97,def:78,spd:77,chin:95,car:84,tdd:94,wre:96,sub:75,
-  skin:'#f0a780',hair:'#281d22',ai:{strike:1.1,grapple:1.5,sub:.85},tend:{clinch:78,power:82}}
+  str:78,pow:98,def:79,spd:78,chin:96,car:85,tdd:95,wre:97,sub:76,
+  skin:'#f0a780',hair:'#281d22',ai:{strike:1.1,grapple:1.5,sub:.85},tend:{clinch:78,power:82},hidden:{iq:68,agg:76,fat:62}}
  function available(mode,unlocked=[]){return mode==='demo'||unlocked.includes('dom')}
  function afterFight({mode,unlocked=[],fight,playerCorner}){
   if(mode!=='career'||![0,1].includes(playerCorner)||fight?.phase!=='over'||
@@ -556,6 +568,8 @@ const role=(s,i)=>s.sub?(s.sub.by===i?'subAtk':'subDef'):s.pos==='range'||s.pos=
 const legal=(s,i)=>Object.keys(M.moves).filter(k=>M.moves[k].from.includes(role(s,i)));
 const cur=f=>f.rs[f.rs.length-1];
 
+// Hidden fatigue rate: 50 is neutral, and the gap grows as the rounds go by
+const leak=(s,f)=>1+(M.hidden(f,'fat')-50)/M.checks.leak*(1+(s.round-1)*.2);
 // Which ratings meet depends on where the fight is: hands on the feet, a mix in the clinch, grappling on the mat
 function skills(s,k,m,a,d){
   if(m.kind==='sub')return [a.sub-4,d.sub*.5+d.wre*.5,240];
@@ -575,6 +589,7 @@ function odds(s,i,k){
   p+=M.tempos[d.plan.tempo].open*(m.kind==='strike'?1:.5)+(a.plan.tempo==='safe'&&d.plan.tempo==='push'?M.counter:0)+planMod(s,i,k,m);
   if(a.sigs?.includes(k))p+=M.signature.land;
   if(a.counter&&m.kind==='strike'&&s.pos==='range')p+=M.parry.counter.land;
+  p+=(M.hidden(a,'iq')-M.hidden(d,'iq'))/M.checks.read;          // reading what is coming
   p+=(a.order?.land||0)+(d.order?.open||0)*(m.kind==='strike'?1:.6);
   if(a.order&&d.order&&a.order.beats?.includes(d.order.id))p+=M.calls.counter;
   return clamp(p,.05,.95);
@@ -602,7 +617,7 @@ function step(s,mv0,mv1){
   const secs=Math.min(s.clock,Math.round(R.exchange[0]+rnd(s)*(R.exchange[1]-R.exchange[0])));
   s.clock-=secs;
   if(s.top!=null)cur(s.f[s.top]).ctrl+=secs;
-  const tire=(i,c)=>{const f=s.f[i];f.stam=clamp(f.stam-c*M.tempos[f.plan.tempo].gas*(f.order?.gas||1)*(1.55-f.car/125)*(1+(100-f.body)/220),0,100)};
+  const tire=(i,c)=>{const f=s.f[i];f.stam=clamp(f.stam-c*M.tempos[f.plan.tempo].gas*(f.order?.gas||1)*(1.55-f.car/125)*leak(s,f)*(1+(100-f.body)/220),0,100)};
 
   if(s.sub)lock(); else exchange();
 
@@ -639,7 +654,7 @@ function step(s,mv0,mv1){
     let busy=false;
     for(const i of [0,1])if(df[i]){const f=s.f[i];f.stam=clamp(f.stam+df[i].rec*f.car/75,0,100);if(df[i].cost)tire(i,df[i].cost);
       if(df[i].parry){cur(f).tries++;say(df[i].say,i,'def',df[i].pose,{parry:'attempt'})}else say(df[i].say,i,'def',df[i].pose)}
-    const init=i=>s.f[i].spd+rnd(s)*50-(s.f[i].stun?25:0);
+    const init=i=>s.f[i].spd+(M.hidden(s.f[i],'agg')-50)*.4+rnd(s)*50-(s.f[i].stun?25:0);
     const order=init(0)>=init(1)?[0,1]:[1,0];
     for(const i of order){
       const m=M.moves[mv[i]];
@@ -688,7 +703,7 @@ function step(s,mv0,mv1){
 
   function hurt(i,m,g,boost=1){
     const a=s.f[i],d=s.f[1-i];
-    const dmg=m.dmg*(.75+rnd(s)*.5)*(.51+a.pow/160)*(.55+.45*a.stam/100)*(g?g.soak:1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*boost;
+    const dmg=m.dmg*(.75+rnd(s)*.5)*(.51+a.pow/160)*(.55+.45*a.stam/100)*(g?g.soak:1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*(1+(M.hidden(a,'agg')-50)/M.checks.force)*boost;
     d[m.area]=clamp(d[m.area]-dmg,0,100);
     if(m.area==='body')tire(1-i,dmg*.5);
     cur(a).dmg+=dmg;cur(a).landed++;
@@ -765,7 +780,7 @@ function startRound(s,p0,p1){
   s.round++;
   [p0,p1].forEach((p,i)=>{
     const f=s.f[i];f.plan=p;f.stun=0;f.counter=f.streak=0;f.order=null;f.switches=M.calls.switches;f.rs.push(blankRound());
-    if(s.round>1){f.stam=clamp(f.stam+24+f.car/5,0,100);for(const z of ['head','body'])f[z]=clamp(f[z]+4,0,100)}
+    if(s.round>1){f.stam=clamp(f.stam+24+f.car/5-(M.hidden(f,'fat')-50)*.1,0,100);for(const z of ['head','body'])f[z]=clamp(f[z]+4,0,100)}
   });
   s.cue=[null,null];s.asked=[{},{}];s.lastAsk=[-9,-9];s.asks=[{all:0,small:0},{all:0,small:0}];s.n=0;setEdge(s);
   s.clock=R.roundSecs;s.pos='range';s.top=null;s.sub=null;s.stall=0;s.phase='fight';
@@ -836,7 +851,7 @@ function adjustAI(s,i){
   const f=s.f[i],o=s.f[1-i],r=cur(f),q=cur(o),down=q.dmg+q.kd*14-r.dmg-r.kd*14;
   if(f.stam<25&&f.plan.tempo!=='safe')return adjust(s,i,{tempo:'safe'});
   if(s.sub||s.n<4||s.clock<50)return null;
-  if(f.switches&&(s.edge===1-i||down>12)&&rnd(s)<.13){
+  if(f.switches&&(s.edge===1-i||down>12)&&rnd(s)<.04+M.hidden(f,'iq')/800){
     const area=Object.keys(M.areas).find(a=>M.areas[a].beats===o.plan.area);
     if(area!==f.plan.area&&fit(s,i,area)>-14)return adjust(s,i,{area});
   }
@@ -853,7 +868,7 @@ function lean(s,i){
   for(const a in M.areas){
     const T=k=>M.tend(f,k),like={feet:(T('jab')+T('power')+T('kicks'))/3,clinch:T('clinch'),ground:(T('shoot')+T('subs'))/2}[a];
     let v=Math.exp(fit(s,i,a)/16)*2**((like-50)/40);
-    if(f.plan){if(a===f.plan.area)v*=won?1.7:.6;if(M.areas[a].beats===o.plan.area)v*=1.5}
+    if(f.plan){if(a===f.plan.area)v*=won?1.7:.6;if(M.areas[a].beats===o.plan.area)v*=1+M.hidden(f,'iq')/140}
     t+=w[a]=v;
   }
   for(const a in w)w[a]/=t;
@@ -864,18 +879,18 @@ function planAI(s,i){
   for(const a in w){area=a;if((r-=w[a])<=0)break}
   const lead=s.cards[0].reduce((t,c)=>t+c[i]-c[1-i],0),lastRd=s.round===s.rounds-1;
   let c=f.stam<40?[.65,.3,.05]:lead<0&&lastRd?[0,.25,.75]:lead>0&&lastRd?[.5,.4,.1]:o.head<45?[.1,.4,.5]:[.25,.5,.25];
-  {const p=2**((M.tend(f,'press')-50)/30);c=[c[0]/p,c[1],c[2]*p];const t=c[0]+c[1]+c[2];c=c.map(x=>x/t)}
+  {const p=2**((M.hidden(f,'agg')-50)/30);c=[c[0]/p,c[1],c[2]*p];const t=c[0]+c[1]+c[2];c=c.map(x=>x/t)}
   r=rnd(s);
   return {area,tempo:r<c[0]?'safe':r<c[0]+c[1]?'normal':'push'};
 }
 
 // AI: score every legal move, then pick by weight. Style weights live on each fighter.
 // Which habit a move belongs to
-const HABIT={jab:'jab',cross:'power',hook:'power',elbow:'power',dirty:'power',gelbow:'power',upelbow:'power',rain:'finish',gnp:'press',body:'body',knee:'body',legkick:'kicks',bodykick:'kicks',headkick:'kicks',
+const HABIT={jab:'jab',cross:'power',hook:'power',elbow:'power',dirty:'power',gelbow:'power',upelbow:'power',rain:'finish',gnp:'agg',body:'body',knee:'body',legkick:'kicks',bodykick:'kicks',headkick:'kicks',
   takedown:'shoot',trip:'shoot',tieup:'clinch',breakoff:'scramble',getup:'scramble',turnin:'scramble',bridge:'scramble',reguard:'subs',takeback:'subs',parry:'parry'};
 const habit=(f,k)=>{const h=HABIT[k]||(M.moves[k].kind==='sub'?'subs':null);return h?2**((M.tend(f,h)-50)/M.checks.pull):1};
-// The fight IQ check. Better overalls read the situation; tired or hurt fighters fall back on habit.
-function iq(s,i){const f=s.f[i],q=M.checks.iq;return rnd(s)<clamp(q.base+(M.overall(f)-q.at)/q.per-(f.stun?q.stun:0)-(f.stam<30?q.tired:0),.1,.92)}
+// The fight IQ check. Smarter fighters read the situation; tired or hurt fighters fall back on habit.
+function iq(s,i){const f=s.f[i],q=M.checks.iq;return rnd(s)<clamp(q.base+(M.hidden(f,'iq')-q.at)/q.per-(f.stun?q.stun:0)-(f.stam<30?q.tired:0),.1,.92)}
 function think(s,i){
   const f=s.f[i],O=f.order||{},d=s.f[1-i],tired=f.stam<30,T=M.tempos[f.plan.tempo],pull=M.pull[f.plan.area];
   if(O.move){const k=O.move;O.move=null;if(legal(s,i).includes(k))return k}
@@ -883,6 +898,7 @@ function think(s,i){
     if(s.sub.by===i)return f.stam<12&&s.sub.grip<40?'letgo':rnd(s)<(s.sub.grip>60?.75:.5)?'squeeze':'adjust';
     return rnd(s)<(s.sub.grip>70?.6:.25)&&f.stam>15?'explode':'peel';
   }
+  const sharp=iq(s,i);                                       // a clear head leans on the best options
   const count=legal(s,i).filter(k=>M.moves[k].kind==='sub').length;const w=legal(s,i).map(k=>{
     const m=M.moves[k];let v;
     if(m.kind==='defend')v=.28+(tired?.7:0)+(f.stun?.9:0)+(f.head<30?.25:0),v*=T.rest*(O.rest??1)*(m.parry?(f.def/85)**2*2.6:1);
@@ -899,14 +915,14 @@ function think(s,i){
       if(k==='breakoff')v*=.5;
     }
     if(m.kind==='sub')v/=Math.max(1,count/(role(s,i)==='guardBot'?2:1))**(2/3);v*=O.pull?.[k]??1;
-    v*=m.kind==='defend'&&!m.parry?2**((50-M.tend(f,'press'))/60):habit(f,k)**(O.pull?.[k]>1?.4:1);
-    return [k,v**1.5];
+    v*=m.kind==='defend'&&!m.parry?2**((50-M.hidden(f,'agg'))/42):habit(f,k)**(O.pull?.[k]>1?.4:1);
+    return [k,v**(sharp?1.9:1.2)];
   });
   let r=rnd(s)*w.reduce((a,x)=>a+x[1],0);
   for(const [k,v] of w)if((r-=v)<=0)return k;
   return w[0][0];
 }
-M.STATE=6;                                   // bump with any change to saved fight state
+M.STATE=7;                                   // bump with any change to saved fight state
 Object.assign(M,{create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,iq,adjust,adjustAI});
 }
 </script><script>// CAREER: pure rules, no DOM and no timers. Everything lives in the player's save as plain JSON.
