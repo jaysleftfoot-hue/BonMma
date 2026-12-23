@@ -8,11 +8,14 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 
 ## New in this update
 
-**18 new animations, on your rig.** They are joint tracks in `ringside/newmoves.py`, run by `exchanges.py`, so every look and Dom's guest sheets have them. I rebuilt `extra.json`, `BonRig.json` and the `-x0`, `-x1` sheets with your scripts. The original tracks are unchanged.
+**The striking set is now (from Alex):** jab, cross, uppercut, overhand, low kick, high kick and special kicks. All are joint tracks on your rig, in `ringside/newmoves.py`, run by `exchanges.py`, so every look and Dom's guest sheets have them. I rebuilt `extra.json`, `BonRig.json` and the `-x0`, `-x1` sheets with your scripts.
 
-- **Punches:** uppercut, overhand, liver shot, spinning backfist, superman punch, one-two
-- **Kicks:** teep, calf kick, spinning back kick, wheel kick, question mark kick, flying knee
-- **Takedowns:** single leg, blast double, ankle pick, suplex, body lock slam, hip toss
+- **Redrawn:** `jab` and `cross` now replace your originals in the bank, with a bigger wind-up, full extension and a knockback. `legkick` and `headkick` are new paired tracks that replace the old strike-sheet versions in fights.
+- **Punches to learn:** `uppercut`, `overhand`
+- **Combinations of those four punches:** `onetwo`, `crossupper`, `jabover`
+- **Special kicks:** `teep`, `spinkick`, `wheelkick`, `questionkick`, `flyknee`
+- **Takedowns:** `single`, `blast`, `anklepick`, `suplex`, `slam`, `hiptoss`
+- **Switched off, not deleted:** hook, body shot, body kick, liver shot, spinning backfist, superman punch, calf kick. See `retired` in `data.js`. No art is needed for these.
 
 Please polish any that look stiff. Contact points are in `HITS` in `constraints.py`, and `contact_test.py` allows faster limbs on these.
 
@@ -33,9 +36,9 @@ Please polish any that look stiff. Contact points are in `HITS` in `constraints.
 
 | Needed | Name the game looks for | Used until then |
 |---|---|---|
-| Parry that works | `parry-jab`, `parry-cross`, `parry-hook`, `parry-body` | The puncher's own track with the defender swaying back |
+| Parry that works | `parry-jab`, `parry-cross`, `parry-uppercut`, `parry-overhand` | The puncher's own track with the defender swaying back |
 | Parry attempt and wrong guess | `parry-attempt`, `parry-fail` | `block` |
-| Signature strips | `exchange/cross`, `exchange/hook`, `exchange/elbow`, `exchange/gnpguard` | Shared animation |
+| Signature strips | `exchange/cross`, `exchange/uppercut`, `exchange/overhand`, `exchange/gnpguard` | Shared animation |
 
 - **Parry tracks** go in `extra.json` with 41 cells, and are picked up by name with no code change. The lead is the **defender**, and the partner is the puncher.
 - **Signature strips** need one line each in the `BON_SIG_ART` dictionary in `ringside/build.py`.
@@ -58,7 +61,7 @@ New files: `local/game/career.js` (rules, no page code), `local/game/career-ui.j
 - Same browser key, `tott.v1`. New fields are `unlocked` (list) and `career` (object or null). Old saves load with an empty unlock list and keep their records.
 - Careers from before the style ratings are converted on load. Record, rank, unlocks and training carry over, and a fight in progress starts again.
 - Career fights save at every round break and resume there.
-- `MMA.STATE` is now 10. Increase it with any change to saved fight state.
+- `MMA.STATE` is now 11. Increase it with any change to saved fight state.
 
 ## Roster: 15 fighters
 

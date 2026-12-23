@@ -48,3 +48,22 @@ clip('slam',[(0,start),(4,[waist,-10,C,9]),(8,[hoist,-8,held,6]),(11,[hoist,-6,h
 turned=mod(flip(C),h=[-7,-37],n=[-3,-31],a=[[4,-27],[9,-31]],b=[[6,-28],[11,-32]])
 bent=mod(flip(C),h=[-13,-27],n=[-8,-24],p=[1,-17],a=[[1,-26],[7,-29]],b=[[2,-24],[8,-26]])
 clip('hiptoss',[(0,start),(5,[turned,-6,mod(C,h=[8,-37]),9]),(9,[bent,-5,mod(held,h=[-10,-41],n=[-6,-37],p=[2,-30]),4]),(13,[drive,-6,mod(fall,h=[-19,-18],n=[-13,-15],p=[0,-9]),6]),(17,[land,0,F,1]),(20,cross)])
+# CORE STRIKES. Big wind-up, full extension, a held contact and a knockback, so each one reads at a glance.
+def core(n,load,hit,x,recoil,push=20,settle=None,at=8,load2=None):
+ clip(n,[(0,idle),(4,change(idle,load)),(6,change(idle,load2 or load)),(at,change(idle,hit,x=x)),(at+2,change(idle,hit,recoil,x=x,y=push-1)),(at+4,change(idle,hit,recoil,x=x,y=push)),(at+8,change(idle,settle or load,recoil,y=push-2)),(20,idle)])
+core('jab',mod(S,h=[1,-39],n=[-1,-32],b=[[4,-25],[8,-31]]),mod(S,h=[7,-39],n=[5,-33],b=[[16,-34],[27,-37]],a=[[1,-25],[8,-33]]),-13,mod(snap,h=[-3,-41],n=[-1,-33]),18,S)
+core('cross',mod(S,h=[-3,-38],n=[-5,-32],a=[[-13,-27],[-8,-35]],b=[[5,-28],[11,-35]]),mod(S,h=[12,-37],n=[9,-31],p=[2,-18],a=[[18,-34],[28,-37]],b=[[7,-22],[12,-30]]),-12,mod(snap,h=[-8,-39],n=[-4,-32]),21,S)
+core('uppercut',mod(S,h=[7,-30],n=[2,-25],p=[-2,-15],a=[[-5,-17],[2,-12]],b=[[8,-22],[12,-29]]),mod(S,h=[2,-44],n=[4,-36],p=[2,-20],a=[[12,-31],[16,-42]],b=[[8,-25],[9,-33]],c=[[-4,-11],[-9,-2]]),-8,mod(S,h=[-8,-42],n=[-4,-34],a=[[-9,-26],[-5,-30]],b=[[2,-25],[4,-29]]),20,S)
+core('overhand',mod(S,h=[-1,-39],n=[-4,-32],a=[[-12,-38],[-6,-46]],b=[[5,-26],[10,-33]]),mod(S,h=[11,-31],n=[9,-26],p=[1,-16],a=[[17,-36],[25,-36]],b=[[8,-19],[13,-26]]),-11,mod(snap,h=[-5,-35],n=[-4,-29],p=[-1,-18]),20,S,load2=mod(S,h=[3,-38],n=[1,-31],a=[[-3,-42],[6,-47]],b=[[7,-24],[11,-32]]))
+lowk=mod(S,h=[-6,-39],n=[-5,-32],p=[2,-19],c=[[11,-17],[22,-13]],d=[[4,-10],[4,0]],a=[[-13,-25],[-15,-16]],b=[[3,-26],[8,-34]])
+core('legkick',mod(S,h=[1,-39],n=[-1,-32],c=[[-7,-10],[-14,0]],a=[[1,-26],[8,-33]]),lowk,-11,mod(S,h=[6,-36],n=[3,-30],p=[-2,-17],d=[[1,-10],[7,-3]],a=[[0,-24],[6,-27]]),17,mod(S,h=[-1,-40],n=[-2,-33]),load2=mod(S,h=[-2,-40],n=[-3,-33],p=[1,-19],c=[[4,-14],[0,-4]],a=[[-8,-26],[-6,-19]]))
+highk=mod(S,h=[-14,-33],n=[-10,-28],p=[1,-20],c=[[10,-30],[21,-39]],d=[[4,-10],[4,0]],a=[[-16,-20],[-20,-13]],b=[[-4,-23],[1,-30]])
+core('headkick',mod(S,h=[1,-39],n=[-1,-32],c=[[-7,-10],[-14,0]],a=[[1,-26],[8,-33]]),highk,-10,mod(snap,h=[-10,-37],n=[-6,-31],a=[[-10,-22],[-8,-17]],b=[[1,-22],[3,-18]]),21,mod(S,h=[-6,-38],n=[-5,-31],c=[[8,-24],[7,-12]]),load2=mod(S,h=[-8,-37],n=[-6,-30],p=[1,-20],c=[[8,-28],[6,-17]],a=[[-12,-22],[-12,-14]]))
+# COMBINATIONS, made only of the four punches
+def poseOf(n):return {k:deepcopy(v) for k,v in pieces[data[n][19][0]][0].items()}
+J,X,U,O=[poseOf(k) for k in ('jab','cross','uppercut','overhand')]
+dipU=mod(S,h=[7,-30],n=[2,-25],p=[-2,-15],a=[[-5,-17],[2,-12]],b=[[8,-22],[12,-29]]);cockO=mod(S,h=[0,-39],n=[-3,-32],a=[[-9,-40],[-1,-47]],b=[[6,-25],[10,-33]])
+small=mod(snap,h=[-2,-41],n=[-1,-33])
+clip('onetwo',[(0,idle),(3,change(idle,J,x=-14)),(5,change(idle,J,small,x=-14,y=17)),(7,change(idle,mod(S,h=[-3,-38],n=[-5,-32],a=[[-13,-27],[-8,-35]]),small,x=-14,y=17)),(10,change(idle,X,small,x=-11,y=18)),(12,change(idle,X,mod(snap,h=[-8,-39],n=[-4,-32]),x=-11,y=21)),(16,change(idle,S,snap,y=19)),(20,idle)])
+clip('crossupper',[(0,idle),(2,change(idle,mod(S,h=[-3,-38],n=[-5,-32],a=[[-13,-27],[-8,-35]]))),(5,change(idle,X,small,x=-12,y=17)),(8,change(idle,dipU,mod(fold,h=[4,-36]),x=-12,y=17)),(11,change(idle,U,mod(fold,h=[4,-37]),x=-6,y=17)),(13,change(idle,U,mod(S,h=[-8,-42],n=[-4,-34],a=[[-9,-26],[-5,-30]],b=[[2,-25],[4,-29]]),x=-6,y=21)),(17,change(idle,S,snap,x=-12,y=19)),(20,idle)])
+clip('jabover',[(0,idle),(3,change(idle,J,x=-14)),(5,change(idle,J,small,x=-14,y=17)),(8,change(idle,cockO,mod(S,b=[[4,-26],[7,-33]]),x=-13,y=17)),(11,change(idle,O,mod(S,b=[[4,-26],[7,-33]]),x=-9,y=17)),(13,change(idle,O,mod(snap,h=[-5,-35],n=[-4,-29]),x=-9,y=20)),(17,change(idle,S,snap,x=-12,y=18)),(20,idle)])

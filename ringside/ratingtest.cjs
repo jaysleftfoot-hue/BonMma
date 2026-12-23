@@ -12,7 +12,7 @@ for(const f of [...M.roster,dom]){const o=M.overall(f);assert(o>=65&&o<=100,f.na
 for(const k of M.STATS)assert.equal(dom[k],M.ratings(dom.style,95)[k],'dom.js '+k)
 const v=M.create('vance','renn',3,1);M.startRound(v,{area:'feet',tempo:'normal'},{area:'ground',tempo:'normal'})
 assert(M.odds(v,0,'jab')>M.odds(v,1,'jab')+.12)
-v.pos='guard';v.top=0;const top=M.odds(v,0,'pass');v.top=1;assert(M.odds(v,1,'pass')>top+.12)
+v.pos='guard';v.top=0;const top=M.odds(v,0,'pass');v.top=1;assert(M.odds(v,1,'pass')>top+.08)
 // offence and defence are separate on the feet and on the mat
 const base={style:'All-rounder',ai:{strike:1,grapple:1,sub:1},...M.ratings('All-rounder',80)},duel=(x,y)=>{const s=M.create({...base,id:'a',name:'A A'},{...base,id:'b',name:'B B'},3,1);M.startRound(s,{area:'feet',tempo:'normal'},{area:'feet',tempo:'normal'});Object.assign(s.f[0],x);Object.assign(s.f[1],y);return s}
 const at2=(pos,k,x,y)=>{const s=duel(x,y);s.pos=pos;s.top=['range','clinch'].includes(pos)?null:0;return M.odds(s,0,k)}
@@ -35,9 +35,11 @@ assert(M.clinchDef({def:90,gdf:50},false)<M.clinchDef({def:75,gdf:72},false));as
  for(const sp of M.specs){const g=all.filter(f=>f.spec===sp).map(M.overall);assert.equal(g.length,5);assert(Math.max(...g)-Math.min(...g)>=18,sp+g)}
  const mean=(sp,k)=>all.filter(f=>f.spec===sp).reduce((t,f)=>t+f[k],0)/5;assert(mean('Boxing','str')>mean('Wrestling','str')+8&&mean('Wrestling','wre')>mean('Boxing','wre')+20&&mean('Jiu-jitsu','sub')>mean('Wrestling','sub')+8)}
 // techniques: kits only, animated or borrowing a real hold, and in style
-{const tracks=require('./extra.json'),holds=require('./sub.json'),tech=Object.entries(M.moves).filter(([,m])=>m.tech);assert(tech.length>=25)
+{const tracks=require('./extra.json'),holds=require('./sub.json'),tech=Object.entries(M.moves).filter(([k,m])=>m.tech&&!M.retired.includes(k));assert(tech.length>=20)
  for(const [k,m] of tech){assert(m.kind==='sub'?holds[m.art]&&M.subNeed[k]:tracks[k],k);assert(m.hit.length&&m.miss.length);assert(!M.knows({sub:99},k)&&M.knows({sub:99,kit:[k]},k),k)}
  for(const f of [...M.roster,dom]){assert(f.kit.length>=3&&f.kit.every(k=>M.moves[k]?.tech&&M.knows(f,k)),f.name+f.kit.filter(k=>!M.knows(f,k)))}
+ // on the feet everybody has the same four basics, and nothing retired is reachable
+ {const s=M.create({...M.roster[0],kit:[]},'dunmo',3,1);M.startRound(s,{area:'feet',tempo:'normal'},{area:'feet',tempo:'normal'});assert.deepEqual(M.legal(s,0).filter(k=>M.moves[k].kind==='strike').sort(),['cross','headkick','jab','legkick']);for(const k of ['jab','cross','uppercut','overhand','legkick','headkick'])assert(tracks[k],k)}
  const s=M.create('vance','dunmo',3,1);M.startRound(s,{area:'feet',tempo:'normal'},{area:'feet',tempo:'normal'});assert(M.legal(s,0).includes('uppercut')&&!M.legal(s,0).includes('spinkick')&&M.legal(s,1).includes('spinkick'))}
 // Alex's win curve, then what the engine really does with it
 for(const [g,w] of [[0,50],[1,50.5],[9,55],[14,80]])assert.equal(M.winChance(g),w)

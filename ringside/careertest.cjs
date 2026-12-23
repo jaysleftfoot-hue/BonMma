@@ -33,7 +33,7 @@ for(const corner of [0,1])for(const res of ['win','draw','loss']){
 }
 // every gym, drill, technique and sponsor is complete
 for(const g of C.gyms){assert(g.drills.every(k=>C.drills[k])&&g.moves.every(k=>MMA.moves[k].tech)&&g.drills.includes('recover'),g.id);assert(Object.keys(g.boost).every(k=>g.drills.includes(k)))}
-const taught=new Set(C.gyms.flatMap(g=>g.moves));for(const [k,m] of Object.entries(MMA.moves))if(m.tech)assert(taught.has(k),'nobody teaches '+k)
+const taught=new Set(C.gyms.flatMap(g=>g.moves));for(const [k,m] of Object.entries(MMA.moves))if(m.tech&&!MMA.retired.includes(k))assert(taught.has(k),'nobody teaches '+k)
 assert.deepEqual([0,1,2,3].map(t=>Math.max(...C.gyms.filter(g=>g.tier===t).map(g=>g.join))),[0,900,9000,60000]);assert.equal(new Set(C.sponsors.map(x=>x.ad)).size,5)
 // money gates the gyms, join fees are paid once, busy fighters cannot move
 {const s=C.normalize({}),k=C.start(s,{base:'vance',name:'Cash'});assert(!C.changeGym(k,'bell'));k.money=C.gymCost(k,'bell')-1;assert(!C.changeGym(k,'bell'));k.money++;assert(C.changeGym(k,'bell'));assert.equal(k.money,0);assert.equal(k.camp,4)
@@ -42,7 +42,7 @@ assert.deepEqual([0,1,2,3].map(t=>Math.max(...C.gyms.filter(g=>g.tier===t).map(g
  const push=(d,n=60)=>{for(let i=0;i<n;i++){k.camp=1;C.train(k,d)}};push('striking');const local=k.stats.str;assert(!C.preview(k,'striking').ok);C.changeGym(k,'elite');push('striking');assert(k.stats.str>local);push('subs');push('mat');assert(k.stats.sub<=70)
  const iq=k.hidden.iq;push('film',40);assert(k.hidden.iq>iq&&k.hidden.iq<=99);push('stamina',40);assert(k.hidden.fat>=1&&k.hidden.fat<20)
  // techniques: two sessions, rating gates, and then legal in a fight
- assert(!C.learn(k,'onetwo'));k.camp=5;assert(C.learn(k,'wheelkick'));assert(!k.kit.includes('wheelkick'));assert(C.learn(k,'wheelkick'));assert.deepEqual(k.kit,['wheelkick']);assert.equal(k.camp,3);assert(!C.learn(k,'wheelkick'));assert(!C.learn(k,'gogoplata'))
+ assert(!C.learn(k,'crossupper'));k.camp=5;assert(C.learn(k,'wheelkick'));assert(!k.kit.includes('wheelkick'));assert(C.learn(k,'wheelkick'));assert.deepEqual(k.kit,['wheelkick']);assert.equal(k.camp,3);assert(!C.learn(k,'wheelkick'));assert(!C.learn(k,'gogoplata'))
  const f=MMA.create(C.me(k),C.fighter('brusk'),3,1);MMA.startRound(f,{area:'feet',tempo:'normal'},{area:'feet',tempo:'normal'});assert(MMA.legal(f,0).includes('wheelkick')&&!MMA.legal(f,1).includes('wheelkick'))
  // broke fighters drop to the free gym instead of going negative
  k.bout={opp:'brusk',title:false,rival:false,s:null};k.money=0;const r=C.finish(s,over(k,'brusk',1));assert(k.money>=0);assert.equal(k.gym,'rec');assert(r.news.some(n=>n.includes('cannot cover dues')));stable(s)}
@@ -54,10 +54,12 @@ assert.deepEqual([0,1,2,3].map(t=>Math.max(...C.gyms.filter(g=>g.tier===t).map(g
 // early on sponsors match the purse, as champion they are pocket change
 {const s=C.normalize({}),k=C.start(s,{base:'vance',name:'Big'}),two=()=>C.sponsors.map(x=>C.sponsorPay(k,x).pay).sort((a,b)=>b-a).slice(0,2).reduce((a,b)=>a+b),lo=C.purse(k,{});assert(C.sponsorPay(k,C.sponsor('cheese')).pay+C.sponsorPay(k,C.sponsor('crabs')).pay>lo.show+lo.win)
  k.ladder=['me',...k.ladder.filter(x=>x!=='me')];k.belt=true;k.hype=100;k.pick=C.offers(k)[0].id;assert(C.needsContract(k));assert.equal(C.book(k,1),null);assert(C.signContract(k,'ppv'));assert(!C.signContract(k,'steady'));assert(C.purse(k,{}).show>30*two());assert(C.book(k,1));k.bout=null}
+// retired moves in an old save become their replacements
+{const s=C.normalize({}),k=C.start(s,{base:'vance',name:'Old'});k.kit=['liver','superman','overhand','calfkick'];k.sigs=['hook','jab'];k.learn={backfist:1};const n=C.normalize(clone(s)).career;assert.deepEqual(n.kit,['crossupper','overhand','teep']);assert.deepEqual(n.sigs,['jab']);assert.deepEqual(n.learn,{});for(const g of C.gyms)assert(!g.moves.some(x=>MMA.retired.includes(x)))}
 // the real screens, start to finish
 assert(html().includes('Pick your next fight'));for(const t of ['gym','money','me','fight']){act('tab',t);assert(!/undefined|NaN|\\[object/.test(html()),t)}
-act('tab','money');act('sponsor','cheese');assert.equal(c.sponsors.length,1);act('tab','gym');act('learn','teep');act('learn','teep');assert(html().includes('You learned the teep'));act('train','striking');assert.equal(c.camp,0);act('tab','fight')
-assert(!C.toggleSig(c,'jab'));c.rec[0]=2;assert(C.toggleSig(c,'teep'));assert(!C.toggleSig(c,'hook'));c.rec[0]=0
+act('tab','money');act('sponsor','cheese');assert.equal(c.sponsors.length,1);act('tab','gym');act('learn','uppercut');act('learn','uppercut');assert(html().includes('You learned the uppercut'));act('train','striking');assert.equal(c.camp,0);act('tab','fight')
+assert(!C.toggleSig(c,'jab'));c.rec[0]=2;assert(C.toggleSig(c,'uppercut'));assert(!C.toggleSig(c,'hook'));c.rec[0]=0
 const seen=()=>JSON.parse(disk['tott.v1']).career
 ;(async()=>{
  c.pick=C.offers(c)[0].id;act('fight');assert.equal(TOTT.G.mode,'career');assert.deepEqual(MMA.adPool,[0]);assert.equal(seen().bout.s.round,0)

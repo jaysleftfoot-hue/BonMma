@@ -344,7 +344,7 @@ function planAI(s,i){
 // Which habit a move belongs to
 for(const k in M.moves)M.moves[k].id=k;
 const HABIT={jab:'jab',cross:'power',hook:'power',elbow:'power',dirty:'power',gelbow:'power',upelbow:'power',rain:'finish',gnp:'agg',body:'body',knee:'body',legkick:'kicks',bodykick:'kicks',headkick:'kicks',
-  takedown:'shoot',trip:'shoot',onetwo:'jab',uppercut:'power',overhand:'power',backfist:'power',superman:'power',liver:'body',teep:'kicks',calfkick:'kicks',spinkick:'kicks',wheelkick:'kicks',questionkick:'kicks',flyknee:'kicks',single:'shoot',blast:'shoot',anklepick:'shoot',suplex:'shoot',slam:'shoot',hiptoss:'shoot',tieup:'clinch',breakoff:'scramble',getup:'scramble',turnin:'scramble',bridge:'scramble',reguard:'subs',takeback:'subs',parry:'parry'};
+  takedown:'shoot',trip:'shoot',onetwo:'jab',crossupper:'power',jabover:'power',uppercut:'power',overhand:'power',backfist:'power',superman:'power',liver:'body',teep:'kicks',calfkick:'kicks',spinkick:'kicks',wheelkick:'kicks',questionkick:'kicks',flyknee:'kicks',single:'shoot',blast:'shoot',anklepick:'shoot',suplex:'shoot',slam:'shoot',hiptoss:'shoot',tieup:'clinch',breakoff:'scramble',getup:'scramble',turnin:'scramble',bridge:'scramble',reguard:'subs',takeback:'subs',parry:'parry'};
 const habit=(f,k)=>{const h=HABIT[k]||(M.moves[k].kind==='sub'?'subs':null);return h?2**((M.tend(f,h)-50)/M.checks.pull):1};
 // The fight IQ check. Smarter fighters read the situation; tired or hurt fighters fall back on habit.
 function iq(s,i){const f=s.f[i],q=M.checks.iq;return rnd(s)<clamp(q.base+(M.hidden(f,'iq')-q.at)/q.per-(f.stun?q.stun:0)-(f.stam<30?q.tired:0),.1,.92)}
@@ -356,7 +356,7 @@ function think(s,i){
     return rnd(s)<(s.sub.grip>70?.6:.25)&&f.stam>15?'explode':'peel';
   }
   // Knowing more moves means more variety, not more of everything: each family shares its weight
-  const here=legal(s,i),crowd=(set,base)=>Math.max(1,set.length/base)**.75,strikes=crowd(here.filter(k=>M.moves[k].kind==='strike'),s.pos==='range'?7:99),downs=crowd(here.filter(k=>M.moves[k].td),1);
+  const here=legal(s,i),crowd=(set,base)=>Math.max(1,set.length/base)**.75,strikes=crowd(here.filter(k=>M.moves[k].kind==='strike'),s.pos==='range'?4:99),downs=crowd(here.filter(k=>M.moves[k].td),1);
   const sharp=iq(s,i);                                       // a clear head leans on the best options
   const w=legal(s,i).map(k=>{
     const m=M.moves[k];let v;
@@ -383,6 +383,6 @@ function think(s,i){
   for(const [k,v] of w)if((r-=v)<=0)return k;
   return w[0][0];
 }
-M.STATE=10;                                   // bump with any change to saved fight state
+M.STATE=11;                                   // bump with any change to saved fight state
 Object.assign(M,{create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,iq,adjust,adjustAI});
 }

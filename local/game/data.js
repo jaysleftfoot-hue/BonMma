@@ -23,7 +23,7 @@ const styles = {
 const TENDS = ['jab','power','kicks','body','shoot','clinch','subs','parry','finish','scramble'];
 const tendTable = {
  //                jab pow kck bdy sht cln sub pry fin scr
- 'Boxer':         [80, 60, 15, 60, 12, 28, 15, 78, 60, 75],
+ 'Boxer':         [80, 60, 15, 50, 12, 28, 15, 78, 60, 75],
  'Kickboxer':     [50, 50, 85, 45, 12, 28, 18, 55, 60, 75],
  'Brawler':       [25, 88, 30, 45, 22, 50, 12, 30, 90, 60],
  'Wrestler':      [45, 45, 25, 40, 82, 62, 35, 38, 45, 42],
@@ -63,13 +63,16 @@ const clinchOff = (f,grappling) => {const g=(f.gof+f.wre)/2,w=grappling?.2:.65;r
 // know these. A fighter only attempts, and only shows the animation for, techniques his rating has reached.
 const subNeed = {rnc:0,kimura:0,americana:50,guillotine:55,armtriangle:60,armbarT:65,triangle:70,ankle:75,kneebar:80,omoplata:86,
  armbarG:60,northsouth:62,darce:66,toehold:72,heelhook:76,twister:82,gogoplata:88};
-const knows = (f,k) => (f.bjj??f.sub)>=(subNeed[k]??0)&&(!moves[k]?.tech||!!f.kit?.includes(k));
+const knows = (f,k) => !retired.includes(k)&&(f.bjj??f.sub)>=(subNeed[k]??0)&&(!moves[k]?.tech||!!f.kit?.includes(k));
 // What each fighter on the roster can do beyond the basics
 const kits = {
- vance:['onetwo','uppercut','liver'],dunmo:['teep','calfkick','spinkick','questionkick','flyknee'],quill:['overhand','uppercut','superman'],'p-soto':['onetwo','backfist','teep'],'p-mann':['liver','uppercut','overhand'],
- brusk:['single','blast','slam'],dom:['slam','suplex','blast','overhand'],'p-hale':['single','anklepick','blast'],'p-kove':['hiptoss','slam','single'],'p-york':['suplex','slam','overhand'],
+ vance:['uppercut','onetwo','crossupper'],dunmo:['uppercut','teep','spinkick','questionkick','flyknee'],quill:['uppercut','overhand','jabover'],'p-soto':['uppercut','onetwo','teep'],'p-mann':['uppercut','overhand','crossupper'],
+ brusk:['overhand','single','blast','slam'],dom:['overhand','uppercut','slam','suplex','blast'],'p-hale':['single','anklepick','blast'],'p-kove':['uppercut','hiptoss','slam','single'],'p-york':['overhand','suplex','slam'],
  callo:['onetwo','teep','single','darce','heelhook','armbarG'],renn:['darce','heelhook','gogoplata','armbarG','anklepick','twister'],'p-ferr':['armbarG','gogoplata','toehold'],'p-aldo':['armbarG','northsouth','darce'],'p-stra':['armbarG','northsouth','hiptoss','flyknee'],
 };
+// The striking set is jab, cross, uppercut, overhand, low kick, high kick and the special kicks.
+// These are switched off, not deleted: take a name out of this list to bring it back.
+const retired = ['hook','body','bodykick','liver','backfist','superman','calfkick'];
 // OVERALL, 0 to 100. Reads the ratings back through the style. Shown on the matchup panel.
 // Finds the overall whose ratings carry the same weighted total, so a rating stuck at 99 does not drag it down.
 const totals = {};
@@ -100,16 +103,16 @@ const styleOdds = {
 const styleFade = [[0,1],[10,1],[20,.35],[30,0]];   // how much the matchup still counts at a given overall gap
 // Calibration, not design: rating points that cancel the engine's own lean for each pairing. From balance.cjs styles.
 const styleEdge = {
- "Boxer":{"Kickboxer":0.2,"Brawler":-3.2,"Wrestler":-0.8,"Power wrestler":-2.7,"Submission":2.1,"All-rounder":2.9},
- "Kickboxer":{"Boxer":-0.2,"Brawler":-4.8,"Wrestler":0.7,"Power wrestler":-3.3,"Submission":2.5,"All-rounder":2.9},
- "Brawler":{"Boxer":3.2,"Kickboxer":4.8,"Wrestler":4.6,"Power wrestler":0.3,"Submission":3.3,"All-rounder":6.5},
- "Wrestler":{"Boxer":0.8,"Kickboxer":-0.7,"Brawler":-4.6,"Power wrestler":-3.3,"Submission":0.1,"All-rounder":-0.7},
- "Power wrestler":{"Boxer":2.7,"Kickboxer":3.3,"Brawler":-0.3,"Wrestler":3.3,"Submission":1.4,"All-rounder":2},
- "Submission":{"Boxer":-2.1,"Kickboxer":-2.5,"Brawler":-3.3,"Wrestler":-0.1,"Power wrestler":-1.4,"All-rounder":-5},
- "All-rounder":{"Boxer":-2.9,"Kickboxer":-2.9,"Brawler":-6.5,"Wrestler":0.7,"Power wrestler":-2,"Submission":5},
+ "Boxer":{"Kickboxer":-0.3,"Brawler":-2.8,"Wrestler":-2.3,"Power wrestler":-4.8,"Submission":0,"All-rounder":1},
+ "Kickboxer":{"Boxer":0.3,"Brawler":-4,"Wrestler":0.5,"Power wrestler":-4.1,"Submission":1,"All-rounder":3},
+ "Brawler":{"Boxer":2.8,"Kickboxer":4,"Wrestler":3.5,"Power wrestler":0.3,"Submission":2.5,"All-rounder":6.4},
+ "Wrestler":{"Boxer":2.3,"Kickboxer":-0.5,"Brawler":-3.5,"Power wrestler":-3,"Submission":-0.1,"All-rounder":-0.8},
+ "Power wrestler":{"Boxer":4.8,"Kickboxer":4.1,"Brawler":-0.3,"Wrestler":3,"Submission":-0.3,"All-rounder":1.6},
+ "Submission":{"Boxer":0,"Kickboxer":-1,"Brawler":-2.5,"Wrestler":0.1,"Power wrestler":0.3,"All-rounder":-3.6},
+ "All-rounder":{"Boxer":-1,"Kickboxer":-3,"Brawler":-6.4,"Wrestler":0.8,"Power wrestler":-1.6,"Submission":3.6},
 };
 // Same idea per fighter: cancels what his quirks and habits add or cost, so results follow overall and style. From balance.cjs roster.
-const trim = {"vance": -0.8, "brusk": -2.3, "renn": 3.6, "dunmo": -0.9, "quill": -0.1, "callo": 2.6, "p-soto": -1.5, "p-mann": 0.3, "p-hale": -1, "p-kove": -1.4, "p-york": -2.8, "p-ferr": 2.6, "p-aldo": 3.3, "p-stra": 1.2, "dom": -3};
+const trim = {"vance": -0.8, "brusk": -2.3, "renn": 3.5, "dunmo": -1.5, "quill": -0.5, "callo": 2.2, "p-soto": -0.9, "p-mann": 0.3, "p-hale": -1.3, "p-kove": -1.2, "p-york": -1.9, "p-ferr": 2.4, "p-aldo": 3.2, "p-stra": 1.6, "dom": -3.1};
 const line = (t,x) => {let i=1;while(i<t.length-1&&x>t[i][0])i++;const [a,b]=t[i-1],[c,d]=t[i];return b+(d-b)*Math.max(0,Math.min(1,(x-a)/(c-a)))};
 const winChance = gap => gap<0?100-line(winCurve,-gap):line(winCurve,gap);
 // Win % for a against b with nobody steering: the overall curve, shifted by the style matchup
@@ -129,7 +132,7 @@ const make = ({ovr,twist,...f}) => ({...f,...ratings(f.style,ovr,twist),ai:{...s
 
 // Personal habits on top of the style
 const twists = {
- vance:{jab:88},dunmo:{kicks:92,parry:48},quill:{power:94},'p-soto':{parry:94,jab:58,finish:40},'p-mann':{body:94,jab:50},
+ vance:{jab:88},dunmo:{kicks:92,parry:48},quill:{power:94},'p-soto':{parry:94,jab:58,finish:40},'p-mann':{power:86,jab:66},
  brusk:{shoot:90},dom:{clinch:78,power:82},'p-hale':{shoot:96,clinch:40,subs:20},'p-kove':{clinch:92,shoot:60},'p-york':{power:88,shoot:66},
  callo:{jab:62,parry:62,subs:68},renn:{subs:94,clinch:40},'p-ferr':{subs:96,shoot:40,scramble:8},'p-aldo':{subs:78,parry:55},'p-stra':{shoot:90,clinch:70,finish:70},
 };
@@ -145,7 +148,7 @@ const roster = [
  {id:'quill', name:'Rafa Quill',   nick:'Last Call',    spec:'Boxing',    tag:'Brawler',        style:'Brawler',        ovr:83, skin:'#d59a6c',hair:'#8c2f1b'},
  {id:'callo', name:'Teo Calloway', nick:'Blueprint',    spec:'Jiu-jitsu', tag:'Complete game',  style:'All-rounder',    ovr:93, twist:{sub:9,gdf:3,wre:-4,tdd:-3}, skin:'#a86b45',hair:'#33241c'},
  {id:'p-soto',name:'Nico Soto',    nick:'Half Step',    spec:'Boxing',    tag:'Counter puncher',style:'Boxer',          ovr:77, twist:{def:4,spd:3,pow:-6}, rig:{skin:'dunmo'}, skin:'#7a4a30',hair:'#120c0a'},
- {id:'p-mann',name:'Lew Mannix',   nick:'First Shift',  spec:'Boxing',    tag:'Body puncher',   style:'Boxer',          ovr:70, twist:{pow:6,spd:-6,chin:3}, rig:{skin:'vance'}, skin:'#c98a5e',hair:'#2a1a12'},
+ {id:'p-mann',name:'Lew Mannix',   nick:'First Shift',  spec:'Boxing',    tag:'Pressure boxer', style:'Boxer',          ovr:70, twist:{pow:6,spd:-6,chin:3}, rig:{skin:'vance'}, skin:'#c98a5e',hair:'#2a1a12'},
  {id:'p-hale',name:'Murad Gasanov',     nick:'Overtime',     spec:'Wrestling', tag:'Chain wrestler', style:'Wrestler',       ovr:84, twist:{car:5,wre:3,sub:-14,pow:-4}, rig:{skin:'quill'}, skin:'#d59a6c',hair:'#8c2f1b'},
  {id:'p-kove',name:'Isa Radzhabov',  nick:'Fence Post',   spec:'Wrestling', tag:'Clinch fighter', style:'Power wrestler', ovr:78, twist:{str:5,gof:-5,pow:-3}, rig:{skin:'callo'}, skin:'#a86b45',hair:'#33241c'},
  {id:'p-york',name:'Garth Yorke',  nick:'Barn Door',    spec:'Wrestling', tag:'Slammer',        style:'Power wrestler', ovr:71, twist:{pow:5,spd:-5}, rig:{skin:'brusk'}, skin:'#f0bf95',hair:'#c9a24a'},
@@ -164,9 +167,9 @@ const moves = {
  cross:   {name:'Cross',      kind:S,from:['range'],area:'head',acc:.48,dmg:8, cost:5, ko:.05,pose:'punch',hit:['{a} drives a straight right down the pipe!','Clean cross from {a}!'],miss:['{d} slips outside the cross.']},
  hook:    {name:'Hook',       kind:S,from:['range'],area:'head',acc:.40,dmg:10,cost:6, ko:.08,pose:'punch',hit:['{a} whips the left hook around the guard!','Hook lands flush for {a}!'],miss:['{a} swings a hook and hits air.']},
  body:    {name:'Body shot',  kind:S,from:['range'],area:'body',acc:.54,dmg:8, cost:5, ko:0,  pose:'bodyPunch',hit:['{a} digs one into the ribs.','{a} rips the body. {d} felt that.'],miss:['{d} takes the body shot on the elbow.']},
- legkick: {name:'Leg kick',   kind:S,from:['range'],area:'legs',acc:.60,dmg:9, cost:5, ko:0,  pose:'lowKick',hit:['{a} chops the lead leg.','That low kick echoed off the cage.'],miss:['{d} checks the low kick.']},
+ legkick: {name:'Low kick',   kind:S,from:['range'],area:'legs',acc:.60,dmg:9, cost:5, ko:0,  pose:'lowKick',hit:['{a} chops the lead leg.','That low kick echoed off the cage.'],miss:['{d} checks the low kick.']},
  bodykick:{name:'Body kick',  kind:S,from:['range'],area:'body',acc:.44,dmg:12,cost:8, ko:0,  pose:'bodyKick',hit:['{a} thuds a shin into the midsection!','Body kick lands hard for {a}!'],miss:['{d} steps back and the body kick sails by.']},
- headkick:{name:'Head kick',  kind:S,from:['range'],area:'head',acc:.24,dmg:19,cost:10,ko:.30,pose:'highKick',hit:['HEAD KICK! {a} lands shin to temple!'],miss:['{a} goes high. {d} leans out of it.']},
+ headkick:{name:'High kick',  kind:S,from:['range'],area:'head',acc:.24,dmg:19,cost:10,ko:.30,pose:'highKick',hit:['HEAD KICK! {a} lands shin to temple!'],miss:['{a} goes high. {d} leans out of it.']},
  takedown:{name:'Takedown',   kind:G,from:['range'],acc:.42,cost:9, to:['guard','me'],td:1,pose:'shoot',hit:['{a} changes levels and plants {d} on the mat!','{a} runs through a double leg!'],miss:['{d} stuffs the shot.']},
  tieup:   {name:'Clinch',     kind:G,from:['range'],acc:.60,cost:4, to:['clinch',null],pose:'clinch',hit:['{a} ties up along the fence.'],miss:['{d} shoves {a} off the tie-up.']},
  block:   {name:'High guard', kind:D,from:['range','clinch'],vs:{strike:.20,grapple:-.05},soak:.5,rec:5,pose:'block',say:'{a} shells up behind a high guard.'},
@@ -182,6 +185,8 @@ const moves = {
  backfist:{name:'Spinning backfist',tech:1,kind:S,from:['range'],area:'head',acc:.25,dmg:17,cost:9,ko:.20,pose:'punch',hit:['{a} spins and the backfist lands flush!','Spinning backfist! Where did that come from?'],miss:['{a} spins and finds nothing but wind.','{d} ducks the backfist. {a} was facing the crowd.']},
  superman:{name:'Superman punch',tech:1,kind:S,from:['range'],area:'head',acc:.33,dmg:13,cost:8,ko:.13,pose:'punch',hit:['{a} takes off! Superman punch lands!','{a} fakes the kick and flies in with the right!'],miss:['{a} leaps in and {d} is not there anymore.','The superman punch comes up short.']},
  onetwo:  {name:'One-two',   tech:1,kind:S,from:['range'],area:'head',acc:.50,dmg:10,cost:7, ko:.05,pose:'punch',hit:['One-two down the pipe from {a}!','{a} blinds him with the jab and follows with the cross.','Textbook one-two from {a}.'],miss:['{d} slips the one and the two.','{a} lands gloves with the one-two.']},
+ crossupper:{name:'Cross-uppercut',tech:1,kind:S,from:['range'],area:'head',acc:.36,dmg:15,cost:9,ko:.13,pose:'punch',hit:['{a} lands the cross, dips and rips the uppercut!','Cross, uppercut! {d} ate both!'],miss:['{d} covers for the cross and leans off the uppercut.','{a} gets the cross blocked and swings under air.']},
+ jabover: {name:'Jab-overhand',tech:1,kind:S,from:['range'],area:'head',acc:.34,dmg:16,cost:9,ko:.15,pose:'punch',hit:['{a} hides the overhand behind the jab. It lands!','Jab, then the overhand crashes over the top from {a}!'],miss:['{d} parks the jab on the glove and ducks the big one.','{a} jabs, loads up and hits nothing.']},
  teep:    {name:'Teep',      tech:1,kind:S,from:['range'],area:'body',acc:.57,dmg:8, cost:4, ko:0,  pose:'bodyKick',hit:['{a} plants the ball of the foot in the stomach.','Teep! {d} goes back three steps.','{a} keeps {d} at the end of that front kick.'],miss:['{d} brushes the teep aside.','The teep falls short.']},
  calfkick:{name:'Calf kick', tech:1,kind:S,from:['range'],area:'legs',acc:.52,dmg:13,cost:6, ko:0,  pose:'lowKick',hit:['{a} hacks the calf. {d} does not like that at all.','Calf kick! {d}\'s foot goes numb for a second.','{a} kicks low and {d} hops.'],miss:['{d} turns the shin out on the calf kick.','{d} lifts the foot in time.']},
  spinkick:{name:'Spinning back kick',tech:1,kind:S,from:['range'],area:'body',acc:.29,dmg:21,cost:10,ko:0,pose:'bodyKick',hit:['{a} spins and drives the heel into the gut!','Spinning back kick! {d} folds in half!'],miss:['{a} spins and {d} slides off the line.','{d} reads the spin.']},
@@ -297,7 +302,7 @@ const openers = {
 //   move = do this first if legal, pull = favour moves, land/open = hit chance for / against you,
 //   out = damage, gas = stamina cost, rest = how often to play safe, stam = instant stamina change,
 //   beats = opposing calls it punishes (+land), stand/ground = only offered there, stat = what the AI looks at
-const STR=n=>Object.fromEntries(['onetwo','uppercut','overhand','liver','backfist','superman','teep','calfkick','spinkick','wheelkick','questionkick','flyknee','jab','cross','hook','body','legkick','bodykick','headkick','knee','dirty','elbow','gnp','gelbow','rain'].map(k=>[k,n]));
+const STR=n=>Object.fromEntries(['crossupper','jabover','onetwo','uppercut','overhand','liver','backfist','superman','teep','calfkick','spinkick','wheelkick','questionkick','flyknee','jab','cross','hook','body','legkick','bodykick','headkick','knee','dirty','elbow','gnp','gelbow','rain'].map(k=>[k,n]));
 const only=(o,rest=.25)=>({...STR(rest),...o});
 // Most moments settle themselves. ask:'big' may stop the fight for the player, 'small' only if the round is quiet.
 const moments = {
@@ -310,7 +315,7 @@ const moments = {
    explode:{tend:'agg',name:'Explode out',note:'Could break it, could sink it deeper',n:1,move:'explode',w:.6}}},
  hurtThem: {ask:'big',title:'{d} is hurt!',repeat:1,options:{
    swarm:  {tend:'finish',name:'Swarm',note:'Go for the finish, wide open to counters',n:2,pull:STR(2),land:.05,out:1.35,open:.12,gas:1.5,rest:.05,beats:['shell'],stat:'pow',w:1.2},
-   pick:   {tend:'jab',name:'Pick your shots',note:'Accurate, no big risk',n:3,pull:{jab:1.4,cross:2,hook:1.6,gelbow:1.5},land:.07,rest:.4,beats:['swing'],stat:'str',w:1},
+   pick:   {tend:'jab',name:'Pick your shots',note:'Accurate, no big risk',n:3,pull:{jab:1.4,cross:2,uppercut:1.6,gelbow:1.5},land:.07,rest:.4,beats:['swing'],stat:'str',w:1},
    shoot:  {tend:'shoot',name:'Put them down',note:'Take them down while they wobble',n:2,stand:1,move:'takedown',land:.16,pull:{takedown:6},beats:['tie'],stat:'wre',w:.7},
    choke:  {tend:'subs',name:'Hunt the neck',note:'Go straight for a submission',n:3,ground:1,pull:{...STR(.3),kimura:4,rnc:4,armbarT:4,takeback:3,mount:2,pass:2},land:.1,stat:'sub',w:.7}}},
  hurtMe:   {ask:'big',title:'You are hurt!',repeat:1,options:{
@@ -329,13 +334,13 @@ const moments = {
  fence:    {ask:'small',title:'You are locked up on the fence.',options:{
    rough:  {tend:'power',name:'Rough them up',note:'Knees, elbows, dirty boxing',n:3,pull:{knee:2.5,dirty:2.5,elbow:3,breakoff:.05},out:1.08,rest:.4,beats:['exit'],stat:'str',w:1},
    dump:   {tend:'shoot',name:'Look for the trip',note:'Ends on top if it lands',n:3,pull:{trip:8,knee:.4,dirty:.4,elbow:.4,breakoff:.05},land:.07,beats:['rough'],stat:'wre',w:1},
-   exit:   {tend:'scramble',name:'Break and strike',note:'Get your space back',n:2,move:'breakoff',pull:{breakoff:8,cross:2,hook:2},land:.07,beats:['dump'],stat:'spd',w:.8}}},
+   exit:   {tend:'scramble',name:'Break and strike',note:'Get your space back',n:2,move:'breakoff',pull:{breakoff:8,cross:2,overhand:2},land:.07,beats:['dump'],stat:'spd',w:.8}}},
  fouled:   {title:'{d} fouled you. The referee offers you time.',repeat:1,options:{
    time:   {name:'Take the time',note:'Recover gas and clear your head',n:1,stam:12,w:1},
    wave:   {tend:'agg',name:'Wave it on',note:'Go right back at them while they apologise',n:3,land:.07,out:1.1,rest:.3,w:.7}}},
  parried:  {ask:'big',title:'Parried! {d} is wide open.',repeat:1,options:{
    fire:   {tend:'power',name:'Counter straight',note:'Highest chance to land',n:1,move:'cross',land:.05,beats:['swing'],stat:'str',w:1.2},
-   high:   {tend:'kicks',name:'Counter head kick',note:'Low chance, could end it',n:1,move:'headkick',land:.06,out:1.1,stat:'pow',w:.5},
+   high:   {tend:'kicks',name:'Counter high kick',note:'Low chance, could end it',n:1,move:'headkick',land:.06,out:1.1,stat:'pow',w:.5},
    level:  {tend:'shoot',name:'Drop for the takedown',note:'They are leaning the wrong way',n:1,move:'takedown',land:.16,stat:'wre',w:.7}}},
  rhythm:   {ask:'small',title:'{d} keeps coming behind punches.',options:{
    parry:  {tend:'parry',name:'Look to parry',note:'Time a punch and open up a counter. Kicks beat it',n:3,pull:{parry:16,...STR(.5)},beats:['swarm'],stat:'def',w:1},
@@ -351,14 +356,14 @@ const moments = {
    hang:   {tend:'clinch',name:'Lean on them',note:'Clinch and let them carry you',n:3,stand:1,move:'tieup',pull:{tieup:6},land:.08,gas:.6,stam:3,w:.7}}},
  target:   {ask:'small',title:"{d}'s {part} {verb} failing.",options:{
    hammer: {tend:'agg',name:'Go after it',note:'Everything at the weak spot',n:4,aim:4,land:.03,rest:.4,w:1.2},
-   feint:  {tend:'kicks',name:'Fake it, go high',note:'They will drop their hands',n:3,pull:{cross:2,hook:3,headkick:4,elbow:3},land:.05,out:1.1,rest:.4,w:.8},
+   feint:  {tend:'kicks',name:'Fake it, go high',note:'They will drop their hands',n:3,pull:{cross:2,overhand:3,headkick:4,elbow:3},land:.05,out:1.1,rest:.4,w:.8},
    mix:    {name:'Stick to the plan',note:'Stay unpredictable, stay safe',n:3,open:-.03,w:.6}}},
 };
 // A career signature move: easier to land, hits harder, and the fighter goes to it more.
 const signature = {land:.05,out:1.1,love:1.7};
 // Parry tuning. Only punches at range can be parried. Kicks and shots beat a parry read.
 const parry = {
- fits:{jab:.08,cross:0,hook:-.10,body:-.06,onetwo:-.02,uppercut:-.10,overhand:-.10,liver:-.08,superman:-.10,backfist:-.16},     // what can be parried, and how much easier or harder it is
+ fits:{jab:.08,cross:0,hook:-.10,body:-.06,onetwo:-.02,uppercut:-.10,overhand:-.10,crossupper:-.10,jabover:-.10,liver:-.08,superman:-.10,backfist:-.16},     // what can be parried, and how much easier or harder it is
  base:.78, open:.05, habit:1.5,                             // success chance; extra land chance against a failed read; pull toward another punch after two in a row
  counter:{land:.14,out:1.2,turns:1},             // bonus on the next strike at range, and how many exchanges it lasts
  tax:4,                                          // stamina the puncher loses when parried
@@ -375,5 +380,5 @@ const calls = {switches:2, gap:2, counter:.10};   // plan switches per round, ex
 
 const rules = {roundSecs:300, exchange:[13,24], stallLimit:5, foulRate:.012, foulPointAt:2, foulDQAt:4};
 const judges = ['Harlow','Pike','Santoro'];
-globalThis.MMA = {features,specs,winCurve,edgeFor,styleEdge,trim,winChance,styleOdds,styleWin,expected,matchup,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,clinchDef,clinchOff,subNeed,knows,kits,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,rules,judges};
+globalThis.MMA = {features,specs,winCurve,edgeFor,styleEdge,trim,winChance,styleOdds,styleWin,expected,matchup,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,clinchDef,clinchOff,subNeed,knows,kits,retired,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,rules,judges};
 }
