@@ -1,0 +1,173 @@
+--- local/game/data.js
++++ merge-reference/data.js
+@@ -177,3 +177,21 @@
+ const judges = ['Harlow','Pike','Santoro'];
+ globalThis.MMA = {roster,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,rules,judges};
+ }
++
++// Demo is open. The career host saves the returned list of fighter IDs.
++const DomGuest=(()=>{
++ const fighter={id:'dom',name:'Dom',nick:'The Dinner Demolisher',style:'Power wrestler',
++  str:74,pow:87,wre:83,sub:68,def:68,chin:85,car:71,spd:64,
++  skin:'#f0a780',hair:'#281d22',ai:{strike:1.1,grapple:1.5,sub:.85}}
++ function available(mode,unlocked=[]){return mode==='demo'||unlocked.includes('dom')}
++ function afterFight({mode,unlocked=[],fight,playerCorner}){
++  if(mode!=='career'||![0,1].includes(playerCorner)||fight?.phase!=='over'||
++     fight.f?.[1-playerCorner]?.id!=='dom'||fight.result?.winner!==playerCorner||
++     unlocked.includes('dom'))return unlocked
++  return [...unlocked,'dom']
++ }
++ return {fighter,available,afterFight}
++})()
++if(typeof module!=='undefined'&&module.exports)module.exports=DomGuest
++;MMA.dom=DomGuest;if(DomGuest.available('demo'))MMA.roster.push(DomGuest.fighter);
++Object.assign(MMA.moves,{"armtriangle": {"name": "Arm triangle", "kind": "sub", "acc": 0.3, "cost": 8, "pose": "top", "hit": ["{a} catches {d} in a Arm triangle!"], "miss": ["{d} slips free of the Arm triangle."], "from": ["mountTop"]}, "americana": {"name": "Americana", "kind": "sub", "acc": 0.3, "cost": 8, "pose": "top", "hit": ["{a} catches {d} in a Americana!"], "miss": ["{d} slips free of the Americana."], "from": ["sideTop"]}, "ankle": {"name": "Straight ankle lock", "kind": "sub", "acc": 0.3, "cost": 8, "pose": "top", "hit": ["{a} catches {d} in a Straight ankle lock!"], "miss": ["{d} slips free of the Straight ankle lock."], "from": ["guardTop"]}, "kneebar": {"name": "Kneebar", "kind": "sub", "acc": 0.3, "cost": 8, "pose": "top", "hit": ["{a} catches {d} in a Kneebar!"], "miss": ["{d} slips free of the Kneebar."], "from": ["guardTop"]}, "guillotine": {"name": "Guillotine", "kind": "sub", "acc": 0.3, "cost": 8, "pose": "bottom", "hit": ["{a} catches {d} in a Guillotine!"], "miss": ["{d} slips free of the Guillotine."], "from": ["guardBot"]}, "omoplata": {"name": "Omoplata", "kind": "sub", "acc": 0.3, "cost": 8, "pose": "bottom", "hit": ["{a} catches {d} in a Omoplata!"], "miss": ["{d} slips free of the Omoplata."], "from": ["guardBot"]}});MMA.moves.rnc.name="Rear naked choke";--- local/game/engine.js
++++ merge-reference/engine.js
+@@ -42,8 +42,8 @@
+   if(s.phase!=='fight')return [];
+   const out=[],mv=[mv0,mv1];
+   for(const i of [0,1])if(!legal(s,i).includes(mv[i]))throw Error('Illegal move '+mv[i]+' from '+role(s,i));
+-  const say=(t,i,kind='info',pose)=>out.push({text:t.replaceAll('{a}',s.f[i].name.split(' ')[1]).replaceAll('{d}',s.f[1-i].name.split(' ')[1]),who:i,kind,pose,
+-    view:{pos:s.pos,top:s.top,sub:s.sub&&{...s.sub},clock:s.clock,round:s.round,f:s.f.map(({head,body,legs,stam,stun})=>({head,body,legs,stam,stun}))}});
++  const say=(t,i,kind='info',pose)=>out.push({text:t.replaceAll('{a}',s.f[i].name.split(' ').pop()).replaceAll('{d}',s.f[1-i].name.split(' ').pop()),who:i,kind,pose,action:mv[i],origin:was,
++    view:{board:BonBoard.totals(s.f),pos:s.pos,top:s.top,sub:s.sub&&{...s.sub},clock:s.clock,round:s.round,f:s.f.map(({head,body,legs,stam,stun})=>({head,body,legs,stam,stun}))}});
+   const end=(w,method,detail)=>{s.phase='over';s.result={winner:w,method,detail,round:s.round,time:R.roundSecs-s.clock}};
+   s.n++;s.cue=[null,null];const was={pos:s.pos,top:s.top,stun:s.f.map(f=>f.stun)};let fouled=null;
+   const spent=[s.f[0].stun,s.f[1].stun];
+@@ -197,7 +197,7 @@
+   });
+   s.cue=[null,null];s.asked=[{},{}];s.lastAsk=[-9,-9];s.n=0;setEdge(s);
+   s.clock=R.roundSecs;s.pos='range';s.top=null;s.sub=null;s.stall=0;s.phase='fight';
+-  const n=i=>s.f[i].name.split(' ')[1],w=s.edge;
++  const n=i=>s.f[i].name.split(' ').pop(),w=s.edge;
+   return w==null?M.openers.same[p0.area]:M.openers[s.f[w].plan.area].replaceAll('{a}',n(w)).replaceAll('{d}',n(1-w));
+ }
+ function setEdge(s){const [p,q]=s.f.map(f=>f.plan.area);s.edge=M.areas[p].beats===q?0:M.areas[q].beats===p?1:null}
+@@ -210,7 +210,7 @@
+   const m=M.moments[id];
+   if(!m.repeat&&(s.asked[i][id]||s.n-s.lastAsk[i]<=M.calls.gap||s.f[i].order))return null;
+   const d=s.f[1-i],leg=d.legs<d.body,ok=legal(s,i);
+-  const fill=t=>t.replace('{d}',d.name.split(' ')[1]).replace('{pos}',{guard:'the guard',side:'side control',mount:'full mount',back:'back control'}[s.pos]||'')
++  const fill=t=>t.replace('{d}',d.name.split(' ').pop()).replace('{pos}',{guard:'the guard',side:'side control',mount:'full mount',back:'back control'}[s.pos]||'')
+     .replace('{hold}',s.sub?M.moves[s.sub.id].name.toLowerCase():'').replace('{part}',leg?'legs':'body').replace('{verb}',leg?'are':'is');
+   const options=Object.entries(m.options).filter(([,o])=>!(o.stand&&s.pos!=='range')&&!(o.ground&&s.top==null)&&!(o.move&&!ok.includes(o.move))).map(([k,o])=>({id:k,name:o.name,note:o.note}));
+   return options.length>1?{id,title:fill(m.title),options}:null;
+@@ -240,7 +240,7 @@
+ }
+ // Change the plan mid-round. Tempo is free, a new area uses up a switch. Returns the call for the log, or null.
+ function adjust(s,i,{area,tempo}){
+-  const f=s.f[i],n=f.name.split(' ')[1];
++  const f=s.f[i],n=f.name.split(' ').pop();
+   if(tempo&&tempo!==f.plan.tempo){f.plan={...f.plan,tempo};return {safe:`${n} eases off the pace.`,normal:`${n} settles into a steady pace.`,push:`${n} steps on the gas!`}[tempo]}
+   if(area&&area!==f.plan.area&&f.switches>0){
+     f.switches--;f.plan={...f.plan,area};setEdge(s);
+@@ -291,7 +291,7 @@
+     if(s.sub.by===i)return f.stam<12&&s.sub.grip<40?'letgo':rnd(s)<(s.sub.grip>60?.75:.5)?'squeeze':'adjust';
+     return rnd(s)<(s.sub.grip>70?.6:.25)&&f.stam>15?'explode':'peel';
+   }
+-  const w=legal(s,i).map(k=>{
++  const count=legal(s,i).filter(k=>M.moves[k].kind==='sub').length;const w=legal(s,i).map(k=>{
+     const m=M.moves[k];let v;
+     if(m.kind==='defend')v=.28+(tired?.7:0)+(f.stun?.9:0)+(f.head<30?.25:0),v*=T.rest*(O.rest??1);
+     else{
+@@ -303,7 +303,7 @@
+       if(k==='standup')v*=.1;
+       if(k==='breakoff')v*=.5;
+     }
+-    v*=O.pull?.[k]??1;
++    if(m.kind==='sub')v/=Math.max(1,count/(role(s,i)==='guardBot'?2:1))**(2/3);v*=O.pull?.[k]??1;
+     return [k,v**1.5];
+   });
+   let r=rnd(s)*w.reduce((a,x)=>a+x[1],0);
+--- local/game/sprites.js
++++ merge-reference/sprites.js
+@@ -70,10 +70,10 @@
+     for(const i of [0,1]){const d=i?-1:1,po=acts[i]||(v.pos==='clinch'?'clinch':'stand');
+       at[i]=[po,w/2-d*g+(/unch|ick/.test(po)&&v.pos==='range'?d*5:0),76+(po==='stand'&&((t+i*2)%4<2)?-1:0),d]}
+   }else{
+-    const T=v.top,B=1-T,d=T?-1:1,off={guard:-1,side:5,mount:7,back:0}[v.pos];
+-    at[T]=[acts[T]||(v.pos==='back'?'behind':'top'),w/2+d*(off-6),v.pos==='side'?77:74,d];
+-    at[B]=[acts[B]||{guard:'bottom',side:'flat',mount:'flat',back:'seated'}[v.pos],w/2-d*6,76,d];
+-    if(v.pos==='back'&&acts[T]==='top')at[T][0]='behind';
++    const T=v.top,B=1-T,d=T?-1:1,off={guard:1,side:6,mount:8,back:0}[v.pos];
++    at[T]=[acts[T]||(v.pos==='back'?'behind':'top'),w/2+d*(off-6),76,d];
++    at[B]=[acts[B]||{guard:'bottom',side:'flat',mount:'flat',back:'seated'}[v.pos],w/2-(v.pos==='back'?d*6:0),76,-d];
++    if(v.pos==='back'&&['top','topPunch'].includes(acts[T]))at[T][0]='behind';
+     if(v.pos==='back'&&acts[B]==='bottom')at[B][0]='seated';
+     if((v.pos==='side'||v.pos==='mount')&&acts[B]==='bottom')at[B][0]='flat';
+   }
+--- local/game/ui.js
++++ merge-reference/ui.js
+@@ -1,6 +1,6 @@
+ // UI: collects a plan before each round, then plays the round back live.
+ {
+-const M=globalThis.MMA,$=i=>document.getElementById(i),last=f=>f.name.split(' ')[1];
++const M=globalThis.MMA,$=i=>document.getElementById(i),last=f=>f.name.split(' ').pop();
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+@@ -16,8 +16,8 @@
+ 
+ function menu(){
+   if(G.opp===save.me)newOpp();
+-  const a=by(save.me),b=by(G.opp);
+-  $('picks').innerHTML=M.roster.map(f=>`<button id="p-${f.id}" data-id="${f.id}" aria-pressed="${f.id===save.me}">${last(f)}<small>${f.style}</small></button>`).join('');
++  const a=by(save.me),b=by(G.opp);$('slow').hidden=$('freeze').hidden=false;$('xray').hidden=false;
++  $('picks').innerHTML=M.roster.map(f=>`<button id="p-${f.id}" data-id="${f.id}" aria-pressed="${f.id===save.me}">${last(f)}<small>${f.id==='dom'?'“'+f.nick+'”<span>'+f.style+'</span>':f.style}</small></button>`).join('');
+   $('tape').innerHTML=`<strong style="color:var(--red)">${a.name}</strong><span>versus</span><strong style="color:var(--sky)">${b.name}</strong>`+
+    [['str','Striking'],['pow','Power'],['wre','Wrestling'],['sub','Subs'],['def','Defence'],['chin','Chin'],['car','Cardio'],['spd','Speed']]
+    .map(([k,n])=>`<i class="r"><u style="width:${a[k]}%"></u></i><span>${n}</span><i><u style="width:${b[k]}%"></u></i>`).join('');
+@@ -28,11 +28,12 @@
+ }
+ 
+ const names={range:'On the feet',clinch:'In the clinch',guard:'guard',side:'side control',mount:'full mount',back:'back control'};
++let lastHudFight,lastHudValues;
+ function hud(){
+   const s=G.s,v=view||{...s,f:s.f};
+-  for(const i of [0,1]){const f=v.f[i];$('v'+i).innerHTML=`<b>${last(s.f[i])}${f.stun?' (hurt)':''}</b>`+[['head','Head'],['body','Body'],['legs','Legs'],['stam','Gas']]
+-    .map(([k,n])=>`<p class="${k==='stam'?'st':f[k]<35?'low':''}">${n}<i><u style="width:${f[k]}%"></u></i></p>`).join('')}
+-  $('clock').innerHTML=`${mmss(v.clock)}<small>Rd ${v.round||1} of ${s.rounds}</small>`;
++  $('hud').innerHTML=fightPanel(s.f,v,s.rounds,lastHudFight===s?lastHudValues:null);
++  M.board.update({names:s.f.map(f=>f.name),values:v.board||BonBoard.totals(s.f),round:v.round||1,live:s.round>0});
++  lastHudFight=s;lastHudValues=v.f.map(({head,body,legs})=>({head,body,legs}));
+   $('posn').textContent=v.top==null?names[v.pos]:`${last(s.f[v.top])} on top, ${names[v.pos]}`;
+   $('grip').hidden=!v.sub;if(v.sub)$('grip').querySelector('u').style.width=v.sub.grip+'%';
+   M.draw($('cv'),s.f,v,acts,tick);
+@@ -72,7 +73,7 @@
+   const s=G.s,p=M.planAI(s,1),call=M.startRound(s,{...G.plan},p);
+   add({text:`Round ${s.round}. ${last(s.f[1])} comes out ${M.tempos[p.tempo].name.toLowerCase()}, and wants it ${{feet:'on the feet',clinch:'in the clinch',ground:'on the ground'}[p.area]}.`,who:1,kind:'call'});
+   add({text:call,who:s.edge??0,kind:'info'});
+-  rush=paused=false;ask=null;view=null;acts=[];hud();buttons();$('log').scrollTop=1e6;live();
++  rush=paused=M.stop=false;ask=null;view=null;acts=[];hud();buttons();$('log').scrollTop=1e6;live();
+ }
+ // Put a decision in front of the player. Resolves with an option id, or null when the clock runs out.
+ function decision(m){
+@@ -98,7 +99,16 @@
+     buttons();if(m)$('log').scrollTop=1e6;
+     for(const e of M.step(s,M.think(s,0),M.think(s,1))){
+       await unpaused();if(G.s!==s)return;
+-      view=e.view;acts=[];
++      const prior=view?.sub;view=e.view;acts=[];
++      acts.event={...e,...(e.origin||e.view),method:s.result?.method};
++      const attempt=M.moves[e.action]?.kind==='sub'&&['big','miss'].includes(e.kind);
++      const lock=view.sub||(attempt?{by:e.who,id:e.action}:prior)
++      if(lock&&view.top!=null){
++       const phase=e.kind==='end'&&s.result?.method==='Submission'?'finish':attempt?(e.kind==='miss'?'miss':'enter'):view.sub?'lock':'release'
++       acts.submission={key:lock.id==='kimura'&&lock.by!==view.top?'kimuraB':lock.id,top:view.top,phase,action:e.action}
++      }
++      if(['grapple','sub'].includes(M.moves[e.action]?.kind)&&['miss','move','big'].includes(e.kind))acts.grab={action:e.action,who:e.who,landed:e.kind!=='miss'};
++      if(e.view.sub&&['big','move'].includes(e.kind))acts.grab={action:'pressure',who:e.view.top,landed:true};
+       if(e.pose)acts[e.who]=e.pose;
+       if(['hit','big'].includes(e.kind)&&view.top==null&&e.pose)acts[1-e.who]='hurt';
+       if(e.kind==='end'&&/OUT|folds|stand on/.test(e.text)&&view.top==null){acts[e.who]='win';acts[1-e.who]='out'}
+@@ -148,8 +158,8 @@
+     buttons()}
+   else if(b.id==='k10'||b.id==='k0'){G.clock=+b.id.slice(1);menu()}
+   else if(b.id==='bell'){if(!busy)ring()}
+-  else if(b.id==='pause'){paused=!paused;buttons()}
+-  else if(b.id==='fast'){G.fast=!G.fast;buttons()}
++  else if(b.id==='pause'){paused=!paused;M.stop=paused;buttons()}
++  else if(b.id==='fast'){G.fast=!G.fast;M.quick=G.fast;buttons()}
+   else if(b.id==='horn'){rush=true;skip?.()}
+   else if(d.res)show('over');
+   else if(b.id==='swap'){newOpp();menu()}

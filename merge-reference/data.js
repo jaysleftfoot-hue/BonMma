@@ -1,0 +1,197 @@
+// DATA: everything you tune or extend lives here. No logic.
+{
+const roster = [
+ // str=striking pow=power wre=wrestling sub=submissions def=striking defence chin car=cardio spd (0-100)
+ {id:'vance', name:'Marrow Vance', nick:'The Lever',    style:'Boxer',        str:87,pow:80,wre:58,sub:45,def:74,chin:76,car:72,spd:78, skin:'#c98a5e',hair:'#2a1a12',ai:{strike:1.5,grapple:.5,sub:.6}},
+ {id:'brusk', name:'Ilya Brusk',   nick:'Anvil',        style:'Wrestler',     str:71,pow:78,wre:86,sub:66,def:70,chin:84,car:84,spd:68, skin:'#f0bf95',hair:'#c9a24a',ai:{strike:.8,grapple:1.7,sub:.8}},
+ {id:'renn',  name:'Kaito Renn',   nick:'Quiet Hands',  style:'Submission',   str:60,pow:56,wre:70,sub:90,def:68,chin:68,car:82,spd:74, skin:'#e3ad7c',hair:'#15131c',ai:{strike:.7,grapple:1.4,sub:1.9}},
+ {id:'dunmo', name:'Osei Dunmore', nick:'Low Tide',     style:'Kickboxer',    str:84,pow:72,wre:54,sub:48,def:75,chin:68,car:76,spd:84, skin:'#7a4a30',hair:'#120c0a',ai:{strike:1.5,grapple:.4,sub:.6}},
+ {id:'quill', name:'Rafa Quill',   nick:'Last Call',    style:'Brawler',      str:79,pow:93,wre:70,sub:52,def:63,chin:92,car:68,spd:70, skin:'#d59a6c',hair:'#8c2f1b',ai:{strike:1.7,grapple:.5,sub:.4}},
+ {id:'callo', name:'Teo Calloway', nick:'Blueprint',    style:'All-rounder',  str:75,pow:70,wre:75,sub:74,def:74,chin:74,car:78,spd:74, skin:'#a86b45',hair:'#33241c',ai:{strike:1,grapple:1,sub:1}},
+];
+
+// MOVES. from: roles where it is legal. Roles: range, clinch, and guard/side/mount/back + Top/Bot.
+// kind: strike | grapple | sub | defend. to: [position, who ends on top: 'me' | 'you' | null]
+// Moves that break the unified rules (kicking a grounded head, for example) simply have no entry.
+const S='strike',G='grapple',U='sub',D='defend';
+const moves = {
+ // standing
+ jab:     {name:'Jab',        kind:S,from:['range'],area:'head',acc:.62,dmg:4, cost:3, ko:.01,pose:'punch',hit:['{a} snaps the jab into {d}\'s face.','Stiff jab from {a}.'],miss:['{a} paws with a jab, short.']},
+ cross:   {name:'Cross',      kind:S,from:['range'],area:'head',acc:.48,dmg:8, cost:5, ko:.05,pose:'punch',hit:['{a} drives a straight right down the pipe!','Clean cross from {a}!'],miss:['{d} slips outside the cross.']},
+ hook:    {name:'Hook',       kind:S,from:['range'],area:'head',acc:.40,dmg:10,cost:6, ko:.08,pose:'punch',hit:['{a} whips the left hook around the guard!','Hook lands flush for {a}!'],miss:['{a} swings a hook and hits air.']},
+ body:    {name:'Body shot',  kind:S,from:['range'],area:'body',acc:.54,dmg:8, cost:5, ko:0,  pose:'bodyPunch',hit:['{a} digs one into the ribs.','{a} rips the body. {d} felt that.'],miss:['{d} takes the body shot on the elbow.']},
+ legkick: {name:'Leg kick',   kind:S,from:['range'],area:'legs',acc:.60,dmg:9, cost:5, ko:0,  pose:'lowKick',hit:['{a} chops the lead leg.','That low kick echoed off the cage.'],miss:['{d} checks the low kick.']},
+ bodykick:{name:'Body kick',  kind:S,from:['range'],area:'body',acc:.44,dmg:12,cost:8, ko:0,  pose:'bodyKick',hit:['{a} thuds a shin into the midsection!','Body kick lands hard for {a}!'],miss:['{d} steps back and the body kick sails by.']},
+ headkick:{name:'Head kick',  kind:S,from:['range'],area:'head',acc:.24,dmg:19,cost:10,ko:.30,pose:'highKick',hit:['HEAD KICK! {a} lands shin to temple!'],miss:['{a} goes high. {d} leans out of it.']},
+ takedown:{name:'Takedown',   kind:G,from:['range'],acc:.42,cost:9, to:['guard','me'],td:1,pose:'shoot',hit:['{a} changes levels and plants {d} on the mat!','{a} runs through a double leg!'],miss:['{d} stuffs the shot.']},
+ tieup:   {name:'Clinch',     kind:G,from:['range'],acc:.60,cost:4, to:['clinch',null],pose:'clinch',hit:['{a} ties up along the fence.'],miss:['{d} shoves {a} off the tie-up.']},
+ block:   {name:'High guard', kind:D,from:['range','clinch'],vs:{strike:.20,grapple:-.05},soak:.5,rec:5,pose:'block',say:'{a} shells up behind a high guard.'},
+ sprawl:  {name:'Sprawl',     kind:D,from:['range','clinch'],vs:{strike:-.04,grapple:.34},soak:1,rec:3,pose:'crouch',say:'{a} drops the hips, looking for the shot.'},
+ circle:  {name:'Circle out', kind:D,from:['range'],vs:{strike:.12,grapple:.10},soak:1,rec:9,pose:'stand',say:'{a} circles off and takes a breath.'},
+ // clinch
+ knee:    {name:'Knee body',  kind:S,from:['clinch'],area:'body',acc:.60,dmg:11,cost:6,ko:0,  pose:'kneeUp',hit:['{a} buries a knee in the gut.'],miss:['{d} turns the hip on the knee.']},
+ dirty:   {name:'Dirty box',  kind:S,from:['clinch'],area:'head',acc:.58,dmg:8, cost:4,ko:.03,pose:'clinchPunch',hit:['{a} holds the collar and punches.'],miss:['{d} smothers the short punches.']},
+ elbow:   {name:'Elbow',      kind:S,from:['clinch'],area:'head',acc:.42,dmg:13,cost:6,ko:.11,pose:'clinchPunch',hit:['Elbow over the top from {a}!'],miss:['The elbow skims past.']},
+ trip:    {name:'Trip',       kind:G,from:['clinch'],acc:.46,cost:7,to:['side','me'],td:1,pose:'clinch',hit:['{a} hooks the leg and lands in side control!'],miss:['{d} keeps balance on the trip.']},
+ breakoff:{name:'Break away', kind:G,from:['clinch'],acc:.72,cost:3,to:['range',null],pose:'clinch',hit:['{a} frames and breaks to open space.'],miss:['{d} keeps {a} pinned to the fence.']},
+ // top
+ gnp:     {name:'Punches',    kind:S,from:['guardTop','sideTop','backTop'],area:'head',acc:.58,dmg:8,cost:4,ko:0,pose:'topPunch',hit:['{a} posts and drops punches.','Short shots landing for {a}.'],miss:['{d} ties up the wrists.']},
+ gelbow:  {name:'Elbows',     kind:S,from:['guardTop','sideTop'],area:'head',acc:.44,dmg:13,cost:6,ko:0,pose:'topPunch',hit:['{a} slices an elbow through the guard!'],miss:['{d} hugs tight, no room for the elbow.']},
+ rain:    {name:'Rain shots', kind:S,from:['mountTop'],area:'head',acc:.64,dmg:16,cost:8,ko:0,pose:'topPunch',hit:['{a} is raining down from mount!'],miss:['{d} bucks and the shots go wide.']},
+ pass:    {name:'Pass guard', kind:G,from:['guardTop'],acc:.46,cost:6,to:['side','me'],pose:'top',hit:['{a} slides the knee through to side control.'],miss:['{d} recovers the guard.']},
+ mount:   {name:'To mount',   kind:G,from:['sideTop'],acc:.42,cost:6,to:['mount','me'],pose:'top',hit:['{a} steps over into full mount!'],miss:['{d} blocks the knee.']},
+ takeback:{name:'Take back',  kind:G,from:['mountTop','sideTop'],acc:.36,cost:6,to:['back','me'],pose:'top',hit:['{a} has the back, both hooks in!'],miss:['{d} keeps shoulders on the mat.']},
+ standup: {name:'Let them up',kind:G,from:['guardTop','sideTop'],acc:.95,cost:2,to:['range',null],pose:'top',hit:['{a} stands and waves {d} up.'],miss:['{d} holds on.']},
+ control: {name:'Control',    kind:D,from:['guardTop','sideTop','mountTop','backTop'],vs:{strike:.10,grapple:.24,sub:.20},soak:.8,rec:7,pose:'top',say:'{a} settles heavy on top.'},
+ kimura:  {name:'Kimura',     kind:U,from:['sideTop','guardBot'],acc:.32,cost:8,pose:'top',hit:['{a} locks up the KIMURA!'],miss:['{d} hides the arm from the kimura.']},
+ rnc:     {name:'Rear choke', kind:U,from:['backTop'],acc:.44,cost:8,pose:'top',hit:['{a} slides under the chin. REAR NAKED CHOKE!'],miss:['{d} wins the hand fight, no choke.']},
+ armbarT: {name:'Armbar',     kind:U,from:['mountTop'],acc:.38,cost:8,pose:'top',hit:['{a} spins off the mount. ARMBAR!'],miss:['{d} yanks the elbow free.']},
+ // bottom
+ triangle:{name:'Triangle',   kind:U,from:['guardBot'],acc:.29,cost:8,pose:'bottom',hit:['{a} throws the legs up. TRIANGLE!'],miss:['{d} postures out of the triangle.']},
+ upelbow: {name:'Up elbow',   kind:S,from:['guardBot'],area:'head',acc:.42,dmg:5,cost:4,ko:0,pose:'bottom',hit:['{a} cuts an elbow from the bottom.'],miss:['The elbow from the back finds nothing.']},
+ sweep:   {name:'Sweep',      kind:G,from:['guardBot'],acc:.32,cost:8,to:['guard','me'],pose:'bottom',hit:['{a} sweeps and comes up on top!'],miss:['{d} bases out on the sweep.']},
+ getup:   {name:'Get up',     kind:G,from:['guardBot','sideBot'],acc:.36,cost:8,to:['range',null],pose:'bottom',hit:['{a} wall-walks back to the feet.'],miss:['{d} drags {a} back down.']},
+ reguard: {name:'Regain guard',kind:G,from:['sideBot','mountBot'],acc:.44,cost:6,to:['guard','you'],pose:'bottom',hit:['{a} shrimps and gets the guard back.'],miss:['{d} flattens {a} out.']},
+ bridge:  {name:'Bridge',     kind:G,from:['mountBot'],acc:.27,cost:10,to:['guard','me'],pose:'bottom',hit:['{a} bridges, rolls, and reverses!'],miss:['{d} rides out the bridge.']},
+ turnin:  {name:'Turn in',    kind:G,from:['backBot'],acc:.40,cost:8,to:['guard','you'],pose:'bottom',hit:['{a} turns into {d} and closes the guard.'],miss:['{d} keeps the hooks in.']},
+ cover:   {name:'Cover up',   kind:D,from:['guardBot','sideBot','mountBot','backBot'],vs:{strike:.22,grapple:.06,sub:.06},soak:.5,rec:5,pose:'bottom',say:'{a} covers up.'},
+ fightarm:{name:'Hand fight', kind:D,from:['guardBot','sideBot','mountBot','backBot'],vs:{strike:.02,grapple:.12,sub:.30},soak:1,rec:3,pose:'bottom',say:'{a} controls the wrists.'},
+ // inside a locked submission: grip runs 0 (free) to 100 (tap)
+ squeeze: {name:'Squeeze',    kind:'lock',from:['subAtk'],grip:24,cost:9,say:'{a} squeezes!'},
+ adjust:  {name:'Adjust grip',kind:'lock',from:['subAtk'],grip:12,cost:3,tight:1,say:'{a} fixes the angle, tightening it.'},
+ letgo:   {name:'Let go',     kind:'lock',from:['subAtk'],release:1,cost:0,say:'{a} abandons the hold.'},
+ peel:    {name:'Peel grip',  kind:'lock',from:['subDef'],grip:-20,cost:6,say:'{a} peels at the grip.'},
+ explode: {name:'Explode',    kind:'lock',from:['subDef'],grip:-42,cost:13,risk:.45,say:'{a} explodes!'},
+ tap:     {name:'Tap out',    kind:'lock',from:['subDef'],tap:1,cost:0,say:'{a} taps.'},
+};
+
+// GAME PLAN, picked before every round. beats: the triangle.
+// Ground beats Feet (shots come under punches), Feet beats Clinch (range punishes the walk-in),
+// Clinch beats Ground (underhooks and the fence kill the shot). skill: which stats decide the fit.
+const areas = {
+ feet:  {name:'Feet',  beats:'clinch',skill:{str:.45,pow:.2,def:.2,spd:.15}},
+ clinch:{name:'Clinch',beats:'ground',skill:{wre:.35,str:.25,pow:.2,chin:.2}},
+ ground:{name:'Ground',beats:'feet',  skill:{wre:.55,sub:.45}},
+};
+// out: damage dealt, open: how much easier you are to hit, gas: stamina cost, rest: how often you play safe
+const tempos = {
+ safe:  {name:'Conservative',note:'Save gas, hard to hit',out:.77,open:-.02,gas:.92,rest:1.5},
+ normal:{name:'Normal',      note:'Balanced',             out:1,   open:0,   gas:1,  rest:1},
+ push:  {name:'Aggressive',  note:'Big damage, burns gas',out:1.34,open:.015,gas:1.1,rest:.45},
+};
+// How hard a plan pulls the fighter toward each move (1 = neutral)
+const pull = {
+ feet:  {takedown:.08,tieup:.08,trip:.2,breakoff:6,standup:9,getup:2.5,sweep:.7},
+ clinch:{tieup:9,takedown:.05,trip:.35,breakoff:.02,standup:4,getup:3,sprawl:2},
+ ground:{takedown:5,trip:5,tieup:.7,breakoff:.4,standup:.02,getup:.7,triangle:1.4,kimura:1.3,sweep:1.4},
+};
+const edge = {feet:{land:.03,deny:.06}, clinch:{land:.12,deny:.22}, ground:{land:.02,entry:.12}};   // size of the triangle advantage
+const counter = .06;                   // Conservative picks off Aggressive
+const judging = {kd:14,td:3,sub:2,ctrlSecs:45,noise:9};
+
+// More commentary. Added to the lines above.
+const more = {
+ jab:[['{a} doubles up the jab.','Jab lands, and {d} blinks.','{a} pumps the jab and finds the nose.'],['{d} parries the jab.','{a} jabs at the gloves.']],
+ cross:[['{a} sits down on the right hand!','Right hand over the top from {a}.','{a} splits the guard with the cross.'],['{a} loads up the right and {d} sees it coming.','The cross glances off the shoulder.']],
+ hook:[['{a} catches {d} coming in with the hook!','Short left hook. {d} did not see it.'],['{d} ducks under the hook.','The hook whistles over the top.']],
+ body:[['{a} goes downstairs and {d} winces.','Left hand to the liver from {a}.'],['{a} reaches for the body and falls short.']],
+ legkick:[['{a} slams the thigh. That leg is getting red.','Calf kick from {a}. {d} resets the stance.','{a} kicks the leg out from under {d}.'],['{d} pulls the leg back in time.']],
+ bodykick:[['{a} digs the shin under the elbow!'],['{d} catches the kick, then lets it go.']],
+ headkick:[['{a} disguises it and the shin wraps around the neck!'],['The high kick thumps into the forearms.','{a} throws it high. Blocked.']],
+ takedown:[['{a} ducks a punch and puts {d} on the canvas!','{a} snatches a single, runs the pipe, down goes {d}!'],['{a} shoots from too far out. {d} sprawls.','{d} gets a hand on the mat and stays up. Good balance.']],
+ tieup:[['{a} walks {d} to the cage.','{a} gets double underhooks.'],['{a} reaches for the clinch and grabs air.','{d} pivots off the fence.']],
+ knee:[['{a} pulls {d} into a knee.','Knee to the ribs along the fence.'],['The knee comes up short.']],
+ dirty:[['{a} pins the head and lands uppercuts.','Little shots add up for {a} in there.'],['{d} ties up the free hand.']],
+ elbow:[['{a} splits the hands with an elbow!'],['{d} ducks the elbow.']],
+ trip:[['Inside trip! {a} lands on top, past the legs!'],['{d} hops out of the trip.']],
+ gnp:[['{a} lands two from the top.','{a} works the short hammerfists.'],['{d} controls the posture. Nothing there.','{a} punches at the elbows.']],
+ gelbow:[['{a} creates room and drops the elbow!'],['{d} jams the bicep.']],
+ rain:[['{a} postures up and unloads!','Big shots from mount! {d} needs to move!'],['{d} hugs the hips and survives.']],
+ pass:[['{a} steps over the leg and settles in side control.'],['{d} catches the leg in half guard.']],
+ getup:[['{d} cannot hold it. {a} is back up!'],['{a} gets to a knee and gets pulled back.']],
+ rnc:[['{a} has the arm under the neck! This is deep!'],['{d} tucks the chin.']],
+};
+for(const k in more){moves[k].hit.push(...more[k][0]);moves[k].miss.push(...more[k][1])}
+const openers = {
+ ground:'{a} is timing the shot under those punches. {d} came out to box.',
+ feet:  '{a} is keeping it long and {d} has to walk through fire to tie up.',
+ clinch:'{a} has the underhooks ready. {d} wants the mat and cannot find the hips.',
+ same:  {feet:'Both want to stand. The crowd likes that.',clinch:'Both walk straight to the fence. This will be a grind.',ground:'Two grapplers, both hunting the takedown.'},
+};
+// DECISIONS. The fight stops on a cue and offers these calls. The AI answers the same ones.
+// An option becomes an order for n exchanges:
+//   move = do this first if legal, pull = favour moves, land/open = hit chance for / against you,
+//   out = damage, gas = stamina cost, rest = how often to play safe, stam = instant stamina change,
+//   beats = opposing calls it punishes (+land), stand/ground = only offered there, stat = what the AI looks at
+const STR=n=>Object.fromEntries(['jab','cross','hook','body','legkick','bodykick','headkick','knee','dirty','elbow','gnp','gelbow','rain'].map(k=>[k,n]));
+const only=(o,rest=.25)=>({...STR(rest),...o});
+const moments = {
+ lock:     {title:'You have the {hold}!',repeat:1,options:{
+   squeeze:{name:'Squeeze now',note:'Biggest gain, burns your arms',n:1,move:'squeeze',w:1.3},
+   adjust: {name:'Fix the angle',note:'Slower, but harder to escape',n:1,move:'adjust',w:1},
+   letgo:  {name:'Let it go',note:'Save your gas, keep the position',n:1,move:'letgo',w:.06}}},
+ locked:   {title:'You are caught in a {hold}!',repeat:1,options:{
+   peel:   {name:'Peel the grip',note:'Steady and safe',n:1,move:'peel',w:1.4},
+   explode:{name:'Explode out',note:'Could break it, could sink it deeper',n:1,move:'explode',w:.6}}},
+ hurtThem: {title:'{d} is hurt!',repeat:1,options:{
+   swarm:  {name:'Swarm',note:'Go for the finish, wide open to counters',n:2,pull:STR(2),land:.05,out:1.35,open:.12,gas:1.5,rest:.05,beats:['shell'],stat:'pow',w:1.2},
+   pick:   {name:'Pick your shots',note:'Accurate, no big risk',n:3,pull:{jab:1.4,cross:2,hook:1.6,gelbow:1.5},land:.07,rest:.4,beats:['swing'],stat:'str',w:1},
+   shoot:  {name:'Put them down',note:'Take them down while they wobble',n:2,stand:1,move:'takedown',land:.16,pull:{takedown:6},beats:['tie'],stat:'wre',w:.7},
+   choke:  {name:'Hunt the neck',note:'Go straight for a submission',n:3,ground:1,pull:{...STR(.3),kimura:4,rnc:4,armbarT:4,takeback:3,mount:2,pass:2},land:.1,stat:'sub',w:.7}}},
+ hurtMe:   {title:'You are hurt!',repeat:1,options:{
+   shell:  {name:'Shell up',note:'Block and clear your head',n:2,open:-.05,rest:4,pull:STR(.3),stam:2,beats:['pick'],stat:'def',w:1},
+   tie:    {name:'Grab hold',note:'Clinch or tie up to survive',n:2,stand:1,move:'tieup',land:.12,open:-.03,pull:{tieup:6},beats:['swarm'],stat:'wre',w:1},
+   swing:  {name:'Swing back',note:'Trade. Someone may fall',n:2,pull:STR(2),land:.06,out:1.3,open:.07,rest:.05,beats:['swarm'],stat:'pow',w:.6},
+   scramble:{name:'Scramble',note:'Fight for position right now',n:2,ground:1,pull:{getup:4,reguard:4,sweep:3,bridge:3,turnin:4},land:.1,gas:1.3,rest:.2,stat:'wre',w:1}}},
+ onTop:    {title:'You are on top in {pos}.',options:{
+   pound:  {name:'Ground and pound',note:'Damage now, easier to escape',n:4,pull:{...STR(2.6),pass:.3,mount:.3,takeback:.2},out:1.12,open:.03,rest:.3,beats:['hunt'],stat:'pow',w:1},
+   advance:{name:'Advance position',note:'Work toward mount or the back',n:4,pull:only({pass:4,mount:4,takeback:4,armbarT:2,rnc:2}),land:.07,rest:.5,beats:['wait'],stat:'wre',w:1},
+   ride:   {name:'Hold them down',note:'Bank control time, catch your breath',n:4,pull:{standup:0},open:-.01,rest:3,gas:.7,beats:['up'],stat:'car',w:.6}}},
+ onBottom: {title:'You are on the bottom in {pos}.',options:{
+   up:     {name:'Get up now',note:'Best chance to stand, costs gas',n:3,pull:{getup:6,turnin:4,reguard:2.5,bridge:4},land:.08,gas:1.25,rest:.2,beats:['pound'],stat:'wre',w:1.1},
+   hunt:   {name:'Attack off your back',note:'Submissions and sweeps, you will eat shots',n:4,pull:{triangle:4,kimura:4,sweep:3,reguard:3,getup:.2,bridge:3},land:.07,open:.02,rest:.3,beats:['advance'],stat:'sub',w:1},
+   wait:   {name:'Tie up and stall',note:'Make the referee stand you up',n:4,pull:{getup:.2,sweep:.2},open:-.07,rest:5,gas:.6,beats:['pound'],stat:'car',w:.6}}},
+ fence:    {title:'You are locked up on the fence.',options:{
+   rough:  {name:'Rough them up',note:'Knees, elbows, dirty boxing',n:3,pull:{knee:2.5,dirty:2.5,elbow:3,breakoff:.05},out:1.08,rest:.4,beats:['exit'],stat:'str',w:1},
+   dump:   {name:'Look for the trip',note:'Ends on top if it lands',n:3,pull:{trip:8,knee:.4,dirty:.4,elbow:.4,breakoff:.05},land:.07,beats:['rough'],stat:'wre',w:1},
+   exit:   {name:'Break and strike',note:'Get your space back',n:2,move:'breakoff',pull:{breakoff:8,cross:2,hook:2},land:.07,beats:['dump'],stat:'spd',w:.8}}},
+ fouled:   {title:'{d} fouled you. The referee offers you time.',repeat:1,options:{
+   time:   {name:'Take the time',note:'Recover gas and clear your head',n:1,stam:12,w:1},
+   wave:   {name:'Wave it on',note:'Go right back at them while they apologise',n:3,land:.07,out:1.1,rest:.3,w:.7}}},
+ late:     {title:'Last minute of the round.',options:{
+   steal:  {name:'Empty the tank',note:'Steal the round, start the next one tired',n:4,pull:STR(1.5),land:.04,out:1.25,open:.04,gas:1.5,rest:.05,beats:['coast'],stat:'car',w:1},
+   score:  {name:'Late takedown',note:'Judges remember it',n:3,stand:1,pull:{takedown:12,tieup:3,trip:8},land:.09,beats:['steal'],stat:'wre',w:.8},
+   coast:  {name:'Protect the lead',note:'Give them nothing, save gas',n:4,open:-.03,gas:.7,rest:3,beats:['score'],stat:'def',w:.7}}},
+ tired:    {title:'You are running out of gas.',options:{
+   breathe:{name:'Slow it down',note:'Recover, give up some offence',n:3,rest:4,gas:.6,open:-.03,stam:6,w:1.2},
+   dig:    {name:'Dig deep',note:'Ignore it and keep swinging',n:3,rest:.3,land:.06,out:1.15,gas:1.15,w:.6},
+   hang:   {name:'Lean on them',note:'Clinch and let them carry you',n:3,stand:1,move:'tieup',pull:{tieup:6},land:.08,gas:.6,stam:3,w:.7}}},
+ target:   {title:"{d}'s {part} {verb} failing.",options:{
+   hammer: {name:'Go after it',note:'Everything at the weak spot',n:4,aim:4,land:.03,rest:.4,w:1.2},
+   feint:  {name:'Fake it, go high',note:'They will drop their hands',n:3,pull:{cross:2,hook:3,headkick:4,elbow:3},land:.05,out:1.1,rest:.4,w:.8},
+   mix:    {name:'Stick to the plan',note:'Stay unpredictable, stay safe',n:3,open:-.03,w:.6}}},
+};
+const calls = {switches:2, gap:2, counter:.10};   // plan switches per round, exchanges between prompts, bonus for beating their call
+
+const rules = {roundSecs:300, exchange:[13,24], stallLimit:5, foulRate:.012, foulPointAt:2, foulDQAt:4};
+const judges = ['Harlow','Pike','Santoro'];
+globalThis.MMA = {roster,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,rules,judges};
+}
+
+// Demo is open. The career host saves the returned list of fighter IDs.
+const DomGuest=(()=>{
+ const fighter={id:'dom',name:'Dom',nick:'The Dinner Demolisher',style:'Power wrestler',
+  str:74,pow:87,wre:83,sub:68,def:68,chin:85,car:71,spd:64,
+  skin:'#f0a780',hair:'#281d22',ai:{strike:1.1,grapple:1.5,sub:.85}}
+ function available(mode,unlocked=[]){return mode==='demo'||unlocked.includes('dom')}
+ function afterFight({mode,unlocked=[],fight,playerCorner}){
+  if(mode!=='career'||![0,1].includes(playerCorner)||fight?.phase!=='over'||
+     fight.f?.[1-playerCorner]?.id!=='dom'||fight.result?.winner!==playerCorner||
+     unlocked.includes('dom'))return unlocked
+  return [...unlocked,'dom']
+ }
+ return {fighter,available,afterFight}
+})()
+if(typeof module!=='undefined'&&module.exports)module.exports=DomGuest
+;MMA.dom=DomGuest;if(DomGuest.available('demo'))MMA.roster.push(DomGuest.fighter);
+Object.assign(MMA.moves,{"armtriangle": {"name": "Arm triangle", "kind": "sub", "acc": 0.3, "cost": 8, "pose": "top", "hit": ["{a} catches {d} in a Arm triangle!"], "miss": ["{d} slips free of the Arm triangle."], "from": ["mountTop"]}, "americana": {"name": "Americana", "kind": "sub", "acc": 0.3, "cost": 8, "pose": "top", "hit": ["{a} catches {d} in a Americana!"], "miss": ["{d} slips free of the Americana."], "from": ["sideTop"]}, "ankle": {"name": "Straight ankle lock", "kind": "sub", "acc": 0.3, "cost": 8, "pose": "top", "hit": ["{a} catches {d} in a Straight ankle lock!"], "miss": ["{d} slips free of the Straight ankle lock."], "from": ["guardTop"]}, "kneebar": {"name": "Kneebar", "kind": "sub", "acc": 0.3, "cost": 8, "pose": "top", "hit": ["{a} catches {d} in a Kneebar!"], "miss": ["{d} slips free of the Kneebar."], "from": ["guardTop"]}, "guillotine": {"name": "Guillotine", "kind": "sub", "acc": 0.3, "cost": 8, "pose": "bottom", "hit": ["{a} catches {d} in a Guillotine!"], "miss": ["{d} slips free of the Guillotine."], "from": ["guardBot"]}, "omoplata": {"name": "Omoplata", "kind": "sub", "acc": 0.3, "cost": 8, "pose": "bottom", "hit": ["{a} catches {d} in a Omoplata!"], "miss": ["{d} slips free of the Omoplata."], "from": ["guardBot"]}});MMA.moves.rnc.name="Rear naked choke";

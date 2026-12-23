@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BonMMA • Board preview</title>
+<link rel="stylesheet" href="board.css">
+<style>
+body{background:#080a10;color:white;font:15px system-ui;margin:0 auto;max-width:460px}
+#arena{width:100%;display:block;image-rendering:pixelated}
+#hud svg{display:block;width:100%;height:auto}
+button{border:0;border-radius:7px;padding:14px;background:#ffda56;font-weight:800}
+footer{padding:14px}
+</style>
+<div id="videoboard"></div><img id="arena" alt="Dom and Brusk in the cage" src="board-cage.png"><div id="hud"></div>
+<footer><button id="next">Next exchange</button> <button id="reset">Reset</button><p>Sample data • Dom vs Brusk</p></footer>
+<script src="board.js"></script><script src="hud.js"></script>
+<script>
+const board=BonBoard.mount(document.getElementById('videoboard'))
+const names=['Dom','Brusk']
+let n=0
+function show(){
+ const values=[{landed:23+n,thrown:42+n*2,td:2,kd:1,ctrl:78+n*4,subs:2},{landed:17+n,thrown:39+n,td:3,kd:0,ctrl:112,subs:1}]
+ const f=[{head:86-n*4,body:68,legs:97,stam:54-n*3},{head:53-n*3,body:72,legs:88,stam:37-n*2,stun:n>6}]
+ board.update({names,values,round:2})
+ document.getElementById('hud').innerHTML=fightPanel(names.map(name=>({name})),{f,clock:152-10*n,round:2},3)
+}
+document.getElementById('next').onclick=()=>{n=(n+1)%13;show()}
+document.getElementById('reset').onclick=()=>{n=0;show()}
+show()
+</script></html>
