@@ -62,7 +62,6 @@ def script(m):
        const phase=e.kind==='end'&&s.result?.method==='Submission'?'finish':attempt?(e.kind==='miss'?'miss':'enter'):view.sub?'lock':'release'
        acts.submission={key:lock.id==='kimura'&&lock.by!==view.top?'kimuraB':lock.id,top:view.top,phase,action:e.action}
       }""")
-  s=s.replace('${last(f)}<small>${f.style}',"""${last(f)}<small>${f.id==='dom'?'“'+f.nick+'”<span>'+f.style+'</span>':f.style}""")
   hstart=s.index('  for(const i of [0,1])',s.index('function hud(){'))
   s=s[:hstart]+"""  $('hud').innerHTML=fightPanel(s.f,v,s.rounds,lastHudFight===s?lastHudValues:null);
   M.board.update({names:s.f.map(f=>f.name),values:v.board||BonBoard.totals(s.f),round:v.round||1,live:s.round>0});

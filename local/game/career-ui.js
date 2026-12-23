@@ -38,7 +38,7 @@ function draw(){
 }
 function create(){
   const list=C.playable(save),t=C.template(draft.base);
-  return `<h2>Start a career</h2><p>You begin at the bottom of a 12-fighter division. Train between fights, climb the rankings and take the belt.</p>
+  return `<h2>Start a career</h2><p>You begin at the bottom of a 15-fighter division. Train between fights, climb the rankings and take the belt.</p>
    <h3>Fighting style and look</h3>
    <div class="g2">${list.map(p=>{const f=C.template(p.id);return `<button id="cb-${p.id}" data-c="base" data-v="${p.id}" aria-pressed="${draft.base===p.id}" ${p.open?'':'disabled'}>${p.open?f.style:'Dom, locked'}<small>${p.open?'Looks like '+last(f):'Beat him in career to unlock'}</small></button>`}).join('')}</div>
    <label>Fighter name<input id="cname" maxlength="22" autocomplete="off" autocapitalize="words" placeholder="${esc(t.name)}" value="${esc(draft.name)}"></label>

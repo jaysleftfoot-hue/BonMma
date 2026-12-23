@@ -18,12 +18,17 @@ function show(n){G.screen=n;$('menu').hidden=n!=='menu';$('fight').hidden=n!=='f
 function menu(){
   if(G.opp===save.me)newOpp();
   const a=by(save.me),b=by(G.opp);
-  $('picks').innerHTML=M.roster.map(f=>`<button id="p-${f.id}" data-id="${f.id}" aria-pressed="${f.id===save.me}">${last(f)}<small>${f.style}</small></button>`).join('');
-  $('tape').innerHTML=`<strong style="color:var(--red)">${a.name}</strong><span>versus</span><strong style="color:var(--sky)">${b.name}</strong>`+
+  // One column per specialty. No ranking order here: overalls stay hidden
+  const slot=G.slot==='opp'?'opp':'me';
+  $('picks').innerHTML=`<div id="slots"><button id="pickme" aria-pressed="${slot==='me'}">You<small>${last(a)}</small></button><button id="pickopp" aria-pressed="${slot==='opp'}">Opponent<small>${last(b)}</small></button></div>`+
+   M.specs.map(sp=>`<div class="spec"><h3>${sp}</h3>${M.roster.filter(f=>f.spec===sp).map(f=>`<button id="p-${f.id}" data-id="${f.id}" class="${f.id===save.me?'me':f.id===G.opp?'opp':''}" aria-pressed="${f.id===(slot==='me'?save.me:G.opp)}" aria-label="${f.name}, “${f.nick}”, ${f.tag}">${last(f)}<small>${f.tag}</small></button>`).join('')}</div>`).join('');
+  $('tape').innerHTML=`<strong style="color:var(--red)">${a.name}</strong><span>versus</span><strong style="color:var(--sky)">${b.name}</strong><em>“${a.nick}”</em><span></span><em>“${b.nick}”</em>`+
    Object.entries(M.STAT_NAMES)
    .map(([k,n])=>`<i class="r"><u style="width:${a[k]}%"></u></i><span>${n}</span><i><u style="width:${b[k]}%"></u></i>`).join('');
   // The two strongest habits of each fighter, in words
   const read=f=>M.TENDS.map(k=>[k,M.tend(f,k)-50]).sort((x,y)=>Math.abs(y[1])*(y[1]>0?1.4:1)-Math.abs(x[1])*(x[1]>0?1.4:1)).slice(0,2).map(([k,v])=>M.habits[k][v>0?0:1]).join('. ')+'.';
+  const subs=Object.keys(M.subNeed),knows=f=>subs.filter(k=>M.knows(f,k)).length+' of '+subs.length;
+  $('tape').innerHTML+=`<em>${knows(a)}</em><span>Sub moves</span><em>${knows(b)}</em>`;
   $('tape').innerHTML+=`<em>${read(a)}</em><span>Habits</span><em>${read(b)}</em>`;
   $('r3').setAttribute('aria-pressed',G.rounds===3);$('r5').setAttribute('aria-pressed',G.rounds===5);
   $('k10').setAttribute('aria-pressed',!!G.clock);$('k0').setAttribute('aria-pressed',!G.clock);
@@ -157,7 +162,12 @@ document.addEventListener('click',e=>{
   if(!b)return;
   const d=b.dataset;
   if(d.c){M.careerUI.act(d.c,d.v);return}
-  if(d.id){save.me=d.id;store();menu()}
+  if(d.id){
+    // picking the other corner's fighter swaps the two
+    if(G.slot==='opp'){if(d.id===save.me)save.me=G.opp;G.opp=d.id}
+    else{if(d.id===G.opp)G.opp=save.me;save.me=d.id}
+    store();menu()}
+  else if(b.id==='pickme'||b.id==='pickopp'){G.slot=b.id==='pickopp'?'opp':'me';menu()}
   else if(d.call)answer?.(d.call);
   else if(d.area||d.tempo){
     if(G.s.phase==='fight')note(M.adjust(G.s,0,{area:d.area,tempo:d.tempo}),0);
@@ -169,7 +179,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='fast'){G.fast=!G.fast;buttons()}
   else if(b.id==='horn'){rush=true;skip?.()}
   else if(d.res)show('over');
-  else if(b.id==='swap'){newOpp();menu()}
+  else if(b.id==='swap'){const o=M.roster.filter(f=>f.id!==save.me&&f.id!==G.opp);G.opp=o[Math.floor(Math.random()*o.length)].id;menu()}
   else if(b.id==='r3'||b.id==='r5'){G.rounds=+b.id[1];menu()}
   else if(b.id==='start'||b.id==='rematch')begin();
   else if(b.id==='again'){newOpp();show('menu')}

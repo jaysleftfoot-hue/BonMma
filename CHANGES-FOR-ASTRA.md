@@ -4,7 +4,7 @@ Built on your commit 36aa9c0. Your art, rigs, jumbotron, HUD and submissions are
 
 Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.html` is still your original.
 
-**Current focus (from Alex): refine the demo's gameplay first.** Career mode is switched off for now (`features.career` in `local/game/data.js`), so parry art matters most. Signature strips and prospect looks can wait.
+**Current focus (from Alex): refine the demo's gameplay first.** Career mode is switched off for now (`features.career` in `local/game/data.js`), so parry art and looks for the eight new fighters matter most. Signature strips can wait.
 
 ## Done from START-HERE section 4
 
@@ -20,11 +20,10 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 | Parry that works | `parry-jab`, `parry-cross`, `parry-hook`, `parry-body` | The puncher's own track with the defender swaying back |
 | Parry attempt and wrong guess | `parry-attempt`, `parry-fail` | `block` |
 | Signature strips | `exchange/cross`, `exchange/hook`, `exchange/elbow`, `exchange/gnpguard` | Shared animation |
-| Prospect looks | Skins for five new fighters | Recolored existing art |
+| Eight fighter looks | Skins listed under Roster | Borrowed art |
 
 - **Parry tracks** go in `extra.json` with 41 cells, and are picked up by name with no code change. The lead is the **defender**, and the partner is the puncher.
 - **Signature strips** need one line each in the `BON_SIG_ART` dictionary in `ringside/build.py`.
-- **Prospects** are Bix Hale (uses quill), Nico Soto (dunmo), Pim Aldous (renn), Garth Yorke (brusk) and Lew Mannix (vance). They are in `local/game/career.js`.
 
 ## Your files I changed
 
@@ -44,7 +43,19 @@ New files: `local/game/career.js` (rules, no page code), `local/game/career-ui.j
 - Same browser key, `tott.v1`. New fields are `unlocked` (list) and `career` (object or null). Old saves load with an empty unlock list and keep their records.
 - Careers from before the style ratings are converted on load. Record, rank, unlocks and training carry over, and a fight in progress starts again.
 - Career fights save at every round break and resume there.
-- `MMA.STATE` is now 8. Increase it with any change to saved fight state.
+- `MMA.STATE` is now 9. Increase it with any change to saved fight state.
+
+## Roster: 15 fighters
+
+Five per specialty, in `roster` in `local/game/data.js`. Dom is the 15th and still comes from `ringside/dom.js`, now at a hidden overall of 95, the best in the game.
+
+- **Boxing:** Vance, Dunmore, Quill, Soto, Mannix
+- **Wrestling:** Brusk, Dom, Hale, Kove, Yorke
+- **Jiu-jitsu:** Renn, Calloway, Ferran, Aldous, Strand
+
+**Eight of them borrow art through `rig.skin` and need their own look:** Soto (dunmo), Mannix (vance), Hale (quill), Kove (callo), Yorke (brusk), Ferran (callo), Aldous (renn), Strand (vance). When a skin is ready, add it to `skins.json` under the fighter's ID and remove his `rig` line.
+
+The menu is now three columns with a You / Opponent switch. Dom keeps his portrait inside the Wrestling column and his nickname moved to the matchup panel. That replaced the Dom button code in `build.py` and `style.css`. Do not sort fighters by strength on screen, since overalls are hidden.
 
 ## Automatic fights
 
@@ -57,13 +68,14 @@ New files: `local/game/career.js` (rules, no page code), `local/game/career-ui.j
 ## Tuning
 
 - **Style ratings.** Ratings now come from a style and a hidden overall (0 to 100), set in `styles` in `local/game/data.js`. A 90 boxer strikes in the high 90s with a ground game in the 50s. `MMA.overall(fighter)` reads it back. Do not show that number in the game.
-- **New rating: `tdd`**, takedown defence. Every fighter record needs all nine ratings in `MMA.STATS`.
+- **New rating: `tdd`**, takedown defence. Every fighter record needs all eleven ratings in `MMA.STATS`.
 - **New fighters:** pick a style and an overall, then `MMA.ratings(style, overall)` gives the numbers. For a new style, add a row to `styles`.
-- **Dom** is a Power wrestler at 88. I replaced the provisional numbers in `ringside/dom.js`.
-- **The engine** compares striking on the feet, a mix in the clinch, and grappling on the mat.
+- **Dom** is a Power wrestler at 95. I replaced the provisional numbers in `ringside/dom.js`.
+- **Offense and defense are split:** `str` and `def` on the feet, `gof` and `gdf` on the ground. Clinch offense and defense are hidden mixes of the two, in `clinchOff` and `clinchDef` in `data.js`. Do not show them.
+- **Jiu-jitsu is its own rating** (`sub`), apart from wrestling and ground ratings. It locks submissions: `subNeed` in `data.js` sets the rating each of your ten techniques needs, from the rear naked choke and kimura (everyone) to the omoplata (86). A fighter never attempts, or shows the animation for, one he does not know. The menu preview still plays all of them. `subtest.cjs` gives both fighters every technique so it can test the art.
 - **Win curve (Alex's numbers).** `winCurve` in `data.js` sets how often the better overall wins with nobody steering: 1 point 50.5%, 9 points 55%, 14 points 80%, 20 points 95%. Every fight is staged to match it, so change the curve there and not the ratings.
 - **Style matchups.** `styleOdds` sets each style against each other at equal overalls, for example a wrestler over a boxer 63%. The effect fades after a 10-point gap.
-- **Calibration.** `edgeFor` and `styleEdge` are measured, not designed. After changing moves, tendencies or the engine, run `node ringside/balance.cjs 500 styles`, then `200 curve`, and paste in the results. `node ringside/balance.cjs 100` prints the report.
+- **Calibration.** `edgeFor` and `styleEdge` are measured, not designed. After changing moves, tendencies or the engine, run `node ringside/balance.cjs 500 styles`, then `120 roster`, then `200 curve`, and paste in the results (`edgeFor`, `styleEdge`, `trim`). `node ringside/balance.cjs 100` prints the report.
 - Your six submissions and AI weighting are kept as you set them.
 - Parry numbers are in `parry` in `data.js`.
 - Played on autopilot, careers that win the belt take about 19 to 22 fights.

@@ -1,6 +1,7 @@
 // Balance tools, run by hand after changing styles, moves, tendencies or the engine:
 //   node ringside/balance.cjs 100          report: style against style, finishes, and the win curve
 //   node ringside/balance.cjs 400 styles   prints new styleEdge values for local/game/data.js
+//   node ringside/balance.cjs 120 roster   prints new trim values, one per fighter
 //   node ringside/balance.cjs 300 curve    prints new edgeFor values for local/game/data.js
 require('../local/game/data.js');require('../local/game/engine.js')
 const M=MMA,S=Object.keys(M.styles);let sd=1
@@ -27,6 +28,15 @@ if(require.main===module){
   }
   for(const a of S)for(const b in E[a])E[a][b]=+E[a][b].toFixed(1)
   console.log(JSON.stringify(E))
+ }else if(job==='roster'){
+  const R=[...M.roster,require('../ringside/dom.js').fighter],T=M.trim
+  for(let it=0;it<4;it++){
+   const off={};for(const f of R)off[f.id]=0
+   for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const d=rate(R[i],R[j],N)-M.expected(R[i],R[j])/100;off[R[i].id]+=d/14;off[R[j].id]-=d/14}
+   for(const f of R)T[f.id]=(T[f.id]||0)+off[f.id]*(it<2?45:28)
+  }
+  for(const k in T)T[k]=+T[k].toFixed(1)
+  console.log(JSON.stringify(T))
  }else if(job==='curve'){
   const pts=[0,1,2,3,4,6,8,10,13,16,20,25,30,40].map(e=>{M.forceEdge=e;let t=0;for(const a of S)for(const b of S)for(let i=0;i<N;i++){M.forceEdge=i%2?e:-e;t+=i%2?f(mk(a,85),mk(b,85)):1-f(mk(b,85),mk(a,85))}t/=N;return [+(t/49*100).toFixed(1),e]})
   pts[0][0]=50;console.log(JSON.stringify(pts))

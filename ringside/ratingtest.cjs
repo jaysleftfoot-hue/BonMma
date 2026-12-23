@@ -4,15 +4,36 @@ for(const s of S)for(let o=55;o<=95;o+=5){
  const f=mk(s,o);assert(Math.abs(M.overall(f)-o)<=(o>90?6:3),s+' '+o+' reads '+M.overall(f))
  for(const k of M.STATS)assert(f[k]>=10&&f[k]<=99)
 }
-const at=s=>mk(s,90),feet=f=>(f.str+f.def+f.spd)/3,mat=f=>(f.wre+f.sub)/2
+const at=s=>mk(s,90),feet=f=>(f.str+f.def+f.spd)/3,mat=f=>(f.wre+f.sub+f.gof+f.gdf)/4
 for(const s of ['Boxer','Kickboxer'])assert(feet(at(s))-mat(at(s))>30,s)
 for(const s of ['Wrestler','Submission'])assert(mat(at(s))-feet(at(s))>8,s)
 assert(Math.abs(feet(at('All-rounder'))-mat(at('All-rounder')))<6)
-for(const f of [...M.roster,dom]){const o=M.overall(f);assert(o>80&&o<=100,f.name+o);assert(M.STATS.every(k=>f[k]>0))}
-for(const k of M.STATS)assert.equal(dom[k],M.ratings(dom.style,88)[k],'dom.js '+k)
+for(const f of [...M.roster,dom]){const o=M.overall(f);assert(o>=65&&o<=100,f.name+o);assert(M.STATS.every(k=>f[k]>0))}
+for(const k of M.STATS)assert.equal(dom[k],M.ratings(dom.style,95)[k],'dom.js '+k)
 const v=M.create('vance','renn',3,1);M.startRound(v,{area:'feet',tempo:'normal'},{area:'ground',tempo:'normal'})
 assert(M.odds(v,0,'jab')>M.odds(v,1,'jab')+.12)
 v.pos='guard';v.top=0;const top=M.odds(v,0,'pass');v.top=1;assert(M.odds(v,1,'pass')>top+.12)
+// offence and defence are separate on the feet and on the mat
+const base={style:'All-rounder',ai:{strike:1,grapple:1,sub:1},...M.ratings('All-rounder',80)},duel=(x,y)=>{const s=M.create({...base,id:'a',name:'A A'},{...base,id:'b',name:'B B'},3,1);M.startRound(s,{area:'feet',tempo:'normal'},{area:'feet',tempo:'normal'});Object.assign(s.f[0],x);Object.assign(s.f[1],y);return s}
+const at2=(pos,k,x,y)=>{const s=duel(x,y);s.pos=pos;s.top=['range','clinch'].includes(pos)?null:0;return M.odds(s,0,k)}
+for(const [pos,k,off,def] of [['range','cross','str','def'],['guard','gnp','gof','gdf'],['guard','pass','gof','gdf'],['mount','armbarT','sub','gdf']]){
+ const o=at2(pos,k,{},{});assert(at2(pos,k,{[off]:99},{})>o,k+off);assert(at2(pos,k,{},{[def]:99})<o,k+def)
+ for(const other of ['str','gof','sub'].filter(z=>z!==off))assert.equal(at2(pos,k,{[other]:99},{}),o)
+ for(const other of ['def','gdf'].filter(z=>z!==def))assert.equal(at2(pos,k,{},{[other]:99}),o)
+}
+// clinch defence is a hidden mix: both defences help, and one glaring hole hurts
+for(const k of ['elbow','trip']){const o=at2('clinch',k,{},{});assert(at2('clinch',k,{},{def:95})<o);assert(at2('clinch',k,{},{gdf:95})<o)}
+for(const k of ['elbow','trip'])for(const r of ['str','gof'])assert(at2('clinch',k,{[r]:99},{})>at2('clinch',k,{},{}),k+r)
+// jiu-jitsu decides which submissions exist for a fighter, by his real rating and not the staged one
+const known=id=>Object.keys(M.subNeed).filter(k=>M.knows(M.roster.find(f=>f.id===id),k)).length
+assert(known('renn')===10&&known('vance')<=3&&known('brusk')>known('quill')&&known('vance')>=2)
+for(const id of ['vance','renn']){const s=M.create(id,'callo',3,1);M.startRound(s,{area:'ground',tempo:'normal'},{area:'ground',tempo:'normal'});s.pos='guard';s.top=1;assert.equal(M.legal(s,0).includes('triangle'),id==='renn')
+ for(const pos of ['guard','side','mount','back'])for(const top of [0,1]){s.pos=pos;s.top=top;assert(M.legal(s,0).length>=3)}}
+assert(M.clinchDef({def:90,gdf:50},false)<M.clinchDef({def:75,gdf:72},false));assert(!Object.values(M.STAT_NAMES).some(n=>/clinch/i.test(n)))
+// fifteen fighters, five per specialty, spread out, and nobody's overall on the menu
+{const all=[...M.roster,dom];assert.equal(all.length,15);assert.equal(new Set(all.map(f=>f.id)).size,15);assert.equal(new Set(all.map(f=>f.name.split(' ').pop())).size,15)
+ for(const sp of M.specs){const g=all.filter(f=>f.spec===sp).map(M.overall);assert.equal(g.length,5);assert(Math.max(...g)-Math.min(...g)>=18,sp+g)}
+ const mean=(sp,k)=>all.filter(f=>f.spec===sp).reduce((t,f)=>t+f[k],0)/5;assert(mean('Boxing','str')>mean('Wrestling','str')+8&&mean('Wrestling','wre')>mean('Boxing','wre')+20&&mean('Jiu-jitsu','sub')>mean('Wrestling','sub')+8)}
 // Alex's win curve, then what the engine really does with it
 for(const [g,w] of [[0,50],[1,50.5],[9,55],[14,80]])assert.equal(M.winChance(g),w)
 for(let g=0;g<40;g++)assert(M.winChance(g+1)>M.winChance(g));assert.equal(M.winChance(-9),45)

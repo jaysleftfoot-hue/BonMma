@@ -6,15 +6,9 @@ const M=globalThis.MMA,STATS=M.STATS;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),last=n=>n.split(' ').pop();
 const template=id=>M.roster.find(f=>f.id===id)||(M.dom?.fighter.id===id?M.dom.fighter:null);
 
-// Prospects below the main roster. like picks existing art and the style, ovr is the hidden overall.
-const prospects=[
- {id:'p-hale', name:'Bix Hale',     nick:'Overtime',    like:'quill',ovr:79},
- {id:'p-soto', name:'Nico Soto',    nick:'Half Step',   like:'dunmo',ovr:77},
- {id:'p-aldo', name:'Pim Aldous',   nick:'The Clerk',   like:'renn',ovr:75},
- {id:'p-york', name:'Garth Yorke',  nick:'Barn Door',   like:'brusk',ovr:72},
- {id:'p-mann', name:'Lew Mannix',   nick:'First Shift', like:'vance',ovr:70},
-];
-const LADDER=['callo','brusk','dom','dunmo','renn','vance','quill','p-hale','p-soto','p-aldo','p-york','p-mann'];   // champion first
+// Everyone on the roster, best hidden overall first. That makes Dom the champion.
+const LADDER=[...M.roster.filter(f=>f.id!=='dom'),M.dom.fighter].sort((a,b)=>M.overall(b)-M.overall(a)).map(f=>f.id);
+const BASES=['vance','brusk','renn','dunmo','quill','callo'];   // styles to start from: the fighters with their own art
 const START=73;                                     // a new career fighter's hidden overall
 // A style sets the ceiling: a boxer can learn to survive on the mat, never to own it
 const cap=(c,k)=>clamp(107+M.styles[c.me.style].shape[STATS.indexOf(k)],40,99);
@@ -28,9 +22,10 @@ function migrate(c){
 const drills={
  striking:{name:'Striking', note:'Accuracy',        up:{str:1}},
  power:   {name:'Power',    note:'Harder shots',    up:{pow:1}},
- wrestling:{name:'Wrestling',note:'Takedowns, control',up:{wre:1,tdd:.7}},
- subs:    {name:'Jiu-jitsu',note:'Submissions',     up:{sub:1}},
- defence: {name:'Defence',  note:'Guard and parry', up:{def:1,spd:.5}},
+ wrestling:{name:'Wrestling',note:'Takedowns, control',up:{wre:1,gof:.5}},
+ subs:    {name:'Jiu-jitsu',note:'Submissions',     up:{sub:1,gof:.4}},
+ defence: {name:'Feet defense',note:'Guard and parry', up:{def:1,spd:.5}},
+  mat:     {name:'Ground defense',note:'Escapes, sprawl',up:{gdf:1,tdd:.7}},
  cardio:  {name:'Cardio',   note:'Gas tank, chin',  up:{car:1,chin:.34}},
  recover: {name:'Recover',  note:'Heal old damage', heal:12},
 };
@@ -46,6 +41,8 @@ function normalize(save){
   if(!c||typeof c!=='object'||![1,2].includes(c.v)||!c.me?.name||!template(c.base)||!Array.isArray(c.ladder)||!c.ladder.includes('me'))s.career=null;
   else{
     if(c.v===1)migrate(c);
+    // ratings added since this save was made start at the style's level
+    {const base=M.ratings(c.me.style,START);for(const k of STATS)if(typeof c.stats[k]!=='number')c.stats[k]=base[k]}
     c.ladder=c.ladder.filter(id=>id==='me'||fighter(id));
     for(const id of LADDER)if(id!==c.base&&!c.ladder.includes(id))c.ladder.push(id);   // fighters added in later versions
     c.sigs=(c.sigs||[]).filter(k=>M.moves[k]);
@@ -55,7 +52,7 @@ function normalize(save){
   return s;
 }
 const cleanName=n=>String(n||'').replace(/[^\p{L}\p{N} .'-]/gu,'').replace(/\s+/g,' ').trim().slice(0,22);
-const playable=(save)=>[...M.roster.filter(f=>f.id!=='dom').map(f=>f.id),'dom'].map(id=>({id,open:id!=='dom'||M.dom.available('career',save.unlocked)}));
+const playable=(save)=>[...BASES,'dom'].map(id=>({id,open:id!=='dom'||M.dom.available('career',save.unlocked)}));
 
 function start(save,{base,name}){
   const t=template(base);
@@ -70,10 +67,9 @@ const rank=(c,id='me')=>c.ladder.indexOf(id);
 const rankName=n=>n===0?'Champion':'#'+n;
 // Full engine record for an opponent. The champion and defences get harder over time.
 function fighter(id,c){
-  const p=prospects.find(p=>p.id===id),t=template(p?p.like:id);
+  const t=template(id);
   if(!t)return null;
   const f={...t,ai:{...t.ai}},more=c?.belt?Math.min(6,1+c.defenses):0;
-  if(p)Object.assign(f,{id:p.id,name:p.name,nick:p.nick,rig:{skin:p.like}},M.ratings(t.style,p.ovr));
   if(more)for(const k of STATS)f[k]=clamp(f[k]+more,10,99);
   return f;
 }

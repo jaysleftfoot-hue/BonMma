@@ -10,22 +10,28 @@ const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,subs:0,ctrl:0,points:0,
 function create(aId,bId,rounds=3,seed=Date.now()|0){
   // Takes a roster id or a whole fighter (career). start holds damage carried into the fight.
   const mk=x=>{const f=typeof x==='string'?M.roster.find(f=>f.id===x):x,z=f.start||{};return {...f,head:z.head??100,body:z.body??100,legs:z.legs??100,stam:100,stun:0,counter:0,streak:0,focus:0,fouls:0,rs:[],plan:null,order:null,switches:0}};
-  const pair=[mk(aId),mk(bId)];M.matchup(...pair,M.forceEdge).forEach((r,i)=>Object.assign(pair[i],r));   // see winCurve in data.js
+  const pair=[mk(aId),mk(bId)];pair.forEach(f=>f.bjj=f.sub);M.matchup(...pair,M.forceEdge).forEach((r,i)=>Object.assign(pair[i],r));   // see winCurve in data.js
   return {v:M.STATE,n:0,cue:[null,null],asked:[{},{}],lastAsk:[-9,-9],asks:[{all:0,small:0},{all:0,small:0}],locks:0,calls:[],seed,rounds,round:0,clock:R.roundSecs,f:pair,pos:'range',top:null,sub:null,stall:0,phase:'plan',edge:null,cards:M.judges.map(()=>[]),result:null};
 }
 const role=(s,i)=>s.sub?(s.sub.by===i?'subAtk':'subDef'):s.pos==='range'||s.pos==='clinch'?s.pos:s.pos+(s.top===i?'Top':'Bot');
-const legal=(s,i)=>Object.keys(M.moves).filter(k=>M.moves[k].from.includes(role(s,i)));
+const legal=(s,i)=>Object.keys(M.moves).filter(k=>M.moves[k].from.includes(role(s,i))&&M.knows(s.f[i],k));
 const cur=f=>f.rs[f.rs.length-1];
 
 // Hidden fatigue rate: 50 is neutral, and the gap grows as the rounds go by
 const leak=(s,f)=>1+(M.hidden(f,'fat')-50)/M.checks.leak*(1+(s.round-1)*.2);
 // Which ratings meet depends on where the fight is: hands on the feet, a mix in the clinch, grappling on the mat
+const ESCAPES=new Set(['getup','reguard','bridge','turnin']);
 function skills(s,k,m,a,d){
-  if(m.kind==='sub')return [a.sub-4,d.sub*.5+d.wre*.5,240];
-  if(m.kind==='grapple')return k==='takedown'||k==='trip'||k==='tieup'?[a.wre,d.tdd,240]:s.top==null?[(a.wre+a.spd)/2,(d.wre+d.tdd)/2,260]:[a.wre*.7+a.sub*.3,d.wre*.7+d.sub*.3,260];
+  const G=m.kind==='grapple';
+  if(m.kind==='sub')return [a.sub-4,d.sub*.5+d.gdf*.5,240];
+  if(k==='takedown')return [a.wre,d.tdd,240];
+  if(k==='trip'||k==='tieup')return [M.clinchOff(a,true),M.clinchDef(d,true),240];
+  if(k==='breakoff')return [M.clinchDef(a,true),M.clinchOff(d,true),260];
+  if(G&&ESCAPES.has(k))return [a.gdf,d.gof*.5+d.wre*.5,260];      // getting out is defence against his control
+  if(G)return [a.gof,d.gdf,260];
   if(s.pos==='range')return [a.str,d.def,190];
-  if(s.pos==='clinch')return [a.str*.55+a.wre*.45,d.def*.5+d.tdd*.5,210];
-  return [a.wre*.6+a.str*.4,d.wre*.6+d.def*.4,220];
+  if(s.pos==='clinch')return [M.clinchOff(a,false),M.clinchDef(d,false),210];
+  return [a.gof,d.gdf,220];
 }
 // Chance to land before the opponent's defensive choice is known
 function odds(s,i,k){
@@ -187,7 +193,7 @@ function step(s,mv0,mv1){
     if(B.tap){say(B.say,d,'end');return end(b,'Submission',hold)}
     if(A.release){s.sub=null;say(A.say,b,'move');return}
     let dA=A.grip*(.7+s.f[b].sub/250)*(.7+rnd(s)*.6)*(.6+.4*s.f[b].stam/100);
-    let dB=B.grip*(.7+(s.f[d].sub+s.f[d].wre)/500)*(.7+rnd(s)*.6)*(.55+.45*s.f[d].stam/100);
+    let dB=B.grip*(.7+(s.f[d].sub+s.f[d].gdf)/500)*(.7+rnd(s)*.6)*(.55+.45*s.f[d].stam/100);
     if(A.tight)dB*=.5;
     if(B.risk&&rnd(s)<B.risk)dB=8;
     tire(b,A.cost);tire(d,B.cost);
@@ -371,6 +377,6 @@ function think(s,i){
   for(const [k,v] of w)if((r-=v)<=0)return k;
   return w[0][0];
 }
-M.STATE=8;                                   // bump with any change to saved fight state
+M.STATE=9;                                   // bump with any change to saved fight state
 Object.assign(M,{create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,iq,adjust,adjustAI});
 }

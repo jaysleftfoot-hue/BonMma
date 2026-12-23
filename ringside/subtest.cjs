@@ -16,6 +16,7 @@ for(let [k,v] of Object.entries(cat)){
   let move=k==='kimuraB'?'kimura':k,who=v.bot?1-top:top,success=false
   for(let seed=1;seed<400&&!success;seed++){
    let s=MMA.create('renn','dunmo',3,seed*13077)
+   for(const f of s.f)f.bjj=99 // this test is about the animations, so both fighters know every technique
    MMA.startRound(s,{area:'ground',tempo:'normal'},{area:'ground',tempo:'normal'})
    s.pos=v.pos.toLowerCase();s.top=top
    assert(MMA.legal(s,who).includes(move),k)

@@ -23,7 +23,7 @@ assert(MMA.roster.some(f=>f.id==='dom'))
 assert.equal(C.start(save,{base:'dom',name:'X'}),null)
 act('open');assert(el('cbody').innerHTML.includes('Dom, locked'))
 act('base','vance');act('start')
-const c=save.career;assert(c.ladder.includes('dom'));assert.equal(c.ladder.length,12);assert.equal(C.rank(c),11)
+const c=save.career;assert(c.ladder.includes('dom'));assert.equal(c.ladder.length,15);assert.equal(C.rank(c),14);assert.equal(c.ladder[0],'dom')
 assert.equal(C.cleanName('  <b>Al$&  x</b> '),'bAl xb');assert.equal(C.cleanName(''),'')
 // unlock rule through the career, every result, both corners
 for(const corner of [0,1])for(const res of ['win','draw','loss']){
@@ -35,7 +35,7 @@ for(const corner of [0,1])for(const res of ['win','draw','loss']){
   assert.equal(C.finish(s,{...f,phase:'fight'},corner),null)
   assert(C.finish(s,f,corner));assert.equal(C.finish(s,f,corner),null)
   assert.deepEqual(s.unlocked,res==='win'?['dom']:[])
-  assert.equal(new Set(k.ladder).size,12)
+  assert.equal(new Set(k.ladder).size,15)
  }
  const back=C.normalize(JSON.parse(JSON.stringify(s)));assert.deepEqual(back,s)
  assert.equal(!!C.start(back,{base:'dom',name:''}),res==='win')

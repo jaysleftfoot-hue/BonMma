@@ -1,8 +1,8 @@
 // Demo is open. The career host saves the returned list of fighter IDs.
 const DomGuest=(()=>{
- const fighter={id:'dom',name:'Dom',nick:'The Dinner Demolisher',style:'Power wrestler',
-  // MMA.ratings('Power wrestler', 88). Change both together, see styles in local/game/data.js
-  str:78,pow:98,def:79,spd:78,chin:96,car:85,tdd:95,wre:97,sub:76,
+ const fighter={id:'dom',name:'Dom',nick:'The Dinner Demolisher',style:'Power wrestler',spec:'Wrestling',tag:'Power wrestler',
+  // MMA.ratings('Power wrestler', 95). Change both together, see styles in local/game/data.js
+  str:85,pow:99,def:86,spd:85,chin:99,car:92,tdd:99,wre:99,sub:83,gof:99,gdf:95,
   skin:'#f0a780',hair:'#281d22',ai:{strike:1.1,grapple:1.5,sub:.85},tend:{clinch:78,power:82},hidden:{iq:68,agg:76,fat:62}}
  function available(mode,unlocked=[]){return mode==='demo'||unlocked.includes('dom')}
  function afterFight({mode,unlocked=[],fight,playerCorner}){

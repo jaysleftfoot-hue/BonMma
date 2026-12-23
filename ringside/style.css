@@ -69,10 +69,16 @@ body{font:15px/1.24 system-ui,sans-serif;background:#08090c}
 #hud .damage{opacity:0}
 @media(prefers-reduced-motion:no-preference){#hud .damage{animation:healthLoss .42s ease-out}}
 @keyframes healthLoss{0%,28%{opacity:1}100%{opacity:0}}
-#app #picks #p-dom{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px}
-#app #picks #p-dom small{color:#ffdb71}
+/* Roster: three columns by specialty */
+#app #picks{align-items:start}
+#picks #slots{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#picks .spec{display:grid;gap:5px;min-width:0}#picks h3{margin:4px 0 0;font:700 13px/1.2 system-ui;text-align:center;color:#fff}
+#app #picks .spec button{min-height:46px;padding:4px 3px;font-size:15px}#app #picks .spec small{font-size:11px;line-height:1.15}
+#app #picks .me{background:#ee433c42;border-color:#ff7970;color:#fff}#app #picks .opp,#app #picks .opp[aria-pressed=true]{background:#2f86d650;border-color:#75caff;color:#fff}
+#app #menu .vs{grid-template-columns:minmax(0,1fr) 104px minmax(0,1fr)}#app #menu .vs span{font:500 13px/1.25 system-ui;white-space:nowrap;color:#fff}#app #menu .vs em{font:500 12px/1.3 system-ui}
+#app #picks #slots button{background:#12141e90;border-color:#ffffff42;color:#fff}#app #picks #slots #pickme[aria-pressed=true]{background:#ee433c70;border-color:#ff9a93}#app #picks #slots #pickopp[aria-pressed=true]{background:#2f86d670;border-color:#a5dcff}
+#app #picks #p-dom{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;column-gap:2px;text-align:left}
+#app #picks #p-dom::before{content:"";grid-row:1/3;width:34px;height:32px;background:url("DOM_ICON") center/contain no-repeat;image-rendering:pixelated}
+#app #picks #p-dom small{grid-column:2;color:#ffdb71}
 
-#app #picks #p-dom::before{content:"";width:48px;height:42px;flex:none;background:url("DOM_ICON") center/contain no-repeat;image-rendering:pixelated}
-#app #picks #p-dom small{text-align:left;font:700 13px/1.25 system-ui}
-#app #picks #p-dom small span{display:block;color:#eee;font:500 11px/1.3 system-ui}
 #app #over .pad{background:#1a1e27}
