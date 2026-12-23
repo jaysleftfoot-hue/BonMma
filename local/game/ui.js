@@ -174,7 +174,7 @@ if(!calm)setInterval(()=>{tick++;
 
 const hot=window.claude?.hot;
 hot?.snapshot(()=>({G}));
-const boot=d=>{if(d?.G&&(!d.G.s||d.G.s.v===M.STATE)&&d.G.plan)G=d.G;if(G.mode==='career'&&!save.career)G.screen='menu';show(G.screen)};
+const boot=d=>{if(d?.G&&(!d.G.s||d.G.s.v===M.STATE)&&d.G.plan)G=d.G;if(!M.features.career&&(G.mode==='career'||G.screen==='career')){G.mode='demo';G.screen='menu'}if(G.mode==='career'&&!save.career)G.screen='menu';show(G.screen)};
 globalThis.TOTT={get G(){return G},save,store,show,begin,esc,mmss,$};
 M.boot=()=>hot?.ready?hot.ready(boot):boot(hot?.data);   // career-ui.js starts the game once it has loaded
 }

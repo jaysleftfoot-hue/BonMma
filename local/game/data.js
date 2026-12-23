@@ -3,6 +3,8 @@
 // STYLES. Each number is how far that rating sits from the fighter's overall. A 90 boxer strikes at 97
 // and has a 50-odd ground game; a 90 wrestler is the reverse. use = what the style is judged on.
 // lift = small correction so equal overalls win equally often across the whole roster (from ringside/balance.cjs).
+// Career mode is finished but parked while the demo's gameplay is refined. Set to true to bring it back.
+const features = {career:false};
 const STATS = ['str','pow','def','spd','chin','car','tdd','wre','sub'];
 const STAT_NAMES = {str:'Striking',pow:'Power',def:'Defence',spd:'Speed',chin:'Chin',car:'Cardio',tdd:'TD defence',wre:'Wrestling',sub:'Subs'};
 const styles = {
@@ -218,5 +220,5 @@ const calls = {switches:2, gap:2, counter:.10};   // plan switches per round, ex
 
 const rules = {roundSecs:300, exchange:[13,24], stallLimit:5, foulRate:.012, foulPointAt:2, foulDQAt:4};
 const judges = ['Harlow','Pike','Santoro'];
-globalThis.MMA = {roster,styles,STATS,STAT_NAMES,ratings,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,rules,judges};
+globalThis.MMA = {features,roster,styles,STATS,STAT_NAMES,ratings,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,rules,judges};
 }

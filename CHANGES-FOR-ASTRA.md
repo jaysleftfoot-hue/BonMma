@@ -2,7 +2,9 @@
 
 Built on your commit 36aa9c0. Your art, rigs, jumbotron, HUD and submissions are unchanged except where listed. Now merged into `main`.
 
-Play it: open `BonMMA-Career.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.html` is still your original.
+Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.html` is still your original.
+
+**Current focus (from Alex): refine the demo's gameplay first.** Career mode is switched off for now (`features.career` in `local/game/data.js`), so parry art matters most. Signature strips and prospect looks can wait.
 
 ## Done from START-HERE section 4
 

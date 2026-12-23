@@ -41,6 +41,8 @@ for(const corner of [0,1])for(const res of ['win','draw','loss']){
  assert.equal(!!C.start(back,{base:'dom',name:''}),res==='win')
  if(res==='win'){assert(!back.career.ladder.includes('dom'));assert.deepEqual(back.unlocked,['dom'])}
 }
+// parked: the menu button follows the switch
+MMA.careerUI.label();assert.equal(el('gocareer').hidden,!MMA.features.career)
 // camp and signatures
 assert(!C.toggleSig(c,'jab'));c.rec[0]=2;assert(C.toggleSig(c,'jab'));assert(!C.toggleSig(c,'hook'))
 const str=c.stats.str;act('train','striking');assert(c.stats.str>str);act('train','power');act('train','subs');act('train','cardio');assert.equal(c.camp,0)

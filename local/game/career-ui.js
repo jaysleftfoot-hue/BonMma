@@ -21,6 +21,7 @@ function dress(){
 const record=r=>r[0]+'-'+r[1]+(r[2]?'-'+r[2]:'');
 function label(){
   const c=save.career;
+  $('gocareer').hidden=!M.features.career;
   $('gocareer').innerHTML=c?`Career<small>${esc(c.me.name)}, ${C.rankName(C.rank(c))}, ${record(c.rec)}${c.bout?'. Fight in progress':''}</small>`:'Start a career<small>Climb from the bottom of the division to the belt</small>';
 }
 function pair(){

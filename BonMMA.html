@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>BonMMA</title>
-<meta name="claude:search" content="A pixel-art mixed martial arts game for iPhone. Pick a fighter, choose feet, clinch or ground and a tempo before each round, then make quick decisions as the fight plays out with animated fighters and live commentary. Career mode climbs a 12-fighter division to the belt with training camps, rivals and signature moves. Arena look with a scoreboard. Also known as an MMA simulator or cage fighting career game.">
+<meta name="claude:search" content="A pixel-art mixed martial arts game for iPhone. Pick a fighter, choose feet, clinch or ground and a tempo before each round, then make quick decisions as the fight plays out with animated fighters and live commentary. Arena look with a scoreboard. Also known as an MMA simulator or cage fighting game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="BonMMA">
 
@@ -226,6 +226,8 @@ td:first-child,th:first-child{text-align:left}
 // STYLES. Each number is how far that rating sits from the fighter's overall. A 90 boxer strikes at 97
 // and has a 50-odd ground game; a 90 wrestler is the reverse. use = what the style is judged on.
 // lift = small correction so equal overalls win equally often across the whole roster (from ringside/balance.cjs).
+// Career mode is finished but parked while the demo's gameplay is refined. Set to true to bring it back.
+const features = {career:false};
 const STATS = ['str','pow','def','spd','chin','car','tdd','wre','sub'];
 const STAT_NAMES = {str:'Striking',pow:'Power',def:'Defence',spd:'Speed',chin:'Chin',car:'Cardio',tdd:'TD defence',wre:'Wrestling',sub:'Subs'};
 const styles = {
@@ -441,7 +443,7 @@ const calls = {switches:2, gap:2, counter:.10};   // plan switches per round, ex
 
 const rules = {roundSecs:300, exchange:[13,24], stallLimit:5, foulRate:.012, foulPointAt:2, foulDQAt:4};
 const judges = ['Harlow','Pike','Santoro'];
-globalThis.MMA = {roster,styles,STATS,STAT_NAMES,ratings,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,rules,judges};
+globalThis.MMA = {features,roster,styles,STATS,STAT_NAMES,ratings,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,rules,judges};
 }
 
 // Demo is open. The career host saves the returned list of fighter IDs.
@@ -1701,7 +1703,7 @@ if(!calm)setInterval(()=>{tick++;
 
 const hot=window.claude?.hot;
 hot?.snapshot(()=>({G}));
-const boot=d=>{if(d?.G&&(!d.G.s||d.G.s.v===M.STATE)&&d.G.plan)G=d.G;if(G.mode==='career'&&!save.career)G.screen='menu';show(G.screen)};
+const boot=d=>{if(d?.G&&(!d.G.s||d.G.s.v===M.STATE)&&d.G.plan)G=d.G;if(!M.features.career&&(G.mode==='career'||G.screen==='career')){G.mode='demo';G.screen='menu'}if(G.mode==='career'&&!save.career)G.screen='menu';show(G.screen)};
 globalThis.TOTT={get G(){return G},save,store,show,begin,esc,mmss,$};
 M.boot=()=>hot?.ready?hot.ready(boot):boot(hot?.data);   // career-ui.js starts the game once it has loaded
 }
@@ -1729,6 +1731,7 @@ function dress(){
 const record=r=>r[0]+'-'+r[1]+(r[2]?'-'+r[2]:'');
 function label(){
   const c=save.career;
+  $('gocareer').hidden=!M.features.career;
   $('gocareer').innerHTML=c?`Career<small>${esc(c.me.name)}, ${C.rankName(C.rank(c))}, ${record(c.rec)}${c.bout?'. Fight in progress':''}</small>`:'Start a career<small>Climb from the bottom of the division to the belt</small>';
 }
 function pair(){
