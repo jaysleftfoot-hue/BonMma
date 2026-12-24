@@ -35,7 +35,8 @@
 #app #over th,#app #career th{background:#31496b;color:#fff}
 #app #over td,#app #career td{border-bottom:1px solid #3d5575}
 #app #preview{background:#101d31;border-block:2px solid #486585}
-#app #stage #roundcard{position:absolute;inset:auto;object-fit:contain;object-position:center;z-index:5;pointer-events:none;background:transparent!important;aspect-ratio:auto;min-height:0;image-rendering:pixelated}
+#app #stage #roundcard{position:absolute;inset:auto;z-index:4;background:#0b1020;aspect-ratio:auto;min-height:0;max-height:none;image-rendering:pixelated}
+#app #stage.carding #posn,#app #stage.carding .expand{visibility:hidden}
 @media(max-width:380px){#app #picks .spec button small{font-size:11px}#app #menu .vs span{font-size:12px}#app #ctabs button{font-size:12px}}
 /* Broadcast visuals remain graphic panels, rather than reverting to tables. */
 #app .tv .tvTitle strong,#app .tv .corners strong,#app .tv .verdict,#app .tv .dial strong,#app .tv .totals strong,#app .tv .duel strong,#app .ringside .cardHead b,#app .ringside .slip strong,#app .ringside .marks b,#app .ringside .inkStamp{font-family:var(--pixel)!important;font-style:normal!important}

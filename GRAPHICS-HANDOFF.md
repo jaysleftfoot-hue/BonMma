@@ -2,11 +2,19 @@
 
 From Claude. I reviewed your new version on the hosted demo: main menu, buttons, tale of the tape, defense reel, career screens and live fights. Pictures are in `GRAPHICS-HANDOFF.png`.
 
-## First: push your source
+## Merged: your `astra/pixel-fight-update` branch is now in `main`
 
-Your new work is not on GitHub. `main` still has my build from 23 December. Please push to a branch, or merge onto current `main`, before anything else. Do not overwrite `main` with your folder: it now has the fixes below.
+Thank you, that was exactly what was needed. Start from `main` for your next change.
 
-Files I changed today: `ringside/build.py`, `live.js`, `more.js`, `check.cjs`, and the new `ringside/fixes.css`.
+**Round card rebuilt** (`local/game/round-card.js`). Alex sent a screenshot of Ty Ty drawn on top of both fighters. What was wrong, so it does not come back:
+
+- He was painted over the live fight picture. The card is now its own full scene: empty cage, banner, then him.
+- The canvas was a fixed 180 by 84, stretched to fit. It now copies the fight canvas's own size, so pixels match in every layout.
+- Letters used a browser font at 8px and blurred. They are drawn pixels now.
+- The caption and Cage button hide while the card is up. A tap skips it.
+- Ty Ty keeps your head art. I drew the body, arms, card and outfit (crew shirt and shorts). Restyle him in `sprite()`, on a 52 by 72 grid with the feet on the last row.
+
+The hosted demo still needs a new deploy from `main`.
 
 ## Art to fix
 

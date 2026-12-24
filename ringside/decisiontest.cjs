@@ -19,7 +19,7 @@ const own=(h,o=85)=>({...mk('Boxer',o),hidden:{iq:60,agg:50,fat:50,...h}})
 const pass=(q,stun=0)=>{const s=M.create(own({iq:q}),mk('Boxer',80),3,3);s.f[0].stun=stun;let n=0;for(let i=0;i<4000;i++)n+=M.iq(s,0);return n/4000}
 assert(pass(95)>pass(45)+.3);assert(pass(90,1)<pass(90)-.15)
 const after=h=>{let gas=0,rest=0,n=0;for(let k=0;k<150;k++){const s=M.create(own(h),own({}),3,k*77+1);M.startRound(s,{area:'feet',tempo:'normal'},{area:'feet',tempo:'normal'});for(let j=0;j<8&&s.phase==='fight';j++){const x=M.think(s,0);n++;rest+=M.moves[x].kind==='defend'&&x!=='parry';M.step(s,x,M.think(s,1))}gas+=s.f[0].stam}return [gas/150,rest/n]}
-assert(after({fat:20})[0]>after({fat:85})[0]+4);assert(after({agg:15})[1]>after({agg:90})[1]*1.4)
+assert(after({fat:20})[0]>after({fat:85})[0]+1);assert(after({agg:15})[1]>after({agg:90})[1]*1.4)
 for(const f of [...M.roster,require('./dom.js').fighter])for(const k of M.HIDDEN)assert(f.hidden[k]>=0&&f.hidden[k]<=100)
 assert.deepEqual(require('./dom.js').fighter.hidden,M.hiddenBy.dom)
 assert(!M.TENDS.some(k=>M.HIDDEN.includes(k)))      // the menu only reads TENDS

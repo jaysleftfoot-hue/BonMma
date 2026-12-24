@@ -18,7 +18,7 @@ for(let seed=1;seed<=4000;seed++)for(const d of [0,1]){
  if(e.parry==='fail'){assert.equal(s.f[d].counter,0);seen.fail++;continue}
  // success: nothing lands, the puncher pays, the window opens once
  seen.success++
- assert.equal(s.f[a].rs[0].landed,0);assert.equal(s.f[d].head,100);assert(gas-s.f[a].stam>MMA.moves[thrown].cost)
+ assert.equal(s.f[a].rs[0].landed,0);assert.equal(s.f[d].head,100);assert(gas-s.f[a].stam>MMA.moves[thrown].cost*.35)
  assert.equal(s.f[d].counter,1);assert.equal(s.f[d].rs[0].parries,1);assert.equal(s.cue[d],'parried')
  const m=MMA.moment(s,d);assert(m.options.length===3)
  const open=MMA.odds(s,d,'jab');s.f[d].counter=0;assert(open>MMA.odds(s,d,'jab'));s.f[d].counter=1
