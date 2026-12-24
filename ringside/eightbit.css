@@ -152,3 +152,50 @@ html #app #menu #picks .shut i{font-size:12px}
 html #app #menu #fightDeck #start{font-size:13px!important}
 html #app #menu #fightDeck{margin-top:3px}
 html #app:not(.theater) #menu #tcv{height:clamp(125px,40vw,215px);object-fit:contain}
+
+/* Give the actions first claim on space, then fit the cage and commentary. */
+html #app #acts{max-height:none;gap:4px;padding:5px 7px 6px;flex:0 0 auto;overflow:visible}
+html #app #acts :is(.row,.three,.choices){gap:4px}
+html #app #acts button:not(.quiet){min-height:42px;padding:7px 5px!important;line-height:1.2!important}
+html #app #acts button.area{font-size:10px!important}
+html #app #acts button.tempo{font-size:clamp(7px,2.1vw,9px)!important;padding-inline:1px!important}
+html #app #acts button small{margin:1px 0 0!important;font-size:15px!important;line-height:1!important}
+html #app #acts p,html #app #acts #read>div{font-size:16px!important;line-height:1!important}
+html #app #acts .pace-line{color:#ffda72}
+html #app #acts h2{font-size:11px!important;line-height:1.35!important}
+html #app #acts .mat-cue{border:0!important;box-shadow:none!important;padding:3px!important;font:17px/1 "Bon Text"!important}
+html #app #acts .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+html #app #acts .choices:not(.many)>:last-child:nth-child(odd){grid-column:1/-1}
+html #app #acts .choices .opt4{font-size:clamp(8px,2.3vw,10px)!important;text-align:center;padding:7px!important;overflow-wrap:anywhere}
+html #app #acts .choices.many{grid-template-columns:repeat(3,minmax(0,1fr))}
+html #app #acts .many .opt4{font:18px/1 "Bon Text"!important}
+html #app #acts .many .opt4 small{font-size:14px!important}
+html #app #acts #instinct{font-size:9px!important;min-height:38px}
+html #app #log{min-height:0;flex:1 1 32px;padding:2px 8px}
+@media(orientation:portrait),(min-height:571px){
+ html #app:not(.focus) #stage{flex:0 1 auto;min-height:110px;display:flex;flex-direction:column}
+ html #app:not(.focus) #stage canvas{min-height:0;flex:0 1 auto}
+ html #app:not(.focus) #videoboard svg{max-height:14dvh}
+ html #app:not(.focus) #hud svg{max-height:11dvh}
+ html #app:not(.focus) #fwrap:has(.choices) #log{display:none}
+ html #app:not(.focus) #fwrap:has(.many) #videoboard{display:none}
+ html #app:not(.focus) #fwrap:has(.choices) #stage{flex-grow:1}
+ html #app:not(.focus) #fwrap:has(.choices) #stage canvas{flex-grow:1;object-fit:contain}
+ html #app:not(.focus) #fwrap{overflow-y:auto}
+}
+html #app #career .pad:has(#cfight){gap:5px;padding:6px 9px}
+html #app #career #cbody .foe{min-height:48px;padding:6px 10px!important;font-size:18px!important;gap:4px!important}
+html #app #career #cbody .foe small{margin-top:1px!important;font-size:15px!important}
+html #app #career .bout-info summary{padding:5px;color:var(--gold);cursor:pointer}
+html #app #career:has(#cfight) #ccv{height:min(21dvh,43vw)}
+html #app #menu #picks>button:not(.quiet){min-height:50px;padding:4px 1px!important;gap:0}
+html #app #menu #picks>button img{height:30px;width:30px}
+html #app #menu .arcade-setup{gap:5px;padding:5px 7px}
+html #app #menu #rulesPanel{gap:4px}
+html #app #menu #rulesPanel button{padding:7px 4px!important;font-size:9px!important;min-height:40px}
+html #app #menu #fightDeck{min-height:45px;padding-top:4px}
+@media(max-height:700px) and (orientation:portrait){
+ html #app:not(.theater) #menu #tcv{height:19dvh}
+ html #app #acts .opt{display:none}
+ html #app:not(.focus) #fwrap:has(.mat) #videoboard{display:none}
+}

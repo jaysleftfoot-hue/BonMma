@@ -144,12 +144,11 @@ function buttons(){
   if(s.phase==='fight'){
     if(ask){
       el.innerHTML=`<h2>${esc(ask.title)}</h2>${ask.mat?`<p class="mat-cue">${esc(ask.cue||"Watch their movement")}${ask.opening?" · Opening!":""}</p>`:""}${tip?says('“'+ask.options.find(o=>o.id===tip).name+'!”'):''}${G.clock?`<div id="tm"><u style="animation:drain ${G.clock}s linear forwards"></u></div>`:''}`+
-        `<div class="${ask.options.length>3?'four':''}" style="display:grid;gap:6px">${ask.options.map(o=>`<button class="opt4" id="o-${o.id}" data-call="${o.id}">${o.name}<small>${ask.mat?`${o.hint||o.kind} · ${o.net>0?"+":""}${o.net} gas${o.repeat?" · repeated":o.setup?" · creates opening":""}`:o.note}</small></button>`).join('')}</div>${ask.mat?'<button id="instinct">Go on instinct</button>':""}`;return}
+        `<div class="choices ${ask.mat?'mat':''} ${ask.options.length>8?'many':''}">${ask.options.map(o=>`<button class="opt4" id="o-${o.id}" data-call="${o.id}">${o.name}<small>${ask.mat?`${o.repeat?"Repeat":o.setup?"Setup":o.hint||o.kind} · ${o.net>0?"+":""}${o.net} gas`:o.note}</small></button>`).join('')}</div>${ask.mat?'<button id="instinct">Go on instinct</button>':""}`;return}
     const [a,b]=s.f,where=p=>M.areas[p.area].name.toLowerCase(),sw=a.switches;
     el.innerHTML=`<p class="${s.edge===0?'edge':''}">You ${where(a.plan)}, ${last(b)} ${where(b.plan)}: ${s.edge===0?'you have the edge':s.edge===1?'they have the edge':'even'}</p>
      <div class="three">${Object.entries(M.areas).map(([k,x])=>`<button class="area" id="a-${k}" data-area="${k}" aria-pressed="${a.plan.area===k}" ${!sw&&a.plan.area!==k?'disabled':''}>${x.name}</button>`).join('')}</div>
-     <p style="color:var(--dim)">${sw?sw+' plan switch'+(sw>1?'es':'')+' left this round':'No plan switches left this round'}</p>
-     <p class="locked-pace">Pace locked: ${M.tempos[a.plan.tempo].name}</p>
+     <p class="pace-line">${sw} switch${sw===1?"":"es"} left · Pace locked: ${M.tempos[a.plan.tempo].name}</p>
      <div class="row"><button id="pause">${paused?'Resume':'Pause'}</button><button id="horn">Skip to horn</button></div>`;return}
   const read=M.lean(s,1),fit=a=>{const v=M.fit(s,0,a);return v>5?'Your edge':v<-5?'Their edge':'Even'};
   const pt=planAdvice();
