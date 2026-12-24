@@ -5,7 +5,7 @@ const M = globalThis.MMA, R = M.rules;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=s=>{let t=s.seed=(s.seed+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 const pick=(s,a)=>a[Math.floor(rnd(s)*a.length)];
-const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,subs:0,ctrl:0,points:0,tries:0,parries:0,kicks:0,slams:0,body:0});
+const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,subs:0,ctrl:0,points:0,tries:0,parries:0,kicks:0,slams:0,body:0,combo:0});
 
 function create(aId,bId,rounds=3,seed=Date.now()|0){
   // Takes a roster id or a whole fighter (career). start holds damage carried into the fight.
@@ -119,7 +119,7 @@ function step(s,mv0,mv1){
 
   function exchange(){
     const df=[0,1].map(i=>M.moves[mv[i]].kind==='defend'?M.moves[mv[i]]:null);
-    let busy=false;
+    let busy=false;const exposed=[0,0],acted=[!!df[0],!!df[1]];
     for(const i of [0,1])if(df[i]){const f=s.f[i];f.stam=clamp(f.stam+df[i].rec*f.car/75,0,100);if(df[i].cost)tire(i,df[i].cost);
       if(df[i].parry){cur(f).tries++;say(df[i].say,i,'def',df[i].pose,{parry:'attempt'})}else say(df[i].say,i,'def',df[i].pose)}
     const init=i=>s.f[i].spd+(M.hidden(s.f[i],'agg')-50)*.4+rnd(s)*50-(s.f[i].stun?25:0);
@@ -127,8 +127,10 @@ function step(s,mv0,mv1){
     for(const i of order){
       const m=M.moves[mv[i]];
       if(df[i]||s.phase!=='fight')continue;
+      acted[i]=true;
       if(s.sub||!m.from.includes(role(s,i)))continue;           // the other fighter got there first
       const a=s.f[i],d=s.f[1-i],g=df[1-i];let p=clamp(odds(s,i,mv[i])-(g?.vs[m.kind]||0),.03,.96);
+      if(m.kind==='strike'&&exposed[i])p=clamp(p+exposed[i],.03,.96);   // he overreached in his run
       tire(i,m.cost);
       if(m.kind==='strike'&&s.pos==='range')a.streak=mv[i] in M.parry.fits?a.streak+1:Math.max(0,a.streak-1);
       const read=g?.parry&&m.kind==='strike';
@@ -145,8 +147,10 @@ function step(s,mv0,mv1){
       if(m.kind==='strike'){
         if(!read)cur(a).thrown++;
         if(s.pos==='range'&&rnd(s)<R.foulRate){foul(i);busy=true;continue}
-        if(!ok){say(pick(s,use.miss),i,'miss',use.pose,{target:use.target});continue}
-        busy=true;hurt(i,use,g,(riposte?M.parry.counter.out:1)*(a.sigs?.includes(mv[i])?M.signature.out:1));
+        const ranged=s.pos==='range';
+        if(!ok)say(pick(s,use.miss),i,'miss',use.pose,{target:use.target});
+        else{busy=true;hurt(i,use,g,(ranged?M.flow.dmg:1)*(riposte?M.parry.counter.out:1)*(a.sigs?.includes(mv[i])?M.signature.out:1))}
+        if(ranged)run(i,ok,g,acted,exposed);
       }else if(m.kind==='grapple'){
         if(!ok){say(pick(s,m.miss),i,'miss',m.pose);continue}
         busy=true;const [pos,w]=m.to;s.pos=pos;s.top=w==='me'?i:w==='you'?1-i:null;
@@ -160,6 +164,28 @@ function step(s,mv0,mv1){
       }
     }
     s.stall=s.pos==='range'||busy?0:s.stall+1;
+  }
+
+  // FLOW: strike after strike until the fighter stops himself, runs into something or the position changes
+  function run(i,hit,g,acted,exposed){
+    const a=s.f[i],F=M.flow;let landed=+hit;
+    for(let n=1;n<F.max&&s.phase==='fight'&&s.pos==='range';n++){
+      const last=mv[i],k=follow(s,i,{last,hit,n,guard:g,waiting:!acted[1-i]});
+      if(!k)break;
+      const m=M.moves[k],d=s.f[1-i],link=F.after[last]?.[k]??F.none;
+      mv[i]=k;tire(i,m.cost);
+      let p=odds(s,i,k)-(g?.vs.strike||0)+(link-1)*F.fit;
+      if(iq(s,1-i))p-=F.read*n+(k===last?F.again:0);
+      const zone=M.target.hit[k]?aimAt(s,i,g):null,name=m.name.toLowerCase();if(zone==='body')p+=M.target.land;
+      const ok=rnd(s)<clamp(p,.03,.96),fill=t=>{t=t.replace('{m}',name);return t[0].toUpperCase()+t.slice(1)},extra={flow:n,link};
+      const use={...m,ko:m.ko*F.ko,...(zone==='body'?{area:'body',ko:0,dmg:m.dmg*M.target.out,pose:'bodyPunch'}:{}),target:zone||undefined,extra,
+        hit:(zone==='body'&&hit?F.body:!hit?(zone==='body'?M.target.hit[k]:m.hit):n>1?F.hit2:F.hit1).map(fill)};
+      cur(a).thrown++;
+      if(ok){landed++;hurt(i,use,g,F.dmg*(hit?F.out:1)*(a.sigs?.includes(k)?M.signature.out:1))}
+      else{say(fill(pick(s,F.short)),i,'miss',use.pose,{target:use.target,...extra});exposed[1-i]=F.expose}
+      hit=ok;
+    }
+    cur(a).combo=Math.max(cur(a).combo||0,landed);
   }
 
   // Fighter i throws k at someone looking to parry. True if it is parried. Emits its own event either way.
@@ -180,7 +206,7 @@ function step(s,mv0,mv1){
     if(m.area==='body')tire(1-i,dmg*.5);
     cur(a).dmg+=dmg;cur(a).landed++;if(HABIT[m.id]==='kicks')cur(a).kicks++;
     if(m.target==='body')cur(a).body++;
-    say(sig(a,m.id)+pick(s,m.hit),i,m.dmg>=10?'big':'hit',m.pose,{target:m.target});
+    say(sig(a,m.id)+pick(s,m.hit),i,m.dmg>=10?'big':'hit',m.pose,{target:m.target,...m.extra});
     const standing=s.top==null;
     if(m.area==='head'&&standing&&m.ko){
       const k=m.ko*(a.pow/80)*(1+(100-d.head)/45)*(1.8-d.chin/100)*(g?.35:1)*(d.stun?1.7:1);
@@ -292,7 +318,7 @@ function choose(s,i,m,pick,manual=false){
   const o=M.moments[m.id].options[pick],f=s.f[i],d=s.f[1-i];
   const {n,move,pull={},land,open,out,gas,rest,beats,aim}=o,p={...pull};
   const weak=d.legs<d.body?'legs':'body',zone=o.zone||(aim&&weak==='body'?'body':undefined);
-  if(aim&&weak==='body')for(const k of ['jab','cross','uppercut','overhand','onetwo','crossupper','jabover'])p[k]=2;
+  if(aim&&weak==='body')for(const k of ['jab','cross','uppercut','overhand'])p[k]=2;
   if(aim)for(const k in M.moves)if(M.moves[k].area===(d.legs<d.body?'legs':'body'))p[k]=aim;
   f.order={zone,id:pick,name:o.name,n,move,pull:p,land,open,out,gas,rest,beats};
   f.stam=clamp(f.stam+(o.stam||0),0,100);
@@ -363,7 +389,7 @@ function planAI(s,i){
 // Which habit a move belongs to
 for(const k in M.moves)M.moves[k].id=k;
 const HABIT={jab:'jab',cross:'power',hook:'power',elbow:'power',dirty:'power',gelbow:'power',upelbow:'power',rain:'finish',gnp:'agg',body:'body',knee:'body',legkick:'kicks',bodykick:'kicks',headkick:'kicks',
-  takedown:'shoot',trip:'shoot',onetwo:'jab',crossupper:'power',jabover:'power',uppercut:'power',overhand:'power',backfist:'power',superman:'power',liver:'body',teep:'kicks',calfkick:'kicks',spinkick:'kicks',wheelkick:'kicks',questionkick:'kicks',flyknee:'kicks',single:'shoot',blast:'shoot',anklepick:'shoot',suplex:'shoot',slam:'shoot',hiptoss:'shoot',tieup:'clinch',breakoff:'scramble',getup:'scramble',turnin:'scramble',bridge:'scramble',reguard:'subs',takeback:'subs',parry:'parry'};
+  takedown:'shoot',trip:'shoot',uppercut:'power',overhand:'power',backfist:'power',superman:'power',liver:'body',teep:'kicks',calfkick:'kicks',spinkick:'kicks',wheelkick:'kicks',questionkick:'kicks',flyknee:'kicks',single:'shoot',blast:'shoot',anklepick:'shoot',suplex:'shoot',slam:'shoot',hiptoss:'shoot',tieup:'clinch',breakoff:'scramble',getup:'scramble',turnin:'scramble',bridge:'scramble',reguard:'subs',takeback:'subs',parry:'parry'};
 const habit=(f,k)=>{const h=HABIT[k]||(M.moves[k].kind==='sub'?'subs':null);return h?2**((M.tend(f,h)-50)/M.checks.pull):1};
 // The fight IQ check. Smarter fighters read the situation; tired or hurt fighters fall back on habit.
 function iq(s,i){const f=s.f[i],q=M.checks.iq;return rnd(s)<clamp(q.base+(M.hidden(f,'iq')-q.at)/q.per-(f.stun?q.stun:0)-(f.stam<30?q.tired:0),.1,.92)}
@@ -391,6 +417,7 @@ function think(s,i){
       if(f.streak>=2&&k in M.parry.fits)v*=M.parry.habit;
       if(f.counter&&m.kind==='strike')v*=2.5;
       if(f.sigs?.includes(k))v*=M.signature.love;
+      if(sharp&&s.pos==='range')v*=M.flow.lead[k]||1;
       if(k==='standup')v*=.1;
       if(k==='breakoff')v*=.5;
     }
@@ -402,6 +429,32 @@ function think(s,i){
   for(const [k,v] of w)if((r-=v)<=0)return k;
   return w[0][0];
 }
-M.STATE=12;                                   // bump with any change to saved fight state
-Object.assign(M,{create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,iq,adjust,adjustAI});
+// FLOW, the decision. Returns the next strike, or null to stop. at: {last, hit, n strikes so far, guard, waiting}
+function follow(s,i,at){
+  const f=s.f[i],d=s.f[1-i],F=M.flow,O=f.order||{},sharp=iq(s,i),tired=f.stam<30;
+  let go=F.go+(at.hit?F.hit:F.miss)+F.deep*(at.n-1)+(M.hidden(f,'agg')-50)/F.agg+F.tempo[f.plan.tempo]+(d.stun?F.hurt:0);
+  if(O.rest!=null)go+=O.rest<1?.08:-.15;
+  if(sharp){
+    if(tired)go+=F.tired;
+    if(at.guard||!at.hit&&at.waiting)go+=F.shut;else if(at.hit)go+=F.open;
+  }else go+=(M.tend(f,'finish')-50)/400;
+  if(f.stam<8||rnd(s)>=clamp(go,.03,.9))return null;
+  const w=legal(s,i).filter(k=>M.moves[k].kind==='strike').map(k=>{
+    const m=M.moves[k],fit=F.after[at.last]?.[k]??F.none;
+    let v=odds(s,i,k)*(m.dmg/8)*(O.pull?.[k]??1)*(f.sigs?.includes(k)?M.signature.love:1);
+    if(tired)v*=8/(m.cost+6);
+    if(!sharp)return [k,(v*habit(f,k)**1.5*(k===at.last?1.5:1)*fit**.4)**1.2];
+    v*=fit**1.6*habit(f,k)**.6;                                   // what the last strike set up comes first
+    if(at.guard?.vs.strike>.1)v*=m.area==='head'&&!M.target.hit[k]?.5:m.area==='head'?1:1.8;   // hands up: go low
+    if(m.area!=='head'&&d[m.area]<45)v*=1.6;                      // finish what is already failing
+    if(d.stun)v*=m.area==='head'?1.7:.5;                          // hurt: stay on the head
+    if(m.cost>=10&&!d.stun&&!at.hit)v*=.3;                        // no big swings off a miss
+    return [k,v**1.7];
+  });
+  let r=rnd(s)*w.reduce((t,x)=>t+x[1],0);
+  for(const [k,v] of w)if((r-=v)<=0)return k;
+  return w[0][0];
+}
+M.STATE=13;                                   // bump with any change to saved fight state
+Object.assign(M,{create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,follow,iq,adjust,adjustAI});
 }

@@ -5,9 +5,9 @@ function sheet(k){
  if(!loaded[k]){const im=new Image;loaded[k]=im;im.src=artURLs[k]}
  return loaded[k]
 }
-const labels={crossupper:'Cross-uppercut',jabover:'Jab-overhand',legkick:'Low kick',headkick:'High kick',liver:'Liver shot',onetwo:'One-two',backfist:'Spinning backfist',superman:'Superman punch',calfkick:'Calf kick',spinkick:'Spinning back kick',wheelkick:'Wheel kick',flyknee:'Flying knee',questionkick:'Question mark kick',single:'Single leg',blast:'Blast double',anklepick:'Ankle pick',slam:'Body lock slam',hiptoss:'Hip toss',gnp:'Ground punch',gelbow:'Ground elbow',fightarm:'Hand fight',jam:'Bicep jam',control:'Posture control',cover:'Cover up',blockC:'Clinch block',sprawlC:'Clinch sprawl',dirty:'Short uppercut',upelbow:'Elbow from guard',standup:'Disengage',getup:'Get up',reguard:'Recover guard',turnin:'Turn in',down:'Knockdown',ko:'Knockout',rain:'Mounted barrage',win:'Victory'}
+const labels={legkick:'Low kick',headkick:'High kick',liver:'Liver shot',backfist:'Spinning backfist',superman:'Superman punch',calfkick:'Calf kick',spinkick:'Spinning back kick',wheelkick:'Wheel kick',flyknee:'Flying knee',questionkick:'Question mark kick',single:'Single leg',blast:'Blast double',anklepick:'Ankle pick',slam:'Body lock slam',hiptoss:'Hip toss',gnp:'Ground punch',gelbow:'Ground elbow',fightarm:'Hand fight',jam:'Bicep jam',control:'Posture control',cover:'Cover up',blockC:'Clinch block',sprawlC:'Clinch sprawl',dirty:'Short uppercut',upelbow:'Elbow from guard',standup:'Disengage',getup:'Get up',reguard:'Recover guard',turnin:'Turn in',down:'Knockdown',ko:'Knockout',rain:'Mounted barrage',win:'Victory'}
 const title=k=>k.endsWith('-body')?title(k.slice(0,-5))+' to the body':k.replace(/^(.*?)(guard|side|mount|back)?$/,(_,a,b)=>(labels[a]||a[0].toUpperCase()+a.slice(1))+(b?' · '+b:''))
-const reel=[...new Set(['jab','cross','uppercut','overhand','legkick','headkick','spinkick','wheelkick','questionkick','flyknee','teep','onetwo','crossupper','jabover','jab-body','cross-body','uppercut-body','overhand-body','onetwo-body','crossupper-body','jabover-body','suplex','slam','jamguard','gnpguard','coverguard','gelbowguard','upelbow','sweep',...Object.keys(tracks)])].filter(k=>!M.retired.includes(k))
+const reel=[...new Set(['jab','cross','uppercut','overhand','legkick','headkick','spinkick','wheelkick','questionkick','flyknee','teep','jab-body','cross-body','uppercut-body','overhand-body','suplex','slam','jamguard','gnpguard','coverguard','gelbowguard','upelbow','sweep',...Object.keys(tracks)])].filter(k=>!M.retired.includes(k)&&!/^(onetwo|crossupper|jabover)/.test(k)) // preset combos are gone, see MMA.flow
 picker.innerHTML='<option value="motion">Fight exchanges</option>'+picker.innerHTML+'<optgroup label="Individual exchanges">'+reel.map(k=>'<option value="m-'+k+'">'+title(k)+'</option>').join('')+'</optgroup>'
 const choose=picker.onchange
 let single=null
@@ -46,11 +46,11 @@ function exchange(menu,v,acts,t){
  else if(tracks[action+pos])k=action+pos
  else if(pos==='clinch'&&tracks[action+'C'])k=action+'C'
  if(!tracks[k])return
- const p=Math.min(1,t/(kind==='def'?37:kind==='big'?70:53))
+ const p=Math.min(1,t/(e.flow?(kind==='big'?50:36):kind==='def'?37:kind==='big'?70:53)) // linked strikes play quicker
  let j=Math.floor(40*p),avoid=0
  if(kind==='miss'){
   if(['gnp','gelbow','rain'].includes(action))k='jam'+pos
-  else if(['jab','cross','hook','dirty','elbow','knee','onetwo','crossupper','jabover','uppercut','overhand','backfist','superman'].includes(action))avoid=Math.round(7*Math.sin(Math.PI*p))
+  else if(['jab','cross','hook','dirty','elbow','knee','uppercut','overhand','backfist','superman'].includes(action))avoid=Math.round(7*Math.sin(Math.PI*p))
   else j=Math.round(12*Math.sin(Math.PI*p))
  }
  return [k,lead,reduce?kind==='miss'?0:kind==='move'||k==='down'?40:16:j,avoid]

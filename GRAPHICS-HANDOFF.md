@@ -42,6 +42,10 @@ Check each fix with a fighter in both corners, and with Dom, who uses baked shee
 
 Keep `fixes.css` loaded last in `build.py`.
 
+## New: strikes now flow, no preset combos
+
+One-two, Cross-uppercut and Jab-overhand are gone as moves. Fighters chain single strikes instead. Please remove those names, and the clips built on them, from the dropdown when you merge. What I need from you is in the Flow section of `CHANGES-FOR-ASTRA.md`: start poses that pick up from the previous strike, and a home for your double-slip clips.
+
 ## Still open: signature art
 
 Named signatures reuse the base move. "Dinner Is Served", Dom's body lock slam, is the best one to draw first.

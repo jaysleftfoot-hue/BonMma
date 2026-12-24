@@ -12,7 +12,7 @@ for(let seed=1;seed<=4000;seed++)for(const d of [0,1]){
  if(['sprawl','takedown'].includes(thrown)){assert.equal(done.length,0);assert.equal(s.f[d].counter,0);seen.none++;continue}
  if(!done.length)continue
  const e=done[0];assert.equal(e.versus,thrown);assert.equal(e.who,d);assert.equal(e.kind,'parry')
- assert.equal(s.f[a].rs[0].thrown,1)
+ assert.equal(s.f[a].rs[0].thrown,1+ev.filter(x=>x.who===a&&x.flow&&x.link!=null&&x.action!=='parry').length)
  assert.equal(e.view.board[a].thrown,1)
  if(thrown.includes('kick')){assert.equal(e.parry,'fail');seen.kick++}
  if(e.parry==='fail'){assert.equal(s.f[d].counter,0);seen.fail++;continue}

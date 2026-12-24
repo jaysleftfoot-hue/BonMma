@@ -15,7 +15,7 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 - **Redrawn:** `jab` and `cross` now replace your originals in the bank, with a bigger wind-up, full extension and a knockback. `legkick` and `headkick` are new paired tracks that replace the old strike-sheet versions in fights.
 - **Head or body:** the engine picks the target of every punch thrown at range. The event carries `target: 'head'` or `'body'`. Every punch and combo has a second track for the body, named `jab-body`, `cross-body` and so on.
 - **Punches to learn:** `uppercut`, `overhand`
-- **Combinations of those four punches:** `onetwo`, `crossupper`, `jabover`
+- **No preset combinations any more** (`onetwo`, `crossupper`, `jabover` are gone). See Flow below.
 - **Special kicks:** `teep`, `spinkick`, `wheelkick`, `questionkick`, `flyknee`
 - **Takedowns:** `single`, `blast`, `anklepick`, `suplex`, `slam`, `hiptoss`
 - **Switched off, not deleted:** hook, body shot, body kick, liver shot, spinning backfist, superman punch, calf kick. See `retired` in `data.js`. No art is needed for these.
@@ -51,6 +51,16 @@ Please polish any that look stiff. Contact points are in `HITS` in `constraints.
 - Everyone has the basics: jab, cross, low kick, high kick. On top, a fighter carries up to two learned punches and two learned kicks. See `types` and `kits` in `data.js`.
 - Everyone also has one named signature, in `signatures`. They reuse the base move's animation for now. **Signature art is the most fun thing left to draw:** Dom's is "Dinner Is Served", a body lock slam. Career players name their own, so those stay on the shared art.
 
+## Flow (24 December)
+
+Alex wants no preset combos. After every strike on the feet the engine decides whether to throw another, and which one. Fight IQ matters most: a smart fighter follows with what the last strike set up, goes where the guard is open, and stops when the chance is gone. Settings are in `flow` in `data.js`, the decision is `MMA.follow` in `engine.js`.
+
+- Each strike in a run is its own event with its own `action` and `target`. Linked ones also carry `flow` (1 for the second strike, up to 4) and `link` (how well it was set up).
+- Linked strikes play in about 0.7 seconds instead of 1.05. `more.js` speeds the clip up when `event.flow` is set.
+- The three combo tracks and their body versions stay in the art files but nothing plays them, and I took them out of the dropdown.
+- **Wanted art:** every clip starts and ends in the idle stance, so a run snaps back to guard between punches. Most useful would be start poses that pick up from the previous strike, first for jab into cross, cross into uppercut, cross into low kick and uppercut into cross.
+- Your double-slip and combo-parry clips no longer have a move to belong to. The double slip would fit two misses in a row. Tell me the clip key and I will connect it.
+
 ## Your files I changed
 
 - `ringside/build.py` and `more.js`: the page no longer packs the recolored sheets for renn, dunmo, callo and quill, because `looks.js` draws them live. The files stay in the repo. This took the page from 16 MB to under 9 MB.
@@ -71,7 +81,7 @@ New files: `local/game/career.js` (rules, no page code), `local/game/career-ui.j
 - Same browser key, `tott.v1`. New fields are `unlocked` (list) and `career` (object or null). Old saves load with an empty unlock list and keep their records.
 - Careers from before the style ratings are converted on load. Record, rank, unlocks and training carry over, and a fight in progress starts again.
 - Career fights save at every round break and resume there.
-- `MMA.STATE` is now 12. Increase it with any change to saved fight state.
+- `MMA.STATE` is now 13. Increase it with any change to saved fight state.
 
 ## Roster: 15 fighters
 

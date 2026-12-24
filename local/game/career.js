@@ -21,6 +21,7 @@ const drills={
  kicks:    {name:'Pads and shins', note:'Feet offense, speed', up:{str:.8,spd:.6}},
  wrestling:{name:'Takedowns',      note:'Takedowns, ground offense',up:{wre:1,gof:.6}},
  sprawl:   {name:'Sprawls',        note:'TD defense, ground defense',up:{tdd:1,gdf:.6}},
+ combos:   {name:'Combinations',   note:'Fight IQ, feet offense',up:{str:.6},iq:3},
  subs:     {name:'Submissions',    note:'Jiu-jitsu',           up:{sub:1,gof:.3}},
  mat:      {name:'Rolling',        note:'Ground defense',      up:{gdf:1,sub:.4}},
  cardio:   {name:'Road work',      note:'Cardio, chin',        up:{car:1,chin:.4}},
@@ -34,7 +35,7 @@ const gyms=[
  {id:'rec',   tier:0,name:'Bonnaroo Rec Center',    city:'Your hometown',   spec:'Everything, badly', join:0,dues:0,level:74,sessions:3,line:'The heavy bag is a duffel full of towels. It is free.',
   drills:['striking','defence','wrestling','sprawl','mat','cardio','recover'],boost:{},moves:['uppercut','single']},
  {id:'bell',  tier:1,name:'Second Bell Boxing',     city:'Detroit, USA',    spec:'Boxing',            join:900,dues:180,level:83,sessions:4,line:'The coach counts everything in jabs. Lunch is forty jabs.',
-  drills:['striking','power','defence','cardio','recover'],boost:{striking:1.4,defence:1.3},moves:['uppercut','overhand','onetwo']},
+  drills:['striking','power','defence','combos','cardio','recover'],boost:{striking:1.4,defence:1.3},moves:['uppercut','overhand']},
  {id:'shin',  tier:1,name:'Shin Street Kickboxing', city:'Rotterdam, NL',   spec:'Kickboxing',        join:900,dues:180,level:83,sessions:4,line:'Nobody here has felt their legs since 2019.',
   drills:['kicks','power','defence','cardio','recover'],boost:{kicks:1.5},moves:['teep','flyknee']},
  {id:'barn',  tier:1,name:'The Barn Wrestling Club',city:'Iowa, USA',       spec:'Wrestling',         join:900,dues:180,level:83,sessions:4,line:'It is an actual barn. The goat is undefeated.',
@@ -42,15 +43,15 @@ const gyms=[
  {id:'open',  tier:1,name:'Open Mat Jiu-jitsu',     city:'Osaka, Japan',    spec:'Jiu-jitsu',         join:900,dues:180,level:83,sessions:4,line:'Above a karaoke bar. You will be choked to power ballads.',
   drills:['subs','mat','wrestling','cardio','recover'],boost:{subs:1.4,mat:1.4},moves:['armbarG','northsouth','darce']},
  {id:'gold',  tier:2,name:'Golden Era Boxing',      city:'Mexico City, MX', spec:'Boxing',            join:9000,dues:1600,level:91,sessions:4,line:'Six world champions trained here. Two of them still owe dues.',
-  drills:['striking','power','defence','film','stamina','cardio','recover'],boost:{striking:1.5,power:1.4,defence:1.3},moves:['crossupper','jabover']},
+  drills:['striking','power','defence','combos','film','stamina','cardio','recover'],boost:{striking:1.5,power:1.4,defence:1.3,combos:1.7},moves:['uppercut','overhand']},
  {id:'tiger', tier:2,name:'Black Lotus Muay Thai',  city:'Bangkok, TH',     spec:'Kickboxing',        join:9000,dues:1600,level:91,sessions:4,line:'Training starts at five. So does the second training.',
-  drills:['kicks','power','defence','film','stamina','cardio','recover'],boost:{kicks:1.6,stamina:1.3},moves:['spinkick','questionkick','flyknee']},
+  drills:['kicks','power','defence','combos','film','stamina','cardio','recover'],boost:{kicks:1.6,stamina:1.3},moves:['spinkick','questionkick','flyknee']},
  {id:'mount', tier:2,name:'Mountain Wrestling Camp',city:'Dagestan',        spec:'Wrestling',         join:9000,dues:1600,level:91,sessions:4,line:'You carry a teammate up the hill. Then he carries his opinion of you down.',
   drills:['wrestling','sprawl','power','film','stamina','cardio','recover'],boost:{wrestling:1.5,sprawl:1.4,stamina:1.3},moves:['blast','hiptoss','suplex']},
  {id:'river', tier:2,name:'River City Fight Team',  city:'Manaus, Brazil',  spec:'Jiu-jitsu',         join:9000,dues:1600,level:91,sessions:4,line:'Everybody smiles. Everybody is about to take your back.',
   drills:['subs','mat','wrestling','film','stamina','cardio','recover'],boost:{subs:1.5,mat:1.4},moves:['toehold','heelhook','twister']},
  {id:'elite', tier:3,name:'BonMMA Performance Center',city:'Las Vegas, USA',spec:'Everything',        join:60000,dues:9000,level:99,sessions:5,line:'There is a machine that tells you how tired you are. It is never wrong.',
-  drills:['striking','kicks','power','defence','wrestling','sprawl','subs','mat','film','stamina','cardio','recover'],boost:{film:1.4,stamina:1.4,recover:1.6,striking:1.2,wrestling:1.2,subs:1.2},moves:['wheelkick','suplex','gogoplata','twister','jabover','heelhook']},
+  drills:['striking','kicks','power','defence','combos','wrestling','sprawl','subs','mat','film','stamina','cardio','recover'],boost:{film:1.4,stamina:1.4,recover:1.6,striking:1.2,wrestling:1.2,subs:1.2},moves:['wheelkick','suplex','gogoplata','twister','overhand','heelhook']},
 ];
 const gym=id=>gyms.find(g=>g.id===id);
 // SPONSORS. The five banners over the cage. They pay per fight, scaled by hype, plus a bonus when the fight sells their thing.
@@ -142,7 +143,8 @@ function normalize(save){
     if(c.v===1)migrate(c);
     if(c.v===2)addMoney(c);
     if(!gym(c.gym))c.gym='rec';c.joined=[...new Set(['rec',...(c.joined||[])])].filter(gym);c.sponsors=(c.sponsors||[]).filter(x=>sponsor(x.id));// moves taken out of the game turn into their closest replacement
-    {const swap={liver:'crossupper',backfist:'jabover',superman:'overhand',calfkick:'teep'};c.kit=[...new Set((c.kit||[]).map(k=>swap[k]||k))].filter(k=>M.moves[k]?.tech);for(const k in c.learn||{})if(swap[k])delete c.learn[k]}
+    {const swap={liver:'uppercut',backfist:'overhand',superman:'overhand',calfkick:'teep',onetwo:'uppercut',crossupper:'uppercut',jabover:'overhand'},sig={onetwo:'cross',crossupper:'uppercut',jabover:'overhand'};
+     for(const t of ['punch','kick'])if(c.equip?.[t])c.equip[t]=c.equip[t].map(k=>swap[k]||k);if(sig[c.sig?.move])c.sig.move=sig[c.sig.move];c.kit=[...new Set((c.kit||[]).map(k=>swap[k]||k))].filter(k=>M.moves[k]?.tech);for(const k in c.learn||{})if(swap[k])delete c.learn[k]}
     if(!Number.isFinite(c.money))c.money=0;c.hype=clamp(+c.hype||0,0,100);
     // ratings added since this save was made start at the style's level
     {const base=M.ratings(c.me.style,START);for(const k of STATS)if(typeof c.stats[k]!=='number')c.stats[k]=base[k]}
@@ -205,7 +207,8 @@ function gain(c,k,drill){const g=gym(c.gym),room=cap(c,k,g.level)-c.stats[k];if(
 function preview(c,k){
   const d=drills[k],g=gym(c.gym);if(!d||!g.drills.includes(k))return {ok:false,why:'Not taught here'};
   if(d.heal){const w=Object.values(c.wear).some(v=>v>0);return {ok:w,why:w?'':'Nothing to heal',text:'heals '+Math.round(d.heal*(g.boost[k]||1))}}
-  if(d.iq){const n=Math.min(g.level-c.hidden.iq,d.iq*(g.boost[k]||1));return n>=1?{ok:true,text:'+'+Math.round(n)}:{ok:false,why:'Maxed here'}}
+  if(d.iq&&d.up){const n=Math.min(g.level-c.hidden.iq,d.iq*(g.boost[k]||1));if(n>=1)return {ok:true,text:'+'+Math.round(n)}}
+  else if(d.iq){const n=Math.min(g.level-c.hidden.iq,d.iq*(g.boost[k]||1));return n>=1?{ok:true,text:'+'+Math.round(n)}:{ok:false,why:'Maxed here'}}
   if(d.stamina){const n=Math.min(c.hidden.fat-(100-g.level),d.stamina*(g.boost[k]||1));return n>=1?{ok:true,text:'+'+Math.round(n)}:{ok:false,why:'Maxed here'}}
   const lead=Object.keys(d.up)[0],n=gain(c,lead,k)*d.up[lead],any=Object.keys(d.up).some(s=>gain(c,s,k)>0);
   return any?{ok:true,text:n>=1?'+'+Math.round(n):'+1 on the side'}:{ok:false,why:'Maxed here'};
@@ -214,9 +217,9 @@ function train(c,k){
   if(c.camp<1||c.bout||!preview(c,k).ok)return false;
   const d=drills[k],g=gym(c.gym),b=g.boost[k]||1;
   if(d.heal)for(const z in c.wear)c.wear[z]=Math.max(0,c.wear[z]-d.heal*b);
-  else if(d.iq)c.hidden.iq=Math.min(g.level,c.hidden.iq+d.iq*b);
+  else if(d.iq&&!d.up)c.hidden.iq=Math.min(g.level,c.hidden.iq+d.iq*b);
   else if(d.stamina)c.hidden.fat=Math.max(100-g.level,c.hidden.fat-d.stamina*b);
-  else for(const s in d.up)c.stats[s]+=gain(c,s,k)*d.up[s];
+  else{if(d.iq)c.hidden.iq=Math.max(c.hidden.iq,Math.min(g.level,c.hidden.iq+d.iq*b));for(const s in d.up)c.stats[s]+=gain(c,s,k)*d.up[s]}
   c.camp--;c.did.push(k);return true;
 }
 // Techniques taught here: {id, state: known | locked | ready, done, need, why}
