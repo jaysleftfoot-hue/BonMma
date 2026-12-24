@@ -55,14 +55,14 @@ function grabScene(menu,v,acts,t){
 function renderGrip(x,w,f,[clip,who,j]){
  let [first,ax,second,bx,overlay]=holds[clip][j]
  const ground=['hold','pin','neck','pass','mount','takeback'].includes(clip)
- const zoom=Math.min(w/76,1.32),scale=ground?zoom:['trip','takedown'].includes(clip)?1+(zoom-1)*Math.max(0,(j-12)/12):1
+ const mat=ground?1:['trip','takedown'].includes(clip)?Math.max(0,(j-12)/12):0
  const actors=[[second,bx,1-who],[first,ax,who]]
  if(clip==='neck'||clip==='takeback'&&j>17)actors.reverse()
  if(overlay>=0)actors.push([overlay,...actors[0].slice(1)])
  for(const [pose,offset,i] of actors){
   const id=skinOf(f[i]),alt=gripSheets[id],sheet=alt||gripSheets.base
   const cell=alt?2*pose+i:4*pose+2*Number(rigs.heavy(f[i]))+i
-  x.save();x.translate(Math.round(w/2+scale*(who?-offset:offset)),Math.round(74-(scale-1)*9));x.scale(i?-scale:scale,scale)
+  x.save();x.translate(Math.floor(w/2)+(who?-offset:offset),Math.round(74-3*mat));x.scale(i?-1:1,1)
   if(pose!==overlay){x.fillStyle='#33394b45';x.beginPath();x.ellipse(0,1,14,2,0,0,7);x.fill()}
   rigs.paint(x,f[i],i,'grab/'+clip,j,i===who?'lead':'partner',pose===overlay?'overlay':'body',sheet,cell)
   x.restore()
