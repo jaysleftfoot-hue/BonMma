@@ -75,15 +75,19 @@ td:first-child,th:first-child{text-align:left}
 <section id="menu">
  <h1>Tale of the Tape</h1>
  <canvas id="tcv" width="180" height="84" role="img" aria-label="Your fighter facing the opponent in the cage"></canvas>
- <div class="pad">
-  <button id="gocareer" data-c="open"></button>
+ <div class="pad arcade-setup">
+  <button id="gocareer" data-c="open" hidden></button>
+  <nav id="setupTabs" aria-label="Fight setup"><button data-setup="roster" aria-pressed="true">Roster</button><button data-setup="match" aria-pressed="false">Matchup</button><button data-setup="rules" aria-pressed="false">Rules</button></nav>
+  <div id="matchBanner"></div>
   <div id="picks" aria-label="Choose your fighter"></div>
-  <div class="vs" id="tape"></div>
-  <button id="swap">Random opponent</button>
-  <div class="row"><button id="r3">3 rounds</button><button id="r5">5 rounds, title</button></div>
-  <div class="row"><button id="k10">10s decision clock</button><button id="k0">No clock</button></div>
-  <button class="go" id="start">Fight</button>
-  <p class="c" id="record"></p>
+  <div id="matchPanel" hidden><div class="match-switch"><button data-setup="match" aria-pressed="true">Ratings</button><button data-setup="bio" aria-pressed="false">Profiles</button></div><div id="tape"></div></div>
+  <div id="rulesPanel" hidden>
+   <h3>OPPONENT</h3><button id="swap">Random draw</button>
+   <h3>BOUT LENGTH</h3><div class="row"><button id="r3">3 RDS</button><button id="r5">5 RDS / TITLE</button></div>
+   <h3>DECISION TIMER</h3><div class="row"><button id="k10">10 SEC</button><button id="k0">OFF</button></div>
+   <p class="c" id="record"></p>
+  </div>
+  <footer id="fightDeck"><span id="ruleSummary"></span><button class="go" id="start">FIGHT ▶</button></footer>
  </div>
 </section>
 

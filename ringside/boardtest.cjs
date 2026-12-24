@@ -1,7 +1,7 @@
 const fs=require('fs'),orig=fs.readFileSync('ringside/check.cjs','utf8')
 eval(orig.slice(0,orig.indexOf('for(let t=0;'))+orig.slice(orig.indexOf('function tap('),orig.indexOf('tap(\'start\')'))+`
 const assert=require('assert')
-assert(el('picks').innerHTML.includes('Beat Dom in career'));{TOTT.save.unlocked=['dom'];TOTT.show('menu');assert(el('picks').innerHTML.includes('The Dinner Demolisher'));}
+assert(el('picks').innerHTML.includes('Locked: Dom'));assert(!el('picks').innerHTML.includes('data-id="dom"'));{TOTT.save.unlocked=['dom'];TOTT.show('menu');assert(el('picks').innerHTML.includes('data-id="dom"'));}
 tap('p-dom',{id:'dom'});tap('start')
 const elem=el('videoboard'),cv=el('cv')
 cv.clientWidth=390;cv.clientHeight=213;frame(33)

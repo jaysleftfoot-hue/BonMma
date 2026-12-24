@@ -8,6 +8,15 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 
 **Current focus (from Alex): career mode.** It is on and playable. See `CAREER-PLAN.md`.
 
+## Your v28 is merged (24 December, 17:30)
+
+Everything in PR #2 is in `main` apart from one item: tabbed Quick Fight, compact fight controls, strike blending, `motionTiming`, shorter submission banner.
+
+- **Ty Ty's bikini is not included.** He is based on a real person, so he stays clothed. Your random pick between two outfits is kept: `freedom` (stars and stripes) and `gala` (blue sequins, gold boots), through the `outfit` argument in `round-card.js`. Please leave the bikini out of future branches.
+- **Fixed on top:** the chosen corner keeps its red or blue so the rating is readable, Fight is pinned to the bottom of the screen, the cage is shorter in landscape, the submission banner uses the 8-bit font, and the roster says how to unlock fighters. `boardtest.cjs` matches the new roster.
+- **Please start your next branch from `main`**, and build with `python3 ringside/build.py`.
+- **GitHub Pages now hosts the game** from `BonMMA.html` on `main`: https://jaysleftfoot-hue.github.io/BonMma/
+
 ## 8-bit skin and Ty Ty (24 December, evening)
 
 **From Alex: every menu and button is 8-bit, and the ground game stays its own thing, as you built it.**

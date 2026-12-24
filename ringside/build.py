@@ -12,9 +12,8 @@ h=h.replace('<div id="stage">','<div id="stage"><div id="videoboard"></div>')
 h=h.replace('</head>','<style>'+(d/'board.css').read_text()+'</style></head>')
 h=h.replace('</head>','<style>'+ (d/'style.css').read_text().replace('DOM_ICON',url(d/'dom-face.png'))+'</style></head>')
 h=h.replace('</head>','<style>'+(d/'fixes.css').read_text()+'</style></head>')
-h=h.replace(' <div class="pad">',''' <div id="preview"><select aria-label="Choose animation" id="tech"></select><button id="xray">X-ray on</button><button id="slow" aria-pressed="false">Slow</button><button id="freeze">Pause</button></div>
- <div class="pad">''',1)
-h=h.replace('<div class="vs" id="tape"></div>','').replace('<p class="c" id="record">','<div class="vs" id="tape"></div><p class="c" id="record">')
+h=h.replace(' <div class="pad arcade-setup">',''' <div id="preview"><select aria-label="Choose animation" id="tech"></select><button id="xray">X-ray on</button><button id="slow" aria-pressed="false">Slow</button><button id="freeze">Pause</button></div>
+ <div class="pad arcade-setup">''',1)
 ads=[url(g/'art'/('cage'+n+'.png')) for n in ('','1','2','3','4')]
 rig=(d/'live.js').read_text().replace('RIG_FACTORY',(d/'rig-core.js').read_text()).replace('RIG_SKINS',(d/'skins.json').read_text()).replace('CLIPS', (d/'clips.json').read_text()).replace('ADS',json.dumps(ads)).replace("'RIG'",repr(url(d/'rig.png')))
 extra={k:url(d/(k+'-grab.png')) for k in alts}
@@ -28,7 +27,7 @@ urls={f.stem.replace('-x',''):url(f) for pat in ['*-x?.png','*-strike.png'] for 
 code+=(d/'more.js').read_text().replace('EXTRA_CLIPS',(d/'extra.json').read_text()).replace('EXTRA_SHEETS',json.dumps(urls))
 rig=rig[:rig.index("$('switch').onclick")]+code+rig[rig.index('function grabScene'):]
 rig=rig.replace(" const hold=grabScene", ''' const sub=readSubmission(menu,v,acts,t)
- if(sub){displaySub(x,w,f,sub,bg);return}
+ if(sub){state.actors=null;displaySub(x,w,f,sub,bg);return}
  const hold=grabScene''')
 looks=(d/'looks.js').read_text().replace('POSE_BANK',(d/'BonRig.json').read_text()).replace('DOM_ICON',url(d/'dom-face.png'))
 rig=looks+';\n'+rig

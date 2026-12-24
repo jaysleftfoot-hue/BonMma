@@ -78,8 +78,9 @@ function fightTab(c){
   return head(c)+`${c.bout?`<p>You are in a fight with ${esc(foe.name)}. It picks up at round ${(c.bout.s?.round||0)+1}.</p>`:`
    <h3>Pick your next fight</h3>
    ${of.map(o=>{const f=C.fighter(o.id,c),h=c.h2h[o.id];return btn('cf-'+o.id,'pick',o.id,`<b>${o.rank===0?'C':'#'+o.rank}</b>${face(o.id)||'<span></span>'}<span>${esc(f.name)}<small>${f.tag}${h?', you are '+record(h)+' against him':f.record?', '+f.record.join('-'):''}</small></span><em>${o.boss?'<i>Unlocks him</i><br>':''}${o.title?'Title fight<br>':o.rival?'Rival<br>':''}${C.outlook(c,o.id)}</em>`,{on:c.pick===o.id,cls:'foe'})}).join('')}`}
-   ${scout(foe)}
+   <details class="bout-info"><summary>Scouting &amp; purse</summary>${scout(foe)}
    <div class="card"><h4>${p.name}${c.contract?`<b>${c.contract.left} left</b>`:''}</h4><div class="purse"><span>To show up</span><b>${cash(p.show)}</b><span>To win</span><b>+${cash(p.win)}</b><span>To finish him</span><b>+${cash(p.finish)}</b><span>Sponsors</span><b class="money">+${cash(sp)}</b></div></div>
+   </details>
    ${!c.bout&&c.camp?`<p>You still have ${c.camp} training session${c.camp>1?'s':''} in the Gym tab.</p>`:''}
    ${!c.bout&&c.sponsors.length<C.SPONSOR_SLOTS&&C.sponsorOffers(c).length?'<p>You have an open sponsor slot in the Money tab.</p>':''}
    <p class="dim">${wear.length?'Carrying damage: '+wear.map(([z,v])=>z+' '+Math.round(100-v)+'%').join(', ')+'.':'Fully healthy.'}</p>
@@ -190,3 +191,4 @@ $('cbody').oninput=e=>{if(e.target.id==='cname')draft.name=e.target.value;if(e.t
 M.careerUI={draw,act,label,scene,dress};
 dress();M.boot();
 }
+

@@ -95,3 +95,114 @@ html #lobby footer{font-size:9px!important;letter-spacing:0!important}
 @media(max-width:360px){html #app button.tempo:not(.quiet){font-size:7.5px!important}html #app button.area:not(.quiet){font-size:10px!important}html #app #picks h3{font-size:7px!important}html #app #picks .spec button{padding:8px 3px 8px 6px!important;grid-template-columns:24px minmax(0,1fr)!important;column-gap:3px!important}html #app #picks .spec img{width:24px!important;height:24px!important}html #app #picks .spec button span{font-size:15px!important}}
 @media(max-width:389px){html #app [id^=cy-]:not(.quiet){font-size:8.5px!important;padding-inline:4px!important}html #app #career .looks [id^=cb-]{font-size:14px!important}}
 @media(orientation:landscape) and (max-height:570px){html #app:not(.focus) #menu #preview{position:fixed;left:0;bottom:0;width:50%;z-index:4}html #app #menu h1{visibility:hidden}}
+/* Arcade select: a single compact console screen, not a stacked settings form. */
+#app #menu h1{display:none!important}
+#app #menu .arcade-top{display:flex;align-items:center;gap:12px;min-height:38px;flex:none;padding:3px 8px;background:#151c31;border-bottom:3px solid #ba913b;grid-column:1/-1}
+#app #menu .arcade-top strong{font:normal 16px var(--pixel);color:#ffe080;letter-spacing:.03em}
+#app #menu .arcade-top #homeBtn{margin:0;min-height:33px;padding:3px 8px;font:normal 11px var(--pixel);border-radius:0;background:#253755;box-shadow:inset 2px 2px #647995,inset -2px -3px #10172a;border:1px solid #7787a1}
+#app:not(.theater) #menu #preview,#app:not(.theater) #menu .expand,#app #menu #gocareer{display:none!important}
+#app:not(.theater) #menu:not([hidden]){display:flex!important;flex-direction:column;background:#090e1c}
+#app:not(.theater) #menu .shot{position:relative!important;top:auto!important}
+#app:not(.theater) #menu #tcv{height:clamp(100px,25vw,178px);width:100%;object-fit:cover;display:block}
+#app #menu .arcade-setup{padding:6px 8px 8px;gap:7px;display:flex;flex-direction:column;background:repeating-linear-gradient(0deg,#101a29 0 3px,#121c2b 3px 6px);flex:1}
+#app #menu [hidden]{display:none!important}
+#app #menu #setupTabs,#app #menu .match-switch{display:flex;gap:3px;flex:none}
+#app #menu #setupTabs button,#app #menu .match-switch button{flex:1;min-width:0;min-height:31px;border:0;border-bottom:3px solid #39516d;background:#192a40;border-radius:0;box-shadow:none;font:normal 11px var(--pixel);text-transform:uppercase;padding:4px 2px}
+#app #menu #setupTabs button[aria-pressed=true],#app #menu .match-switch button[aria-pressed=true]{background:#e5b249;color:#241724;border-bottom-color:#fff1a7;text-shadow:none}
+#app #matchBanner{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#app #matchBanner button{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;text-align:left;gap:4px;padding:3px 5px;min-height:48px;border-radius:0;color:#fff;background:#3a1728;border:2px solid #98464c;box-shadow:inset 2px 2px #b65c59,inset -2px -2px #1c0c17}
+#app #matchBanner button.blue{background:#142d52;border-color:#4385bc;box-shadow:inset 2px 2px #659dc0,inset -2px -2px #101b39}
+#app #matchBanner button[aria-pressed=true]{outline:2px solid #ffdd65;outline-offset:-3px}
+#app #matchBanner img{width:32px;height:32px;image-rendering:pixelated}
+#app #matchBanner small,#app #matchBanner strong{display:block;font:normal 9px/1.35 var(--pixel);overflow-wrap:anywhere}
+#app #matchBanner small{color:#f9b2b2;font-size:8px}#app #matchBanner .blue small{color:#9cd9ff}#app #matchBanner b{font:normal 17px var(--pixel);color:#ffe079}
+#app #menu #picks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#app #picks>button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:55px;padding:3px 0;border:2px solid #455775;border-radius:0;box-shadow:inset 2px 2px #6d819b,inset -2px -3px #0c1626;background:linear-gradient(#31465c 50%,#1b293e 50%);font:normal 9px var(--pixel);overflow:hidden}
+#app #picks>button img{width:32px;height:32px;image-rendering:pixelated;object-fit:contain}
+#app #picks>button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app #picks>button.shut{opacity:.68;background:#101724;border:2px solid #304055;box-shadow:none}
+#app #picks>button i{position:absolute;top:11px;font:normal 8px var(--pixel);color:#d7bc73;background:#0c111c;padding:2px}
+#app #picks #locked{grid-column:1/-1;text-align:right;font:normal 9px var(--pixel);color:#e2c574}
+#app #matchPanel{display:grid;gap:5px}#app #tape{display:grid;gap:3px}
+#app #tape .rating{display:grid;grid-template-columns:24px 1fr minmax(76px,112px) 1fr 24px;gap:3px;align-items:center;min-height:19px;font:normal 10px var(--pixel);color:#d9e6f5;text-align:center}
+#app #tape .rating:nth-child(odd){background:#17273b}
+#app #tape .rating i{height:9px;background:#080d19;display:flex;border:1px solid #3a506a}#app #tape .rating i.red{justify-content:flex-end}
+#app #tape .rating u{height:100%;background:repeating-linear-gradient(90deg,#d95d62 0 5px,#913241 5px 7px)}#app #tape .rating .blue u{background:repeating-linear-gradient(90deg,#58b6ed 0 5px,#235d9c 5px 7px)}
+#app #tape .rating b{font-size:11px;color:#fff}#app #tape .rating span{font-size:9px}
+#app #tape .profile{padding:8px;background:#1d2235;border-left:3px solid #db6162;font:12px/1.4 var(--pixel)}#app #tape .profile.blue{border-color:#6ebeea}#app #tape .profile h3{margin:0;color:#ffdf75;font-size:14px}#app #tape .profile p{margin:5px 0;font-size:10px}#app #tape .profile small{font-size:9px;color:#d6c086}
+#app #rulesPanel{display:grid;gap:5px}#app #rulesPanel h3{font-size:11px;margin:5px 0 0;color:#f2d075}#app #rulesPanel button{min-height:36px;border-radius:0;font:normal 11px var(--pixel);box-shadow:inset 2px 2px #70839e,inset -2px -3px #10192b}
+#app #fightDeck{display:flex;align-items:center;gap:8px;margin-top:auto;min-height:50px;border-top:2px solid #607394;padding-top:6px}
+#app #fightDeck span{font:normal 10px/1.5 var(--pixel);color:#c6d4e9;flex:1}
+#app #menu #fightDeck #start{position:static;flex:1.4;min-height:45px;border-radius:0;font:normal 17px var(--pixel);background:linear-gradient(#fae6a0 0 12%,#ffce50 12% 52%,#d58b20 52% 100%);color:#2d1a16;box-shadow:inset 3px 3px #fff4ba,inset -3px -5px #99501b,0 3px #070d17;border:2px solid #bf8730;text-shadow:none}
+#app.theater #menu .arcade-top{flex:none;width:100%}
+@media (min-width:580px){#app #picks>button{min-height:67px;font-size:11px}#app #picks>button img{width:40px;height:40px}#app #matchBanner strong{font-size:11px}}
+html #app #menu #picks>button:not(.quiet){padding:5px 1px!important;min-height:58px;font-size:14px!important;line-height:1!important}
+html #app #menu #picks>button span{font:15px/1 "Bon Text"!important;max-width:96%}
+html #app #menu #matchBanner button{padding:6px 8px!important;gap:2px}
+html #app #menu #matchBanner .red{--mid:#95223d;--rim:#ed6a76;--low:#55162c}
+html #app #menu #matchBanner .blue{--mid:#184c95;--rim:#5398ed;--low:#102955}
+html #app #matchBanner strong{font-size:17px;line-height:1}html #app #matchBanner small{font-size:12px}
+html #app #menu #matchBanner button[aria-pressed=true]{outline:2px solid #ffdb50!important;outline-offset:-4px!important}
+html #app #menu #setupTabs button,html #app #menu .match-switch button{padding:8px 3px!important;font-size:9px!important;min-height:36px}
+html #app #menu .arcade-top strong{font:12px "Bon Block"!important}
+html #app #menu #homeBtn{padding:8px!important;font-size:9px!important}
+html #app #menu #tape .rating :is(span,b),html #app #menu #fightDeck span,html #app #tape .profile :is(p,small){font-size:17px}
+html #app #menu #tape .rating{line-height:1}
+html #app #menu #picks .shut i{font-size:12px}
+html #app #menu #fightDeck #start{font-size:13px!important}
+html #app #menu #fightDeck{margin-top:3px}
+html #app:not(.theater) #menu #tcv{height:clamp(125px,40vw,215px);object-fit:contain}
+
+/* Give the actions first claim on space, then fit the cage and commentary. */
+html #app #acts{max-height:none;gap:4px;padding:5px 7px 6px;flex:0 0 auto;overflow:visible}
+html #app #acts :is(.row,.three,.choices){gap:4px}
+html #app #acts button:not(.quiet){min-height:42px;padding:7px 5px!important;line-height:1.2!important}
+html #app #acts button.area{font-size:10px!important}
+html #app #acts button.tempo{font-size:clamp(7px,2.1vw,9px)!important;padding-inline:1px!important}
+html #app #acts button small{margin:1px 0 0!important;font-size:15px!important;line-height:1!important}
+html #app #acts p,html #app #acts #read>div{font-size:16px!important;line-height:1!important}
+html #app #acts .pace-line{color:#ffda72}
+html #app #acts h2{font-size:11px!important;line-height:1.35!important}
+html #app #acts .mat-cue{border:0!important;box-shadow:none!important;padding:3px!important;font:17px/1 "Bon Text"!important}
+html #app #acts .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+html #app #acts .choices:not(.many)>:last-child:nth-child(odd){grid-column:1/-1}
+html #app #acts .choices .opt4{font-size:clamp(8px,2.3vw,10px)!important;text-align:center;padding:7px!important;overflow-wrap:anywhere}
+html #app #acts .choices.many{grid-template-columns:repeat(3,minmax(0,1fr))}
+html #app #acts .many .opt4{font:18px/1 "Bon Text"!important}
+html #app #acts .many .opt4 small{font-size:14px!important}
+html #app #acts #instinct{font-size:9px!important;min-height:38px}
+html #app #log{min-height:0;flex:1 1 32px;padding:2px 8px}
+@media(orientation:portrait),(min-height:571px){
+ html #app:not(.focus) #stage{flex:0 1 auto;min-height:110px;display:flex;flex-direction:column}
+ html #app:not(.focus) #stage canvas{min-height:0;flex:0 1 auto}
+ html #app:not(.focus) #videoboard svg{max-height:14dvh}
+ html #app:not(.focus) #hud svg{max-height:11dvh}
+ html #app:not(.focus) #fwrap:has(.choices) #log{display:none}
+ html #app:not(.focus) #fwrap:has(.many) #videoboard{display:none}
+ html #app:not(.focus) #fwrap:has(.choices) #stage{flex-grow:1}
+ html #app:not(.focus) #fwrap:has(.choices) #stage canvas{flex-grow:1;object-fit:contain}
+ html #app:not(.focus) #fwrap{overflow-y:auto}
+}
+html #app #career .pad:has(#cfight){gap:5px;padding:6px 9px}
+html #app #career #cbody .foe{min-height:48px;padding:6px 10px!important;font-size:18px!important;gap:4px!important}
+html #app #career #cbody .foe small{margin-top:1px!important;font-size:15px!important}
+html #app #career .bout-info summary{padding:5px;color:var(--gold);cursor:pointer}
+html #app #career:has(#cfight) #ccv{height:min(21dvh,43vw)}
+html #app #menu #picks>button:not(.quiet){min-height:50px;padding:4px 1px!important;gap:0}
+html #app #menu #picks>button img{height:30px;width:30px}
+html #app #menu .arcade-setup{gap:5px;padding:5px 7px}
+html #app #menu #rulesPanel{gap:4px}
+html #app #menu #rulesPanel button{padding:7px 4px!important;font-size:9px!important;min-height:40px}
+html #app #menu #fightDeck{min-height:45px;padding-top:4px}
+@media(max-height:700px) and (orientation:portrait){
+ html #app:not(.theater) #menu #tcv{height:19dvh}
+ html #app #acts .opt{display:none}
+ html #app:not(.focus) #fwrap:has(.mat) #videoboard{display:none}
+}
+/* The chosen corner keeps its color, so the rating stays readable. The gold frame shows which one you are changing */
+html #app #menu #matchBanner button.red[aria-pressed=true]{--mid:#95223d;--rim:#ed6a76;--low:#55162c;--ink:#fff;background:#95223d!important}
+html #app #menu #matchBanner button.blue[aria-pressed=true]{--mid:#184c95;--rim:#5398ed;--low:#102955;--ink:#fff;background:#184c95!important}
+/* Fight is always in reach, however long the tab is */
+html #app #menu #fightDeck{position:sticky;bottom:0;z-index:5;background:#0d1530;padding-bottom:max(4px,env(safe-area-inset-bottom))}
+@media(max-width:360px){html #app #menu #picks>button span{font-size:12.5px!important}}
+@media(orientation:landscape) and (max-height:570px){html #app:not(.theater) #menu #tcv{height:26dvh}html #app.theater:not(.focus) #menu #preview{width:100%}}

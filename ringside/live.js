@@ -10,7 +10,9 @@ const $=id=>document.getElementById(id)
 $('slow').onclick=()=>{slow=!slow;$('slow').setAttribute('aria-pressed',slow)}
 $('freeze').onclick=()=>{freeze=!freeze;$('freeze').textContent=freeze?'Resume':'Pause'}
 M.draw=(cv,f,v,acts=[],tick=0)=>{
- if(state?.cv!==cv||state.f[0].id!==f[0].id||state.f[1].id!==f[1].id||state.f[0].rig?.skin!==f[0].rig?.skin||cv.id==='cv'&&state.acts!==acts||cv.id==='ocv'&&state.v.winner!==v.winner)state={cv,f,v,acts,start:time}
+ const same=state?.cv===cv&&state.f[0].id===f[0].id&&state.f[1].id===f[1].id;
+ if(state?.cv!==cv||state.f[0].id!==f[0].id||state.f[1].id!==f[1].id||state.f[0].rig?.skin!==f[0].rig?.skin||cv.id==='cv'&&state.acts!==acts||cv.id==='ocv'&&state.v.winner!==v.winner)state={cv,f,v,acts,start:time,from:same&&cv.id==='cv'&&acts.event?.motion?.blend&&!acts.event.koBeat?state.actors:null};
+ state.v=v
  f.forEach((p,i)=>{sheet(skinOf(p)+i);sheet(skinOf(p)+'-strike')})
  state.tick=tick
 }
@@ -102,12 +104,12 @@ function draw(now){
   if(acts.event?.koBeat)knockoutShot(x,w,f,ex,acts.event.koBeat,t/.06,bg);else{x.drawImage(bg,Math.floor(w/2)-90,-2);playExchange(x,w,f,ex,menu)}
  }else if(hold&&f.every(p=>(gripSheets[skinOf(p)]||gripSheets.base).naturalWidth)){
   x.drawImage(bg,Math.floor(w/2)-90,-2)
-  renderGrip(x,w,f,hold)
+  state.actors=null;renderGrip(x,w,f,hold)
  }else if(!active){
-  original(tmp,f.map(p=>skinOf(p)==='dom'?{...p,id:'dom'}:M.looks.available(p)?p:{...p,id:skinOf(p)}),v,acts,tick);x.drawImage(tmp,Math.floor(w/2)-90,-2)
+  state.actors=null;original(tmp,f.map(p=>skinOf(p)==='dom'?{...p,id:'dom'}:M.looks.available(p)?p:{...p,id:skinOf(p)}),v,acts,tick);x.drawImage(tmp,Math.floor(w/2)-90,-2)
  }else{
   x.drawImage(bg,Math.floor(w/2)-90,-2)
-  const u=n<0?0:Math.max(0,Math.min(1,(t-8)/15,(54-t)/18)),drive=u*u*(3-2*u)
+  state.actors=null;const u=n<0?0:Math.max(0,Math.min(1,(t-8)/15,(54-t)/18)),drive=u*u*(3-2*u)
   const walk=0,contact=n<2?25:27
   const elapsed=t-contact
   for(const i of (a===1?[0,1]:[1,0])){

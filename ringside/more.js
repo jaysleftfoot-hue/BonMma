@@ -203,7 +203,7 @@ function exchange(menu,v,acts,t){
  if(kind==='end'&&['KO','TKO'].includes(e.method))return top==null?['ko',who,reduce?40:Math.min(40,Math.floor(t/2))]:['control'+pos,top,20]
  // Parry fallback until bespoke frames exist. Keyed on event.parry, never on commentary.
  if(e.parry){
-  const p=Math.min(1,t/(e.parry==='success'?53:37)),j=Math.floor(40*p)
+  const p=Math.min(1,t/(e.motion?.clip*.06||(e.parry==='success'?53:37))),j=Math.floor(40*p)
   if(e.parry==='success'&&tracks['parry-'+versus])return ['parry-'+versus,who,reduce?16:j]
   // success: the puncher's own track, with the defender swaying just off the end of it
   if(e.parry==='success'&&tracks[versus])return [versus,1-who,reduce?16:j,Math.round(4*Math.sin(Math.PI*p))]
@@ -216,7 +216,7 @@ function exchange(menu,v,acts,t){
  else if(pos==='clinch'&&tracks[action+'C'])k=action+'C'
  if(!tracks[k])return
  if(e.koBeat==='impact')return [k,who,finishFrame(k,e.koBeat,t/.06)]
- const p=Math.min(1,t/(e.flow?(kind==='big'?50:36):kind==='def'?37:kind==='big'?70:53)) // linked strikes play quicker
+ const p=Math.min(1,t/(e.motion?.clip*.06||(e.flow?(kind==='big'?50:36):kind==='def'?37:kind==='big'?70:53))) // linked strikes play quicker
  let j=Math.floor(40*p),avoid=0
  if(kind==='miss'){
   const defense=avoidMove[action+(e.target==='body'?'-body':'')]||['slip-'+action,'avoid-'+action,'miss-'+action].find(k=>tracks[k])
@@ -237,16 +237,23 @@ function playExchange(x,w,f,[k,who,j,avoid],menu){
  const u=j/40
  const grounded=mat?1:/^(standup|getup)/.test(k)?Math.max(0,1-u*1.7):k==='down'?Math.max(0,u*2-1):0
  const scale=1+(Math.min(1.32,w/76)-1)*grounded
+ const age=time-state.start,blend=!menu&&!state.acts.event?.koBeat&&state.acts.event?.motion?.blend||0;
+ const q=blend?Math.min(1,age/blend):1,uBlend=q*q*(3-2*q),nextActors=[];
  for(const [cell,off,i] of actors){
-  x.save();x.translate(Math.round(w/2+(who?-off:off)*scale),Math.round(73-2*grounded));x.scale(i?-1:1,1)
-  if(cell!==z){x.fillStyle='#33394b45';x.beginPath();x.ellipse(0,1,14,2,0,0,7);x.fill()}
-  rigs.paint(x,f[i],i,'exchange/'+k,avoid&&i!==who&&cell!==z?0:j,i===who?'lead':'partner',cell===z?'overlay':'body',sheet(skinOf(f[i])+i),cell)
+  const overlay=cell===z,anchor=w/2+(who?-off:off)*scale,y=73-2*grounded;
+  const frame=avoid&&i!==who&&!overlay?0:j,role=i===who?'lead':'partner';
+  const pose=M.looks.bank.poses[M.looks.bank.moves['exchange/'+k]?.frames?.[frame]?.[overlay?4:role==='lead'?0:2]];
+  const prev=!overlay&&q<1&&state.from?.[i],compatible=prev&&prev.grounded===grounded;
+  const at=compatible?prev.x+(anchor-prev.x)*uBlend:anchor,ay=compatible?prev.y+(y-prev.y)*uBlend:y;
+  x.save();x.translate(Math.round(at),Math.round(ay));x.scale(i?-1:1,1)
+  if(!overlay){x.fillStyle='#33394b45';x.beginPath();x.ellipse(0,1,14,2,0,0,7);x.fill()}
+  const tile=compatible&&M.looks.transition?.(f[i],i,prev.pose,pose,uBlend);
+  if(tile)x.drawImage(tile,-36,-58);else rigs.paint(x,f[i],i,'exchange/'+k,frame,role,overlay?'overlay':'body',sheet(skinOf(f[i])+i),cell)
+  if(!overlay)nextActors[i]={x:at,y:ay,pose,grounded};
   x.restore()
  }
- if(menu){
-  x.save();x.setTransform(1,0,0,1,0,0);x.textAlign='center';x.font='10px "Bon Block",monospace'
-  x.fillStyle='#090d18ed';x.fillRect(0,149,w*2,15);x.fillStyle='#ffda54';x.fillText(title(k).toUpperCase(),w,160,w*2-10);x.restore() // on the mat: the sponsor banner is painted over the top 24 rows
- }
+ state.actors=nextActors;
+
 }
 if(reduce){
  const button=$('freeze'),pause=button.onclick
