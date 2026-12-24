@@ -5,7 +5,7 @@ const M = globalThis.MMA, R = M.rules;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=s=>{let t=s.seed=(s.seed+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 const pick=(s,a)=>a[Math.floor(rnd(s)*a.length)];
-const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,subs:0,ctrl:0,points:0,tries:0,parries:0,kicks:0,slams:0,body:0,combo:0});
+const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,subs:0,ctrl:0,points:0,tries:0,parries:0,kicks:0,slams:0,body:0,combo:0,rangeHits:0,clinchHits:0,matHits:0});
 
 function create(aId,bId,rounds=3,seed=Date.now()|0){
   // Takes a roster id or a whole fighter (career). start holds damage carried into the fight.
@@ -83,16 +83,17 @@ function step(s,mv0,mv1){
   if(s.phase!=='fight')return [];
   const out=[],mv=[mv0,mv1];
   for(const i of [0,1])if(!legal(s,i).includes(mv[i]))throw Error('Illegal move '+mv[i]+' from '+role(s,i));
-  const say=(t,i,kind='info',pose,extra)=>out.push({text:t.replaceAll('{a}',s.f[i].name.split(' ')[1]).replaceAll('{d}',s.f[1-i].name.split(' ')[1]),who:i,kind,pose,
+  const say=(t,i,kind='info',pose,extra)=>out.push({text:t.replaceAll('{a}',s.f[i].name.split(' ').pop()).replaceAll('{d}',s.f[1-i].name.split(' ').pop()),who:i,kind,pose,
     view:{pos:s.pos,top:s.top,sub:s.sub&&{...s.sub},clock:s.clock,round:s.round,f:s.f.map(({head,body,legs,stam,stun})=>({head,body,legs,stam,stun}))},...extra});
   const end=(w,method,detail)=>{s.phase='over';s.result={winner:w,method,detail,round:s.round,time:R.roundSecs-s.clock}};
   s.n++;s.why.n++;s.why.game+=s.f[0].game-s.f[1].game;s.cue=[null,null];const was={pos:s.pos,top:s.top,stun:s.f.map(f=>f.stun)};let fouled=null;
   const had=s.f.map(f=>f.counter),shot=s.f.map(f=>f.shot);
   const spent=[s.f[0].stun,s.f[1].stun];
-  const secs=Math.min(s.clock,Math.round(R.exchange[0]+rnd(s)*(R.exchange[1]-R.exchange[0])));
+  const [lo,hi]=s.sub?R.lockExchange:s.top!=null?R.matExchange:R.exchange;
+  const secs=Math.min(s.clock,Math.round(lo+rnd(s)*(hi-lo)));
   s.clock-=secs;
   if(s.top!=null)cur(s.f[s.top]).ctrl+=secs;
-  const tire=(i,c)=>{const f=s.f[i];f.stam=clamp(f.stam-c*M.tempos[f.plan.tempo].gas*(f.order?.gas||1)*(1.5-f.car/125)*leak(s,f)*(1+(100-f.body)/220),0,100)};
+  const tire=(i,c)=>{const f=s.f[i];f.stam=clamp(f.stam-gasCost(s,f,c,f.order?.gas||1),0,100)};
 
   if(s.sub)lock(); else exchange();
 
@@ -127,7 +128,7 @@ function step(s,mv0,mv1){
   function exchange(){
     const df=[0,1].map(i=>M.moves[mv[i]].kind==='defend'?M.moves[mv[i]]:null);
     let busy=false;const exposed=[0,0],whiff=[false,false],acted=[!!df[0],!!df[1]];
-    for(const i of [0,1])if(df[i]){const f=s.f[i];f.stam=clamp(f.stam+df[i].rec*f.car/75,0,100);if(df[i].cost)tire(i,df[i].cost);
+    for(const i of [0,1])if(df[i]){const f=s.f[i];f.stam=clamp(f.stam+df[i].rec*f.car/75*(f.order?.matRepeat?.4:1),0,100);if(df[i].cost)tire(i,df[i].cost);
       if(df[i].parry){cur(f).tries++;say(df[i].say,i,'def',df[i].pose,{parry:'attempt'})}else say(df[i].say,i,'def',df[i].pose)}
     const init=i=>s.f[i].spd+(M.hidden(s.f[i],'agg')-50)*.4+rnd(s)*50-(s.f[i].stun?25:0);
     const order=init(0)>=init(1)?[0,1]:[1,0];
@@ -209,16 +210,16 @@ function step(s,mv0,mv1){
 
   function hurt(i,m,g,boost=1){
     const a=s.f[i],d=s.f[1-i];
-    const dmg=m.dmg*(.75+rnd(s)*.5)*(.54+a.pow/160)*(.55+.45*a.stam/100)*(g?1-(1-g.soak)*(1-(m.pierce||0)):1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*(1+(M.hidden(a,'agg')-50)/M.checks.force)*boost;
+    const dmg=m.dmg*(s.top==null?.38:.42)*(.75+rnd(s)*.5)*(.54+a.pow/160)*(.55+.45*a.stam/100)*(g?1-(1-g.soak)*(1-(m.pierce||0)):1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*(1+(M.hidden(a,'agg')-50)/M.checks.force)*boost;
     d[m.area]=clamp(d[m.area]-dmg,0,100);
     if(m.area==='body')tire(1-i,dmg*.5*(m.drain||1));
     if(m.shot&&s.pos==='range')a.shot=2;
-    cur(a).dmg+=dmg;cur(a).landed++;if(HABIT[m.id]==='kicks')cur(a).kicks++;
+    cur(a).dmg+=dmg;cur(a).landed++;cur(a)[s.top!=null?'matHits':s.pos==='clinch'?'clinchHits':'rangeHits']++;if(HABIT[m.id]==='kicks')cur(a).kicks++;
     if(m.target==='body')cur(a).body++;
     say(sig(a,m.id)+pick(s,m.hit),i,m.dmg>=10?'big':'hit',m.pose,{target:m.target,...m.extra});
     const standing=s.top==null;
     if(m.area==='head'&&standing&&m.ko){
-      const k=m.ko*(a.pow/80)*(1+(100-d.head)/45)*(1.8-d.chin/100)*(g?.35:1)*(d.stun?1.7:1);
+      const k=m.ko*.48*(a.pow/80)*(1+(100-d.head)/45)*(1.8-d.chin/100)*(g?.35:1)*(d.stun?1.7:1);
       if(rnd(s)<k){
         cur(a).kd++;
         if(d.head<30||rnd(s)<m.ko*.9){d.head=0;say('{d} is OUT! It is all over!',i,'end');return end(i,'KO',m.name)}
@@ -228,7 +229,7 @@ function step(s,mv0,mv1){
     if(d.head<=0||(s.top===i&&d.stun&&d.head<40)){say('The referee jumps in! No answer coming back.',i,'end');return end(i,'TKO',m.name)}
     if(d.body<=0){say('{d} folds over, clutching the ribs. It is stopped!',i,'end');return end(i,'TKO','Body work')}
     if(d.legs<=0){say('{d} cannot stand on that leg. It is stopped!',i,'end');return end(i,'TKO','Leg kicks')}
-    if(m.area==='head'&&!d.stun&&dmg>9.5&&rnd(s)<.35){d.stun=2;say('{d} is rocked!',i,'big')}
+    if(m.area==='head'&&!d.stun&&dmg>5&&rnd(s)<.25){d.stun=2;say('{d} is rocked!',i,'big')}
   }
 
   function foul(i){
@@ -287,13 +288,13 @@ function decide(s){
 function startRound(s,p0,p1){
   s.round++;
   [p0,p1].forEach((p,i)=>{
-    const f=s.f[i];f.plan=p;f.stun=0;f.counter=f.streak=f.shot=0;f.order=null;f.switches=M.calls.switches;f.rs.push(blankRound());
+    const f=s.f[i];f.plan={...p};f.stun=0;f.counter=f.streak=f.shot=0;f.order=null;f.switches=M.calls.switches;f.rs.push(blankRound());
     if(s.round>1){f.stam=clamp(f.stam+24+f.car/5-(M.hidden(f,'fat')-50)*.1,0,100);for(const z of ['head','body'])f[z]=clamp(f[z]+4,0,100)}
   });
   [p0,p1].forEach((p,i)=>credit(s.f[i],planGrade(s,i,p,i?p0:p1),1));
   s.cue=[null,null];s.asked=[{},{}];s.lastAsk=[-9,-9];s.asks=[{all:0,small:0},{all:0,small:0}];s.n=0;setEdge(s);
-  s.clock=R.roundSecs;s.pos='range';s.top=null;s.sub=null;s.stall=0;s.phase='fight';
-  const n=i=>s.f[i].name.split(' ')[1],w=s.edge;
+  s.mat=null;s.clock=R.roundSecs;s.pos='range';s.top=null;s.sub=null;s.stall=0;s.phase='fight';
+  const n=i=>s.f[i].name.split(' ').pop(),w=s.edge;
   return w==null?M.openers.same[p0.area]:M.openers[s.f[w].plan.area].replaceAll('{a}',n(w)).replaceAll('{d}',n(1-w));
 }
 function setEdge(s){const [p,q]=s.f.map(f=>f.plan.area);s.edge=M.areas[p].beats===q?0:M.areas[q].beats===p?1:null}
@@ -306,7 +307,7 @@ function moment(s,i){
   const m=M.moments[id];
   if(!m.repeat&&(s.asked[i][id]||s.n-s.lastAsk[i]<=M.calls.gap||s.f[i].order))return null;
   const d=s.f[1-i],leg=d.legs<d.body,ok=legal(s,i);
-  const fill=t=>t.replace('{d}',d.name.split(' ')[1]).replace('{pos}',{guard:'the guard',side:'side control',mount:'full mount',back:'back control'}[s.pos]||'')
+  const fill=t=>t.replace('{d}',d.name.split(' ').pop()).replace('{pos}',{guard:'the guard',side:'side control',mount:'full mount',back:'back control'}[s.pos]||'')
     .replace('{hold}',s.sub?M.moves[s.sub.id].name.toLowerCase():'').replace('{part}',leg?'legs':'body').replace('{verb}',leg?'are':'is');
   const options=Object.entries(m.options).filter(([,o])=>!(o.stand&&s.pos!=='range')&&!(o.ground&&s.top==null)&&!(o.move&&!ok.includes(o.move))).map(([k,o])=>k==='fire'&&ok.includes('overcounter')?{id:k,name:'Counter overhand',note:'What you drilled it for'}:({id:k,name:o.name,note:o.note}));
   return options.length>1?{id,title:fill(m.title),options}:null;
@@ -385,8 +386,8 @@ function chooseAI(s,i,m){
 }
 // Change the plan mid-round. Tempo is free, a new area uses up a switch. Returns the call for the log, or null.
 function adjust(s,i,{area,tempo}){
-  const f=s.f[i],n=f.name.split(' ')[1];
-  if(tempo&&tempo!==f.plan.tempo){f.plan={...f.plan,tempo};return {safe:`${n} eases off the pace.`,normal:`${n} settles into a steady pace.`,push:`${n} steps on the gas!`}[tempo]}
+  const f=s.f[i],n=f.name.split(' ').pop();
+  if(i!==0&&tempo&&tempo!==f.plan.tempo){f.plan={...f.plan,tempo};return {safe:`${n} eases off the pace.`,normal:`${n} settles into a steady pace.`,push:`${n} steps on the gas!`}[tempo]}
   if(area&&area!==f.plan.area&&f.switches>0){
     credit(f,planGrade(s,i,{...f.plan,area},s.f[1-i].plan)-planGrade(s,i,f.plan,s.f[1-i].plan),M.decide.change);
     f.switches--;f.plan={...f.plan,area};setEdge(s);
@@ -454,7 +455,7 @@ function think(s,i){
     if(m.kind==='defend')v=.28+(tired?.7:0)+(f.stun?.9:0)+(f.head<30?.25:0),v*=T.rest*(O.rest??1)*(m.parry?(f.def/80)**2*2.6:1);
     else{
       v=odds(s,i,k)*(m.kind==='strike'?m.dmg/8:m.kind==='sub'?1.5:1)*Math.sqrt(f.ai[m.kind]||1)*(pull[k]||1);
-      if(m.kind==='strike')v/=strikes;else if(m.td)v/=downs;
+      if(m.kind==='strike')v*=(s.top==null?1.6:1.35)/strikes;else if(m.td)v*=.65/downs;else if(k==='tieup')v*=.75;
       if(m.slam)v*=1+m.slam/12;
       if(tired)v*=8/(m.cost+6)*.8;
       if(m.area&&d[m.area]<35)v*=1.6;
@@ -467,6 +468,7 @@ function think(s,i){
       if(f.counter&&m.kind==='strike')v*=2.5;
       if(f.sigs?.includes(k))v*=M.signature.love;
       if(sharp&&s.pos==='range')v*=M.flow.lead[k]||1;
+      if(k==='getup')v*=1.5;
       if(k==='standup')v*=.1;
       if(k==='breakoff')v*=.5;
     }
@@ -506,6 +508,38 @@ function follow(s,i,at){
   for(const [k,v] of w)if((r-=v)<=0)return k;
   return w[0][0];
 }
-M.STATE=15;                                   // bump with any change to saved fight state
+M.STATE=16;                                   // bump with any change to saved fight state
+function gasCost(s,f,c,mult){
+  return c*(s.top==null ? .35 : s.sub ? 1 : .70)*M.tempos[f.plan.tempo].gas*mult*(1.5-f.car/125)*leak(s,f)*(1+(100-f.body)/220);
+}
+function matPrompt(s,rival){
+  const r=role(s,0),prev=s.mat?.role===r?s.mat:{},enemy=M.moves[rival],f=s.f[0];
+  const cue=({tap:'They’re tapping',adjust:'They’re changing the angle',squeeze:'They’re squeezing hard',letgo:'Their grip is slipping',peel:'They’re prying at your hands',explode:'They’re coiling for a burst',cover:'Their hands are high',fightarm:'They’re tying up your wrists',control:'They’re settling their weight'})[rival]||
+    ({strike:s.top===0?'An elbow draws back':'They’re winding up',sub:'They’re hunting a submission',grapple:s.top===0?'Their hips are moving':'Their weight shifts forward'})[enemy.kind];
+  const title=s.sub?M.moves[s.sub.id].name+' · '+(s.sub.by?'Escape':'Finish')+' · '+s.sub.grip+'%':
+    ({guard:'Guard',side:'Side control',mount:'Mount',back:'Back control'})[s.pos]+' · '+(s.top?'Bottom':'Top');
+  const options=legal(s,0).filter(k=>k!=='tap').map(id=>{
+    const m=M.moves[id],repeat=prev.last===id,gas=repeat?1.45:1;
+    const setup=!repeat&&((id==='control'&&['grapple','sub'].includes(enemy.kind))||
+      (id==='cover'&&enemy.kind==='strike')||(id==='fightarm'&&['sub','grapple'].includes(enemy.kind)));
+    const recovery=(m.rec||0)*f.car/75*(repeat?.4:1),net=Math.round(recovery-gasCost(s,f,m.cost||0,gas));
+    const flurry=repeat?'Repeated shot':'Strike';
+    const hint=({gnp:flurry,rain:flurry,control:'Pin hips',cover:'Block shots',fightarm:'Deny grips',adjust:'Cut escape',explode:'45% risk',peel:'Steady',squeeze:'Tighten',letgo:'Reset'})[id]||
+      ({strike:'Strike',sub:'Submit',grapple:'Move'})[m.kind];
+    return {id,name:m.name,kind:m.kind,repeat,setup,net,hint,order:{n:1,gas,matRepeat:repeat,
+      land:(prev.opening?.16:0)-(repeat?.22:0),open:repeat?.14:0}};
+  });
+  return {mat:true,title,cue,options,opening:prev.opening,role:r};
+}
+function matStep(s,key,rival){
+  const p=matPrompt(s,rival),o=p.options.find(x=>x.id===key);
+  if(!o){if(legal(s,0).includes(key))return step(s,key,rival);throw Error('Invalid ground choice')}
+  s.f[0].order=o.order;
+  const events=step(s,key,rival);
+  s.mat=s.phase==='fight'&&role(s,0)===p.role?{role:p.role,last:key,opening:o.setup}:null;
+  return events;
+}
+Object.assign(M,{matPrompt,matStep});
 Object.assign(M,{create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,grade,planGrade,breakdown,follow,iq,adjust,adjustAI});
 }
+

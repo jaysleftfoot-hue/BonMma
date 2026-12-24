@@ -34,7 +34,9 @@ add('p-aldo','Recife, Brazil','Files every submission by date, joint and side. S
  '672735 9d4431 c86b40 e99859 ffc57f 30202a 694039 142760 2251c7 fff8cd','rows','chin','ink')
 add('p-stra','Malmö, Sweden','Posted a scramble tutorial at double speed. Had to slow it down to prove it was real.',
  '813849 ba6153 e38b71 f6b996 ffe5c1 812568 ff76cb 37216b 733eb1 f2ff6b','spikes','','band')
-cast.dom={home:'Dom’s Dinner Service',bio:'The only heavyweight with a rematch clause in his all-you-can-eat contract.'}
+add('dom','Dom’s Dinner Service','The only heavyweight with a rematch clause in his all-you-can-eat contract.',
+ '70353c aa5346 d98166 f0a780 ffcf9c 281d22 58413a 6d0e2f c91639 ffd997','buzz','','glasses')
+Object.assign(cast.dom,{k:'#100f21',w:'#ffefcc',v:'#76343b',j:'#a5d7ec',e:'#ff424c',u:'#48485b'})
 
 const plus=([x,y],u,v)=>[x+u,y+v]
 const mix=([x,y],[u,v],t)=>[Math.round(x+(u-x)*t),Math.round(y+(v-y)*t)]
@@ -51,6 +53,11 @@ function head(ctx,C,[x,y],mode,reverse=false){
   ctx.rotate(-Math.PI/2)
  }else if(mode==='seated')ctx.scale(-1,1)
  const put=(u,v,rows)=>stamp(ctx,C,[u,v],rows)
+ // Original 16x14 portrait at native size for poses outside Dom's sheets.
+ if(C.detail==='glasses'){
+  put(-8,-9,'....kkkk.kk..... ...kubbaabbkk... ..keabaaaaaabk.. .keaaaaamtaaakk. .keaamttthhhhk.. .kkakkkkkkthkkk. kuukkjwktkkkjwkk keukktwktktktwkk keukmkkkkkthkkk. kkukmtttthtthhhk .kkksmtttttssmk. ...kdsmttvvvvk.. ....kdsmmtttmk.. .....kkkkkkkk...')
+  ctx.restore();return
+ }
  put(-5,-6,'..kkkkkk... .kmmttthk.. ksmmtthhhk. ksmttttttk. kdsmttthhk. ksmstmtkkk. kdtsmtkwkk. .kssmmtthtk .kdsmmtmkk. ..kdsmmttk. ...kkmtttk. .....kkkk..')
  const cuts={
   bun:[-5,-6,'..kkkkkk. .kbbbaabk kaaaaaaaak kabaaabbak kaaam.... kaa......',-10,-4,'..kkk.. .kbbak. kbaaalk kaaaarl .kaaak. ..kkk..'],
@@ -189,5 +196,118 @@ function sprite(f,corner,key,frame,role,layer){
  }
  return cache.get(id)
 }
-return {cast,portrait,sprite,available,wear,meet}
+function ceremony(ctx,fighters,winner,frame,bg){
+ const u=frame/30,lift=u*u*(3-2*u),floor=77,mid=76
+ const ink='#0b0a1a',gold='#ffcf51'
+ const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+ const ref={k:ink,a:'#191925',b:'#343441',c:'#505567',l:'#848999',r:'#c22f40',h:'#ffc191',t:'#e9a477',m:'#bc7051',d:'#844238',s:'#60312e',w:'#f1f5ff',g:gold}
+ const put=(x,y,rows)=>stamp(ctx,ref,[x,y],rows)
+ ctx.save();ctx.setTransform(2,0,0,2,0,0);ctx.imageSmoothingEnabled=false
+ rect(0,0,152,86,ink);ctx.drawImage(bg,-14,3)
+ rect(44,18,64,9,'#0f1224')
+ for(let x=46;x<107;x+=6){
+  rect(x,20,4,3,'#535073');rect(x,20,4,1,'#acabca')
+ }
+ rect(0,16,152,49,'#06113145')
+ for(const dx of [-28,0,28]){
+  rect(mid+dx-12,77,24,2,'#2a284967');rect(mid+dx-9,76,18,2,'#25233b78')
+ }
+ // Cody's field uniform. Keep the fabric palette separate from skin and gloves.
+ Object.assign(ref,{O:'#555531',V:'#85864e',T:'#c3a36b',S:'#f1d59a',B:'#704a34',D:'#392b25',N:'#243e70'})
+ put(67,60,[
+  '..kkkkkkkkkkkkkk..',
+  '..kVSTTVOOTVVOBk..',
+  '..kVVOBBOTTTOSVk..',
+  '..kBTVVOBBSTTVBk..',
+  '..kSTTOkkkOVVOBk..',
+  '.kSSSTBk.kBTSSSTk.',
+  '.kBOOOBk.kBOOOOBk.',
+  '.kVSTVBk.kOTTVVBk.',
+  '.kVTBOBk.kOVBTTBk.',
+  '.kBOOVBk.kOVVOSBk.',
+  '..kSTVOk.kOTTVBk..',
+  '..kVBOOk.kOVSSOk..',
+  '..kTTTBk.kBOVTBk..',
+  '..kDDDDk.kDDDDDk..',
+  '..kTBTBk.kBTBTBk..',
+  '.kSBTTBk.kBTTBTSk.',
+  'kTTBBBDk.kDBBBTTTk',
+  'kkkkkkkk.kkkkkkkkk'
+ ].join(' '))
+ put(68,48,[
+  '...kkkkkkkkkk...',
+  '.kkTTBmmmmBTVkk.',
+  'kSVSTOBttBOVTTVk',
+  'kTVOOSVkVSTVVOBk',
+  'kVTTTVBkOTSSOVBk',
+  '.kBBBBBkTBBBBOk.',
+  '.kSTTVBkVSTTBOk.',
+  '.kVOOVBkOVVVBOk.',
+  '.kTTVVBkTVBOOSk.',
+  '.kVVSTOkTTOOVBk.',
+  '.kOOBTTkVVSTTOk.',
+  '.kTVVOBkOTTSVBk.',
+  '.kkDDDDllDDDDkk.'
+ ].join(' '))
+ // Cap with red stitching, dark brows and a full, close-cut beard.
+ ctx.save()
+ if(winner===1){ctx.translate(152,0);ctx.scale(-1,1)}
+ put(68,35,'......kkkkkk.... ....kkccbbbak... ...kcbbrbbbaak.. ...kbrbrbbaabak. ..kbbrrbaaaaark. .kkccccbbbaaakk. kbbbbaakkmmdkk.. .kkkkmttthtmkdk. ...mkkttkkktmtk. ...kwhmtwkkmmdk. ..khtmhttmtaak.. ..kmdmmtmmbaak.. ...kaaaaabaak... ...kadtmdaabk... ....kabbaaak.... .....kkkkkk.....')
+ ctx.restore()
+ function segment(a,b,width,color){
+  const n=Math.max(1,Math.abs(b[0]-a[0]),Math.abs(b[1]-a[1]))
+  for(let j=0;j<=n;j++){
+   const [x,y]=mix(a,b,j/n)
+   rect(x-width,y-width,2*width+1,2*width+1,color)
+  }
+ }
+ // Bend toward the camera at waist height, then extend overhead.
+ function bend(keys,t){
+  const u=t*(keys.length-1),j=Math.min(keys.length-2,Math.floor(u))
+  return mix(keys[j],keys[j+1],u-j)
+ }
+ for(const i of [0,1]){
+  const f=fighters[i],dir=i?-1:1,win=winner===i,q=win?lift:0
+  meet(f);const C=cast[who(f.id)]||cast.vance
+  const heavy=MMA.rigs.heavy(f),slump=winner!=null&&!win?Math.round(2*lift):0
+  const glove=[Math.round(14+1*Math.sin(Math.PI*q)),Math.round(-14-37*q)]
+  const wrist=[mid+dir*(glove[0]-28),floor+glove[1]+Math.round(3*q)]
+  const shoulder=[mid-dir*6,52],[reach,y]=bend([[10,59],[12,59],[14,55],[15,47],[11,40]],q),joint=[mid-dir*reach,y]
+  // Stitch the camo and flag to the moving arm, including the raised pose.
+  for(const [size,c] of [[3,ink],[2,ref.O],[1,ref.T]]){
+   segment(shoulder,joint,size,c);segment(joint,wrist,size,c)
+  }
+  for(const [from,to] of [[shoulder,joint],[joint,wrist]]){
+   const [u,v]=mix(from,to,.33),[x,y]=mix(from,to,.72)
+   put(u-1,v-1,'VS. VVO .OB')
+   put(x-1,y-1,'.TT BVT OB.')
+  }
+  const [px,py]=mix(shoulder,joint,.43)
+  if(!i)put(px-2,py-1,'NNrrr NNwww rrrrr')
+  segment(mix(joint,wrist,.85),wrist,2,ref.D)
+
+  const pose={h:[1+slump,-41+slump],n:[0,-32+slump],p:[0,-17],
+   a:[[-10,-21],[-11,-12]],b:[bend([[8,-21],[10,-24],[10,-27],[11,-33],[8,-40]],q),glove],
+   c:[[-6,-9],[-8,0]],d:[[6,-9],[8,0]]}
+  ctx.save();ctx.translate(mid-dir*28,floor);ctx.scale(dir,1)
+  ctx.drawImage(render(C,[pose,'stand',null],i,heavy),-36,-58)
+  ctx.restore()
+  // The official grips below the coloured glove, leaving its knuckles visible.
+  put(wrist[0]-2,wrist[1]-1,'kkkkk kclbk kbbak kaaak .kkk.')
+ }
+ const stripe=winner==null?'#67738e':winner?'#2569e3':'#c02a40'
+ rect(0,0,152,15,'#0d1325');rect(0,14,152,1,gold)
+ for(const x of [0,151])for(let j=0;j<12;j++){
+  const w=21-j;rect(x?152-w:0,j,w,1,stripe)
+  rect(x?152-w-4:w+2,j,2,1,gold)
+ }
+ ctx.setTransform(1,0,0,1,0,0);ctx.textAlign='center'
+ ctx.font='17px Bon Pixel,monospace';ctx.fillStyle='#fff3cd'
+ ctx.fillText(winner==null?'DRAW':('WINNER  /  '+fighters[winner].name.toUpperCase()),152,20,203)
+ rect(102,159,100,13,'#111526');ctx.font='11px Bon Pixel,monospace';ctx.fillStyle=gold
+ ctx.fillText('REF · CODY',152,169)
+ ctx.restore()
+}
+return {cast,portrait,sprite,available,wear,meet,ceremony}
 })()
+

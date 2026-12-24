@@ -57,7 +57,7 @@ def script(m):
       if(['grapple','sub'].includes(M.moves[e.action]?.kind)&&['miss','move','big'].includes(e.kind))acts.grab={action:e.action,who:e.who,landed:e.kind!=='miss'};
       if(e.view.sub&&['big','move'].includes(e.kind))acts.grab={action:'pressure',who:e.view.top,landed:true};""")
 
-  s=s.replace('paused=!paused','paused=!paused;M.stop=paused').replace('G.fast=!G.fast','G.fast=!G.fast;M.quick=G.fast').replace('rush=paused=false','rush=paused=M.stop=false').replace("if(G.opp===save.me)newOpp();","if(G.opp===save.me)newOpp();").replace("const a=by(save.me),b=by(G.opp);","const a=by(save.me),b=by(G.opp);$('switch').hidden=$('slow').hidden=$('freeze').hidden=calm;")
+  s=s.replace('paused=!paused','paused=!paused;M.stop=paused').replace('rush=paused=false','rush=paused=M.stop=false').replace("if(G.opp===save.me)newOpp();","if(G.opp===save.me)newOpp();").replace("const a=by(save.me),b=by(G.opp);","const a=by(save.me),b=by(G.opp);$('switch').hidden=$('slow').hidden=$('freeze').hidden=calm;")
   s=s.replace("$('switch').hidden=$('slow').hidden=$('freeze').hidden=calm;","$('slow').hidden=$('freeze').hidden=false;$('xray').hidden=false;")
   s=s.replace("view=e.view;acts=[];", """const prior=view?.sub;view=e.view;acts=[];
       acts.event={...e,...(e.origin||e.view),method:s.result?.method};
@@ -77,4 +77,6 @@ def script(m):
   s=rig+';\n'+s
  return '<script>'+s+'</script>'
 h=re.sub('<script src="(.*?)"></script>',script,h)
+h=h.replace('</body>','<style>'+ (d/'pixel-ui.css').read_text()+'</style></body>')
 Path('sites/bonmma/dist/index.html').write_text(h)
+

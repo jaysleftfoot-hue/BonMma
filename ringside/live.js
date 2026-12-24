@@ -10,7 +10,7 @@ const $=id=>document.getElementById(id)
 $('slow').onclick=()=>{slow=!slow;$('slow').setAttribute('aria-pressed',slow)}
 $('freeze').onclick=()=>{freeze=!freeze;$('freeze').textContent=freeze?'Resume':'Pause'}
 M.draw=(cv,f,v,acts=[],tick=0)=>{
- if(state?.cv!==cv||state.f[0].id!==f[0].id||state.f[1].id!==f[1].id||state.f[0].rig?.skin!==f[0].rig?.skin||cv.id==='cv'&&state.acts!==acts)state={cv,f,v,acts,start:time}
+ if(state?.cv!==cv||state.f[0].id!==f[0].id||state.f[1].id!==f[1].id||state.f[0].rig?.skin!==f[0].rig?.skin||cv.id==='cv'&&state.acts!==acts||cv.id==='ocv'&&state.v.winner!==v.winner)state={cv,f,v,acts,start:time}
  f.forEach((p,i)=>{sheet(skinOf(p)+i);sheet(skinOf(p)+'-strike')})
  state.tick=tick
 }
@@ -79,6 +79,12 @@ function draw(now){
  if(ads[ad].naturalWidth&&ad!==lastAd){M.sprite.img.cage=ads[ad];lastAd=ad}
  let bg=M.sprite.img.cage
  if(!bg)return
+ if(cv.id==='ocv'){
+  if(cv.width!==304||cv.height!==172){cv.width=304;cv.height=172}
+  const frame=reduce?30:Math.max(0,Math.min(30,Math.floor((time-start-260)/32)))
+  if(state.decisionFrame!==frame&&bg.naturalWidth){M.looks.ceremony(cv.getContext('2d'),f,v.winner,frame,bg);state.decisionFrame=frame}
+  return
+ }
  const zoom=document.getElementById('app').classList.contains('focus'),x=cv.getContext('2d'),w=Math.min(180,Math.max(zoom?82:112,Math.round(82*(cv.clientWidth||112)/(cv.clientHeight||82))))
  if(cv.width!==w*2){cv.width=w*2;cv.height=164}
  x.setTransform(2,0,0,2,0,0)
@@ -142,3 +148,4 @@ for(const id of ['stage','menu']){
 }
 new MutationObserver(()=>{if(document.querySelector('[data-call],#res,#bell')){app.classList.remove('focus');document.querySelectorAll('.expand').forEach(b=>b.textContent='⛶  Cage')}}).observe(document.getElementById('acts'),{childList:true})
 })()
+
