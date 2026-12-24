@@ -61,7 +61,7 @@ function playExchange(x,w,f,[k,who,j,avoid],menu){
  const actors=[[b,bx,1-who],[a,ax,who]]
  if(rev)actors.reverse()
  if(z>=0)actors.push([z,...actors[0].slice(1)])
- const mat=/guard$|(?<!out|in)side$|mount$|(?<!pull-?|lean-?)back$|^(upelbow|rain|turnin|bridge|sweep)$/.test(k)&&!/^getup|^standup/.test(k)
+ const mat=/guard$|side$|mount$|back$|^(upelbow|rain|turnin|bridge|sweep)$/.test(k)&&!/^getup|^standup|(out|in)side$|(pull|lean)-?back$/.test(k)
  const u=j/40
  const grounded=mat?1:/^(standup|getup)/.test(k)?Math.max(0,1-u*1.7):k==='down'?Math.max(0,u*2-1):0
  const scale=1+(Math.min(1.32,w/76)-1)*grounded

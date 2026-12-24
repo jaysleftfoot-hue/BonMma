@@ -33,7 +33,7 @@ Check each fix with a fighter in both corners, and with Dom, who uses baked shee
 
 ## Fixed in code today
 
-- **5. Cross · outside slip: no redraw needed.** Both fighters grow about 15% and leave the floor line. `playExchange` in `more.js` zooms in on ground clips by name, and it treated any name ending in `side` or `back` as ground work. I excluded `outside`, `inside`, `pull back` and `lean back`. I inferred this from the picture and the shared code, because I do not have your clip keys. Keep this line when you merge and check the clip.
+- **Cross · outside slip: no redraw needed.** Both fighters grow about 15% and leave the floor line. `playExchange` in `more.js` zooms in on ground clips by name, and it treated any name ending in `side` or `back` as ground work. I excluded `outside`, `inside`, `pull back` and `lean back`. I inferred this from the picture and the shared code, because I do not have your clip keys. Keep this line when you merge and check the clip.
 - **Full cage view** cut off the top of the scoreboard and left a large gap. The board, picture and position line are now one centered group.
 - **Full cage view, sideways phone** filled only half the screen, and the position text was white on white.
 - **Fighter picker, sideways phone** showed one huge picture. It is now picture left, choices right.
