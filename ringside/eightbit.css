@@ -1,0 +1,97 @@
+/* 8-BIT SKIN. Loaded last, so it decides how everything outside the cage looks. The rules:
+   - Two fonts only. "Bon Block" (Press Start 2P) for buttons, titles and big numbers, "Bon Text" (VT323) for reading.
+   - Flat colors. No gradients, glows, blurs, rounded corners, tilts or italics. Shade with a hard 3px light and dark edge.
+   - Everything sits on a 3px pixel, corners are stepped. Button colors still come from --mid, --rim and --low in broadcast.css. */
+:root{--px:3px;--ink0:#05070f;--panel:#111a33;--panel2:#1b2850;--line:#4a63a8;--gold:#ffcf3f;
+ --notch:polygon(0 3px,3px 3px,3px 0,calc(100% - 3px) 0,calc(100% - 3px) 3px,100% 3px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px))}
+html #app,html #app *,html #lobby footer{font-family:"Bon Text",ui-monospace,monospace!important;font-style:normal!important;font-weight:400!important;font-synthesis:none;letter-spacing:0!important;border-radius:0!important;-webkit-font-smoothing:none;font-variant-ligatures:none}
+html #app :is(h1,h2,h3,h4,h4 b,.go,.go2,.expand,#homeBtn,.ovr,.top>b,.tvTitle strong,.tvTitle small,.verdict,.verdict small,.cardHead b,.cardHead small,.cardKey strong,.corners strong,.corners>b,.identity strong,.identity b,.dial strong,.inkStamp,.serial,.slip header strong,.slip footer strong,.slip footer b,.mat-cue,.punch>div,.punch b,.locked-pace,.foe>b),html #app button:not(.opt4,.quiet,.shut,.foe),html #app .opt4,html #lobby footer{font-family:"Bon Block",ui-monospace,monospace!important}
+html #app button small,html #app h4 small{font-family:"Bon Text",ui-monospace,monospace!important}
+html #app{background:#0a1024}
+html #app:before{background:repeating-linear-gradient(0deg,#0a1024 0 3px,#0d1530 3px 6px)!important}
+/* Buttons */
+html #app button:not(.quiet){background:var(--mid)!important;border:0!important;clip-path:var(--notch);
+ box-shadow:inset 0 0 0 3px var(--ink0),inset 6px 6px 0 -0px var(--rim),inset -6px -6px 0 0 var(--low)!important;text-shadow:none!important;filter:none!important;transition:none!important;
+ color:var(--ink)!important;font-size:11px!important;line-height:1.45!important;padding:11px 9px!important;outline-offset:-9px!important}
+html #app button:not(.quiet):enabled:active{transform:none;box-shadow:inset 0 0 0 3px var(--ink0),inset 6px 6px 0 0 var(--low),inset -6px -6px 0 0 var(--rim)!important}
+html #app button:not(.quiet):is(.go,.go2,[aria-pressed=true]){--mid:#ffb52e;--rim:#fff0a0;--low:#b9560f;background:#ffb52e!important}
+html #app #picks button.me:not(.quiet),html #app #picks #pickme[aria-pressed=true]{--mid:#c22a42;--rim:#ff9a90;--low:#5e1130;background:#c22a42!important;outline:0!important}
+html #app #picks button.opp:not(.quiet),html #app #picks #pickopp[aria-pressed=true]{--mid:#1f63b8;--rim:#86d3ff;--low:#12306e;background:#1f63b8!important;outline:0!important}
+html #app button:not(.quiet):disabled{--mid:#262d44;--rim:#454f70;--low:#161b2c;--ink:#98a2bf;background:#262d44!important;opacity:1!important}
+html #app button.go:before,html #app button.go:after{content:none!important}
+html #app button.go:not(.quiet){font-size:14px!important;min-height:56px;text-transform:uppercase}
+html #app button small{font-size:16px!important;line-height:1!important;margin-top:5px!important}
+html #app button.quiet{font-size:18px!important;color:#b9c6ea!important}
+html #app button:focus-visible{outline:3px solid #fff!important}
+html #app button.area:not(.quiet){font-size:12px!important;padding-inline:4px!important}html #app button.tempo:not(.quiet){font-size:8.5px!important;padding-inline:0!important}
+html #app button.opt4:not(.quiet){font-size:12px!important;text-align:left;padding:8px 14px!important;min-height:50px}html #app button.opt4 small{margin-top:3px!important}
+html #app button.expand:not(.quiet),html #app #homeBtn{font-size:9px!important}
+html #app #stage .expand,html #app .shot .expand{min-height:36px;padding:9px!important}
+html #app #ctabs{background:#0a1024;border-bottom:3px solid var(--line);gap:3px;padding:8px 8px 6px}html #app #ctabs button{font-size:9px!important;padding-inline:3px!important;white-space:nowrap}
+html #app #preview{background:#0a1024;border-block:3px solid var(--line)}html #app #preview button{font-size:9px!important;padding:8px!important}
+html #app select,html #app input{background:var(--ink0)!important;border:3px solid var(--line)!important;color:#fff;font-size:20px!important;appearance:none;-webkit-appearance:none;padding:0 10px!important}
+/* Titles and text sizes. The text font is small for its size, so it runs large */
+html #app #menu h1{font-size:22px!important;background:var(--panel)!important;border-bottom:3px solid var(--gold)!important;color:var(--gold)!important;text-shadow:3px 3px 0 #8a2b12!important;padding:14px 4px}
+html #app h2{font-size:15px!important;line-height:1.4!important}html #app h3{font-size:11px!important;line-height:1.5!important}html #app h4{font-size:12px!important;line-height:1.5!important}
+html #app p,html #app label,html #app td,html #app th,html #app .purse,html #app #log,html #app .st,html #app summary,html #app details,html #app .scout{font-size:19px!important;line-height:1.08!important;text-shadow:none!important}
+html #app .dim,html #app .tags{font-size:18px!important}html #app #log time{font-size:19px!important}
+html #app #read>div{font-size:17px!important}
+html #app #acts h2{color:var(--gold)!important}
+html #app #posn{font-family:"Bon Block",monospace!important;font-size:9px!important;line-height:1;color:#fff!important;background:var(--ink0);left:50%!important;right:auto!important;transform:translateX(-50%);padding:5px 8px;bottom:4px;white-space:nowrap}
+html #app.focus #stage #posn{position:static;transform:none;left:auto!important}
+/* Panels */
+html #app #menu .pad,html #app #career .pad,html #app #over .pad,html #app #ores,html #app #acts,html #app #log,html #app #hud{background:#0d1530!important}
+html #app :is(.card,.news,#menu .vs,.tv,.ringside,#ores details,#career table,.locked-pace,.mat-cue){background:var(--panel)!important;border:3px solid var(--line)!important;box-shadow:inset 0 0 0 3px var(--ink0)!important;padding:12px!important}
+html #app .card.on,html #app .news{border-color:var(--gold)!important}
+html #app :is(.locked-pace,.mat-cue){font-size:10px!important;line-height:1.5!important;padding:9px!important}
+html #app .card h4 b,html #app .top>b,html #app .foe>b{color:var(--gold)}
+html #app .top>b{font-size:18px!important}
+html #app #career .foe{font-family:"Bon Text",monospace!important;text-align:left;font-size:21px!important;line-height:1!important;gap:6px!important;padding:10px 12px!important}html #app .foe>b{font-size:11px!important}html #app .foe em{font-size:17px!important;line-height:1!important}
+html #app .foe[aria-pressed=true] *{color:#20120a!important}
+html #app #ctabs button,html #app .looks button{line-height:1.2!important}html #app #career .looks button{font-family:"Bon Text",monospace!important;font-size:16px!important;padding:6px 2px!important}
+html #app :is(.st i,#read i,#grip i,.meter){background:var(--ink0)!important;border:0!important;box-shadow:0 0 0 2px var(--line)!important;height:9px!important}
+html #app :is(.st u,#read u,#grip u){background:repeating-linear-gradient(90deg,var(--gold) 0 6px,#a8600f 6px 9px)!important}
+html #app #tm{border:3px solid var(--ink0);background:#2a3358;height:12px!important}html #app #tm u{background:var(--gold)!important}
+/* Fighter picker */
+html #app #picks h3{background:var(--panel2)!important;border:0!important;border-bottom:3px solid var(--line)!important;font-size:8px!important;padding:8px 1px!important}
+html #app #picks .spec button{font-family:"Bon Text",monospace!important;font-size:19px!important;padding:8px 5px!important;height:62px!important;line-height:1!important;display:grid!important;grid-template-columns:30px minmax(0,1fr)!important;grid-template-rows:auto auto!important;align-content:center;text-align:left}
+html #app #picks .spec button span{font-size:19px!important;line-height:.95!important;white-space:nowrap}html #app #picks .spec button small{font-size:14px!important;margin-top:1px!important;line-height:.9!important;color:inherit!important}
+html #app #picks .spec img{width:30px!important;height:30px!important}
+html #app #picks #slots button{font-size:10px!important}html #app #picks #slots small{font-size:19px!important}
+html #app #picks .shut{outline:0!important}html #app #picks #locked{font-size:18px!important;color:var(--gold)}
+/* Matchup sheet */
+html #app #menu .vs strong{font-size:23px!important;line-height:1!important}html #app #menu .vs :is(em,span){font-size:18px!important;line-height:1!important}html #app #menu .vs b{font-size:22px!important}html #app #menu .vs b.ovr{font-size:24px!important;line-height:1.5!important}
+html #app #menu .bios{font-size:18px!important;line-height:1!important}html #app #menu .bios strong{font-size:18px!important}
+/* Results */
+html #app :is(.tv,.ringside){padding:0 0 10px!important}
+html #app .tvTitle,html #app .cardHead{background:var(--panel2)!important;box-shadow:none!important;border-bottom:3px solid var(--gold)!important;padding:10px!important;color:#fff!important}
+html #app .tvTitle strong,html #app .cardHead b{font-size:13px!important;color:#fff!important;text-shadow:none!important;padding:0!important}html #app .tvTitle small,html #app .cardHead small{background:none!important;clip-path:none!important;padding:0!important;font-size:10px!important;color:var(--gold)!important}
+html #app .cardHead b:before{display:none}
+html #app .corners>div{background:#a11f38!important;text-shadow:none!important}html #app .corners>div+div{background:#1a4f9c!important}
+html #app .corners strong{font-size:10px!important;line-height:1.4!important}html #app .corners small{font-size:17px!important}
+html #app .corners>b{transform:translate(-50%,-50%)!important;background:var(--ink0)!important;border:3px solid var(--gold)!important;box-shadow:none!important;font-size:10px!important;padding:5px!important}
+html #app .tv img{filter:none!important}
+html #app .verdict{background:none!important;font-size:11px!important;line-height:1.6!important;color:var(--gold)!important;padding:12px 8px 4px!important}html #app .verdict small{font-size:9px!important}
+html #app .roundTabs button:not(.quiet){font-size:10px!important}
+html #app .dial{border:3px solid var(--line)!important;box-shadow:inset 0 0 0 3px var(--ink0)!important;aspect-ratio:auto!important;height:78px;align-content:center;padding-bottom:12px;
+ background:linear-gradient(90deg,var(--tone,#ff4a55) var(--pct),#2a3358 0) center calc(100% - 6px)/calc(100% - 12px) 9px no-repeat,var(--panel2)!important}
+html #app .dial:before{display:none!important}html #app .dial strong{font-size:16px!important}html #app .dial small{font-size:17px!important}
+html #app .tv label,html #app .tv .duel label{font-size:17px!important;line-height:1!important;text-shadow:none!important}html #app .duel strong{font-size:21px!important;color:#fff}html #app .duel .ahead{color:var(--gold)!important}
+html #app .meter>div{background:#ff4a55!important;box-shadow:none!important}html #app .meter.blue>div{background:#3f9dff!important}
+html #app .meter:after{background:repeating-linear-gradient(90deg,#0000 0 6px,var(--ink0) 6px 8px)!important}
+html #app .cardKey{background:linear-gradient(90deg,#a11f38 50%,#1a4f9c 50%)!important;text-shadow:none!important}html #app .cardKey strong{font-size:10px!important}
+html #app .ringside .slip{transform:none!important;background:#efe6c8!important;box-shadow:0 0 0 3px var(--ink0)!important;margin:12px 9px 6px!important;color:#1a1d2c}
+html #app .slip *,html #app .slip *:before,html #app .slip *:after{transform:none!important;text-shadow:none!important}html #app .slip :is(p,small){color:#4a4650!important}
+html #app .slip small{font-size:15px!important;line-height:1!important}html #app .slip header strong{font-size:11px!important}html #app .slip .serial{font-size:10px!important;background:#1a1d2c;padding:4px}
+html #app .slip .inkStamp{font-size:8px!important;border:3px solid!important;box-shadow:none!important;padding:5px!important;outline:0}
+html #app .slip .punch>div{font-size:11px!important}html #app .slip .punch b:after{border-radius:0!important;border-width:2px!important;inset:-4px -2px!important}
+html #app .slip footer{background:#d9cda4!important}html #app .slip footer:before,html #app .slip footer:after{display:none}html #app .slip footer strong{font-size:10px!important;display:block!important;text-align:center;line-height:1.7!important}html #app .slip .finishSlip p{font-size:18px!important}
+html #app #ores{padding:10px!important;gap:12px}
+html #app #ores details>div{margin-top:9px}
+/* Main menu */
+html #cabinet button:before{border-radius:0!important;box-shadow:none!important;inset:0 0 -6%!important}html #cabinet button[data-lit=true]{filter:none!important}
+html #lobby footer{font-size:9px!important;letter-spacing:0!important}
+#videoboard{background:#05070f!important}html #app #videoboard .logo,html #app #videoboard .logo *{font-family:"Bon Block",monospace!important}
+@media(max-width:360px){html #app button.tempo:not(.quiet){font-size:7.5px!important}html #app button.area:not(.quiet){font-size:10px!important}html #app #picks h3{font-size:7px!important}html #app #picks .spec button{padding:8px 3px 8px 6px!important;grid-template-columns:24px minmax(0,1fr)!important;column-gap:3px!important}html #app #picks .spec img{width:24px!important;height:24px!important}html #app #picks .spec button span{font-size:15px!important}}
+@media(max-width:389px){html #app [id^=cy-]:not(.quiet){font-size:8.5px!important;padding-inline:4px!important}html #app #career .looks [id^=cb-]{font-size:14px!important}}
+@media(orientation:landscape) and (max-height:570px){html #app:not(.focus) #menu #preview{position:fixed;left:0;bottom:0;width:50%;z-index:4}html #app #menu h1{visibility:hidden}}

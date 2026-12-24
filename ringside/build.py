@@ -77,6 +77,8 @@ def script(m):
   s=rig+';\n'+s
  return '<script>'+s+'</script>'
 h=re.sub('<script src="(.*?)"></script>',script,h)
-h=h.replace('</body>','<style>'+ (d/'broadcast.css').read_text()+'\n'+(d/'pixel-ui.css').read_text()+'</style></body>')
+# Press Start 2P and VT323, both SIL Open Font License, see ringside/fonts
+faces=''.join('@font-face{font-family:"%s";font-display:block;src:url(data:font/woff2;base64,%s) format("woff2")}\n'%(n,base64.b64encode((d/'fonts'/f).read_bytes()).decode()) for n,f in (('Bon Block','press-start-2p.woff2'),('Bon Text','vt323.woff2')))
+h=h.replace('</body>','<style>'+ (d/'broadcast.css').read_text()+'\n'+(d/'pixel-ui.css').read_text()+'\n'+faces+(d/'eightbit.css').read_text()+'</style></body>')
 Path('sites/bonmma/dist/index.html').write_text(h)
 

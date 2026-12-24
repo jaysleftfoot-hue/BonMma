@@ -4,7 +4,7 @@ function fightPanel(fighters,view,rounds,previous){
  const escape=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
  const clamp=n=>Math.max(0,Math.min(100,Math.round(n)||0))
  const rect=(x,y,w,h,color,attr='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color}" ${attr}/>`
- const type=(str,x,y,size,color,anchor='middle',weight=700)=>`<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${color}" font-size="${size}" font-weight="${weight}">${escape(str)}</text>`
+ const type=(str,x,y,size,color,anchor='middle',weight=700)=>`<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${color}" font-size="${+(size*1.5).toFixed(1)}">${escape(str)}</text>`
  const clock=Math.max(0,Math.floor(view.clock)),time=Math.floor(clock/60)+':'+String(clock%60).padStart(2,'0')
  const round=view.round||1
  let svg=rect(0,0,400,86,'#10141e'),desc=[time+' remaining, round '+round+' of '+rounds]
@@ -31,7 +31,7 @@ function fightPanel(fighters,view,rounds,previous){
   svg+=`<g transform="translate(${m(0)} 0) scale(${side?-1:1} 1)">
   <path fill="${side?'#165897':'#a12238'}" d="M0 0H150L159 19H0Z"/>
   <path fill="${color}" d="M0 0H150L151 2H0ZM6 16L11 5H15L10 16ZM13 16L18 5H22L17 16Z"/></g>`
-  svg+=label(name.slice(0,11),28,15,Math.min(14,(f.stun?75:116)/(.78*name.length)),white,false,800)
+  svg+=label(name.slice(0,11),28,15,Math.min(14,(f.stun?75:116)/(.63*name.length)),white,false,800)
   if(f.stun)svg+=bar(108,3,40,14,'#ffe171')+type('HURT',m(128),14,10,'#26131a')
   for(const [i,[key,title]] of [['head','HEAD'],['body','BODY'],['legs','LEGS'],['stam','GAS']].entries()){
    const energy=i===3,value=clamp(f[key]),low=value<(energy?20:35)
@@ -53,6 +53,6 @@ function fightPanel(fighters,view,rounds,previous){
    svg+=label(value,151,y+8,11,low?'#ff9b76':energy?gold:white,true)
   }
  }
- return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 86" width="400" height="86" font-family="Arial,Helvetica,sans-serif" role="img" aria-label="${escape(desc.join(', '))}">${svg}</svg>`
+ return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 86" width="400" height="86" font-family="Bon Text,ui-monospace,monospace" shape-rendering="crispEdges" role="img" aria-label="${escape(desc.join(', '))}">${svg}</svg>`
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=fightPanel

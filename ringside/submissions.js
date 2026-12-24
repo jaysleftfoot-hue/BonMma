@@ -78,13 +78,13 @@ function displaySub(ctx,w,f,item,bg){
  ctx.setTransform(1,0,0,1,0,0)
  ctx.fillStyle='#080b15ed';ctx.fillRect(0,cut?0:14,2*w,32)
  ctx.fillStyle=who?'#77d9ff':'#ff7166';ctx.fillRect(0,cut?0:14,4,32)
- ctx.textAlign='center';ctx.font='bold 10px monospace';ctx.fillStyle=who?'#77d9ff':'#ff7166'
+ ctx.textAlign='center';ctx.font='16px "Bon Text",monospace';ctx.fillStyle=who?'#77d9ff':'#ff7166'
  ctx.fillText((cut?'X-RAY  /  ':'')+(item.pos||s.pos).toUpperCase()+'  ·  '+(s.bot?'BOTTOM':'TOP')+'  /  '+f[who].name.split(' ').pop().toUpperCase(),w,cut?11:25,2*w-8)
- ctx.font='italic 900 16px sans-serif';ctx.fillStyle='#fff'
+ ctx.font='11px "Bon Block",monospace';ctx.fillStyle='#fff'
  ctx.fillText((item.title||s.title).toUpperCase(),w,cut?28:42,2*w-6)
  if(finish&&endTime>=530){
   ctx.save();ctx.translate(w,131);ctx.rotate(-.05)
-  ctx.fillStyle='#bf1232';ctx.fillRect(-56,-13,112,27);ctx.fillStyle='#fff';ctx.font='italic 900 21px sans-serif';ctx.fillText('TAP OUT',0,8)
+  ctx.fillStyle='#bf1232';ctx.fillRect(-56,-13,112,27);ctx.fillStyle='#fff';ctx.font='12px "Bon Block",monospace';ctx.fillText('TAP OUT',0,7)
   ctx.restore()
  }
 }

@@ -303,9 +303,9 @@ function ceremony(ctx,fighters,winner,frame,bg){
   rect(x?152-w-4:w+2,j,2,1,gold)
  }
  ctx.setTransform(1,0,0,1,0,0);ctx.textAlign='center'
- ctx.font='17px Bon Pixel,monospace';ctx.fillStyle='#fff3cd'
+ ctx.font='10px "Bon Block",monospace';ctx.fillStyle='#fff3cd'
  ctx.fillText(winner==null?'DRAW':('WINNER  /  '+fighters[winner].name.toUpperCase()),152,20,203)
- rect(102,159,100,13,'#111526');ctx.font='11px Bon Pixel,monospace';ctx.fillStyle=gold
+ rect(102,159,100,13,'#111526');ctx.font='8px "Bon Block",monospace';ctx.fillStyle=gold
  ctx.fillText('REF · CODY',152,169)
  ctx.restore()
 }

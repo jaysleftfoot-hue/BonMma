@@ -244,7 +244,7 @@ function playExchange(x,w,f,[k,who,j,avoid],menu){
   x.restore()
  }
  if(menu){
-  x.save();x.setTransform(1,0,0,1,0,0);x.textAlign='center';x.font='bold 11px monospace'
+  x.save();x.setTransform(1,0,0,1,0,0);x.textAlign='center';x.font='10px "Bon Block",monospace'
   x.fillStyle='#090d18ed';x.fillRect(0,149,w*2,15);x.fillStyle='#ffda54';x.fillText(title(k).toUpperCase(),w,160,w*2-10);x.restore() // on the mat: the sponsor banner is painted over the top 24 rows
  }
 }

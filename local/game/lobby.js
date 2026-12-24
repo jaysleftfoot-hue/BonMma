@@ -1,7 +1,7 @@
 
 (()=>{
 const $=id=>document.getElementById(id),home=$('lobby'),app=$('app'),T=globalThis.TOTT
-const glyphs='699f99,f9f9fe,799987,e9999e,f8e88f,f8e888,789b97,99f999,e4444e,111996,9acaa9,88888f,9f9999,9ddb99,699996,e99e88,6999b7,e99ea9,78e11e,f66666,999996,999966,999ff9,996699,996444,f1248f'.split(',')
+const glyphs='699f99,f9f9fe,788887,e9999e,f8e88f,f8e888,789b97,99f999,e4444e,111996,9acaa9,88888f,9f9999,9ddb99,699996,e99e88,6999b7,e99ea9,78e11e,f66666,999996,999966,999ff9,996699,996444,f1248f'.split(',')
 function words(c,s,x,y,w,h,ink,slope=0){
  for(let i=0;i<s.length;i++){
   const g=glyphs[s.charCodeAt(i)-65];if(!g)continue
@@ -100,7 +100,6 @@ function select(n){
   rect(2,13,204,10,mid);rect(3,23,202,2,edge);rect(5,24,198,1,mid)
   rect(1,4,2,17,shine);rect(205,4,2,18,edge)
   for(let row=0;row<20;row++){
-   for(const [offset,width] of [[0,9],[13,3]])rect(42+offset-Math.floor(row*.55),3+row,width,1,'#ffffff18')
    for(let z=0;z<3;z++)rect(182+6*z-Math.floor(row*.45),3+row,3,1,'#170f322e')
   }
   rect(6,3,45,1,'#ffffff88');rect(30,3,1,20,edge);rect(31,3,1,20,shine)

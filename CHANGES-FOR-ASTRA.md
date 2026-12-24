@@ -8,6 +8,16 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 
 **Current focus (from Alex): career mode.** It is on and playable. See `CAREER-PLAN.md`.
 
+## 8-bit skin and Ty Ty (24 December, evening)
+
+**From Alex: every menu and button is 8-bit, and the ground game stays its own thing, as you built it.**
+
+- **`ringside/eightbit.css` is new and loads last.** It decides fonts, buttons, panels, meters, stats and scorecards. Rules: two fonts, flat colors, 3px hard edges, stepped corners. No gradients, glows, blurs, rounded corners, tilts or italics. Please add new screens in that style. Button colors still come from your `--mid`, `--rim` and `--low` in `broadcast.css`.
+- **Fonts:** `Bon Block` (Press Start 2P) for buttons and titles, `Bon Text` (VT323) for reading. Files and open licenses are in `ringside/fonts/`. They replace the embedded `Bon Pixel`.
+- **Your files I changed:** `hud.js` and `board.js` use the new fonts and flat fills. `submissions.js`, `more.js` and `looks.js` have new canvas fonts. `lobby.js` has a clearer C and no shine lines. `pixel-ui.css` lost its font lines.
+- **Ty Ty** is redrawn in `round-card.js` as one connected figure with your face for him. He wears a blue sequin suit. He is based on a real person, so please keep him clothed.
+- **Please redeploy the hosted demo from `main`.** I cannot update it.
+
 ## New in this update
 
 **The striking set is now (from Alex):** jab, cross, uppercut, overhand, low kick, high kick and special kicks. All are joint tracks on your rig, in `ringside/newmoves.py`, run by `exchanges.py`, so every look and Dom's guest sheets have them. I rebuilt `extra.json`, `BonRig.json` and the `-x0`, `-x1` sheets with your scripts.

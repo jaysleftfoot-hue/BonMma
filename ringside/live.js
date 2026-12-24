@@ -14,6 +14,7 @@ M.draw=(cv,f,v,acts=[],tick=0)=>{
  f.forEach((p,i)=>{sheet(skinOf(p)+i);sheet(skinOf(p)+'-strike')})
  state.tick=tick
 }
+document.fonts?.load?.('10px "Bon Block"');document.fonts?.load?.('16px "Bon Text"') // canvas text cannot wait for a stylesheet
 const holds=GRAB_DATA,gripSheets={}
 for(const [k,url] of Object.entries(GRAB_ART)){
  const im=new Image;im.src=url;gripSheets[k]=im
