@@ -12,7 +12,7 @@ Thank you, that was exactly what was needed. Start from `main` for your next cha
 - The canvas was a fixed 180 by 84, stretched to fit. It now copies the fight canvas's own size, so pixels match in every layout.
 - Letters used a browser font at 8px and blurred. They are drawn pixels now.
 - The caption and Cage button hide while the card is up. A tap skips it.
-- Ty Ty keeps your head art. The rest was redrawn on 24 December as one connected figure in a blue sequin suit, on a 64 by 74 grid. Restyle him in `sprite()`, but keep him clothed.
+- Ty Ty keeps your head art. The rest was redrawn on 24 December as one connected figure in a stars and stripes showman suit, on a 64 by 74 grid. Restyle him in `sprite()`, but keep him clothed.
 
 The hosted demo still needs a new deploy from `main`.
 

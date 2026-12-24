@@ -15,7 +15,7 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 - **`ringside/eightbit.css` is new and loads last.** It decides fonts, buttons, panels, meters, stats and scorecards. Rules: two fonts, flat colors, 3px hard edges, stepped corners. No gradients, glows, blurs, rounded corners, tilts or italics. Please add new screens in that style. Button colors still come from your `--mid`, `--rim` and `--low` in `broadcast.css`.
 - **Fonts:** `Bon Block` (Press Start 2P) for buttons and titles, `Bon Text` (VT323) for reading. Files and open licenses are in `ringside/fonts/`. They replace the embedded `Bon Pixel`.
 - **Your files I changed:** `hud.js` and `board.js` use the new fonts and flat fills. `submissions.js`, `more.js` and `looks.js` have new canvas fonts. `lobby.js` has a clearer C and no shine lines. `pixel-ui.css` lost its font lines.
-- **Ty Ty** is redrawn in `round-card.js` as one connected figure with your face for him. He wears a blue sequin suit. He is based on a real person, so please keep him clothed.
+- **Ty Ty** is redrawn in `round-card.js` as one connected figure with your face for him. He wears a stars and stripes showman suit (our own design, no real logos). He is based on a real person, so please keep him clothed.
 - **Please redeploy the hosted demo from `main`.** I cannot update it.
 
 ## New in this update

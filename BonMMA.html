@@ -3188,14 +3188,15 @@ M.boot=()=>hot?.ready?hot.ready(boot):boot(hot?.data);   // career-ui.js starts 
 {
 const M=globalThis.MMA;
 const C={K:'#101222',H:'#33252a',h:'#594039',j:'#82604d',S:'#d58b75',s:'#f4b39a',L:'#ffe0bc',D:'#a45b53',W:'#f2f6ff',w:'#b9c6dd',
- B:'#1c3a80',b:'#2f6fce',l:'#6fb0ff',T:'#27304a',t:'#3d4a6e',G:'#f0c040',g:'#a86a1c',y:'#fff2a8',N:'#182644'};
+ B:'#1c3a80',b:'#2f6fce',l:'#6fb0ff',T:'#27304a',t:'#3d4a6e',G:'#f0c040',g:'#a86a1c',y:'#fff2a8',N:'#182644',R:'#d8283c',r:'#8e1630',P:'#ff7a7a'};
 // Side-parted brown hair, clean-shaven, broad jaw: Astra's head, kept as drawn
 const HEAD=['...KKKKKKK...','..KHHHjjHHK..','.KHHjjhHHHHK.','.KHhHHHHHHHK.','.KHssssssSHK.','.KHsLsssSsSK.','.KHsHKsHKsSK.','.KSsWKsWKsSK.','.KDsLssLsSDK.','..KsssDssSK..','..KsDDDDsSK..','...KssssSK...','....KSSSK....'];
 // Drawn letters, so the card is sharp at any size
 const F={R:'1110100110011110101010011001',O:'0110100110011001100110010110',U:'1001100110011001100110010110',N:'1001110111011011100110011001',D:'1110100110011001100110011110',T:'1110010001000100010001000100',Y:'1010101010100100010001000100',
  1:'0010011000100010001000100111',2:'0110100100010010010010001111',3:'1110000100010110000100011110',4:'0010011010101010111100100010',5:'1111100010001110000100011110'};
 const W=64,HT=74,MID=32;                       // sprite box; feet on the last row
-const SKIN=['D','S','s','L'],SUIT=['B','b','b','l'],GOLD=['g','g','G','y'];
+const SKIN=['D','S','s','L'],SUIT=['B','b','b','l'],GOLD=['g','g','G','y'],RED=['r','R','R','P'];
+// Freedom outfit: our own stars and stripes showman suit. No real logos or badges on it.
 const cells=new Map();
 // step: 0 standing, 1 and 3 one knee up, 2 passing. glint moves the sequins
 function sprite(round,step,glint=0){
@@ -3208,11 +3209,13 @@ function sprite(round,step,glint=0){
     for(let i=0;i<=n;i++){const x=Math.round(x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n),r=r0+(r1-r0)*i/n+rim;
       for(let v=-Math.floor(r);v<=r;v++){const u=Math.floor(Math.sqrt(r*r-v*v));for(let h=-u;h<=u;h++){const f=(h*.8+v*.35)/r;put(x+h,y+v,rim?'K':pal[f>.55?0:f>.1?1:f>-.5?2:3])}}}}};
   const lift=[0,4,0,-4][step],bob=step%2?0:0;
-  // Legs: flared trousers over gold boots
+  // Legs: striped flared trousers over red boots
   for(const [sd,up] of [[-1,Math.max(0,lift)],[1,Math.max(0,-lift)]]){
     const x=MID+sd*5,f=71-up;
-    limb([[x+sd,f-3,2.2],[x+sd,f,2.2],[x+sd*3,f,2]],GOLD);
+    limb([[x+sd,f-3,2.2],[x+sd,f,2.2],[x+sd*3,f,2]],RED);
     limb([[MID+sd*4,56,4.2],[x,63-up*.6,3.4],[x+sd,f-4,3.8]],SUIT);
+    // Stripes run down the leg and follow the knee
+    for(let y=52;y<=71-up;y++){const mid=y<63?MID+sd*4+sd*(y-56)/7:x+sd*(y-63)/5;for(let q=Math.round(mid)-5;q<=mid+5;q++)if((q-MID)*sd>=0&&'bBl'.includes(g[y]?.[q]||'?')){const dark=g[y][q]==='B',white=Math.floor((q-Math.round(mid)+20)/2)%2;g[y][q]=white?(dark?'w':'W'):(dark?'r':'R')}}
   }
   // Body: broad shoulders, one shape from collar to belt
   for(let y=37;y<=57;y++){const w=y<39?7+(y-37)*1.5:y<46?11:y<52?11-(y-46)*.5:8.5;const a=Math.round(w);for(let x=-a-1;x<=a+1;x++)put(MID+x,y,Math.abs(x)>a?'K':x<-a+3?'l':x>a-3?'B':'b')}
@@ -3220,8 +3223,8 @@ function sprite(round,step,glint=0){
   for(let k=0;k<9;k++){box(MID-5+Math.floor(k*.5),38+k,2,1,'G');box(MID+4-Math.floor(k*.5),38+k,2,1,'g')}
   for(let k=0;k<7;k++)box(MID-3+Math.ceil(k*.45),38+k,7-2*Math.ceil(k*.45),1,'W');
   box(MID-9,54,19,3,'G');box(MID-9,56,19,1,'g');box(MID-2,53,5,5,'K');box(MID-1,54,3,3,'y');
-  // Sequins
-  for(let y=40;y<71;y++)for(let x=0;x<W;x++)if('bBl'.includes(g[y][x]||'?')&&(x*7+y*5+glint*4)%19===0)g[y][x]=(x+y+glint)%2?'l':'W';
+  // A red and white sash from his right shoulder to the belt
+  for(let y=39;y<54;y++){const x=MID-8+Math.round((y-39)*1.05);for(let k=0;k<5;k++)if(g[y][x+k]&&g[y][x+k]!=='K')g[y][x+k]=k===0||k===4?'W':k===3?'r':'R'}
   // Neck, then the arms from inside the shoulder straight up to the card
   limb([[MID,37,2.4],[MID,34,2.4]],SKIN);box(MID-3,37,7,1,'W');
   for(const sd of [-1,1]){
@@ -3229,6 +3232,10 @@ function sprite(round,step,glint=0){
     limb([[MID+sd*8,41,3.6],[MID+sd*14,35,3.3],[MID+sd*16,26,3]],SUIT);
     limb([[MID+sd*16,25,2.6],[MID+sd*16,24,2.6]],GOLD);
   }
+  // White stars on the blue, taking turns to twinkle, and sparkles on the boots
+  const star=(x,y,k)=>{if('bBl'.includes(g[y][x]||'?')){const hot=k%3===glint%3;g[y][x]=hot?'y':'W';for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]])if('bBl'.includes(g[y+v][x+u]||'?'))g[y+v][x+u]=hot?'W':'w'}};
+  [[MID+7,41],[MID+3,45],[MID+8,48],[MID-7,46],[MID-4,51],[MID-15,34],[MID+15,34],[MID-16,28],[MID+16,28],[MID-11,38],[MID+11,38]].forEach(([x,y],k)=>star(x,y,k));
+  for(let y=62;y<HT;y++)for(let x=0;x<W;x++)if(g[y][x]==='R'&&y>66&&(x*5+y*3+glint*4)%11===0&&g[y+1]?.[x]!=='W')g[y][x]='P';
   HEAD.forEach((r,j)=>[...r].forEach((c,i)=>{if(c!=='.')put(MID-6+i,23+j,c)}));
   // The card, with his fingers over its lower edge
   box(MID-22,0,45,21,'K');box(MID-21,1,43,19,'G');box(MID-21,19,43,1,'g');box(MID-19,3,39,14,'N');
