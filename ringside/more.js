@@ -236,11 +236,10 @@ function playExchange(x,w,f,[k,who,j,avoid],menu){
  const mat=/guard$|side$|mount$|back$|^(upelbow|rain|turnin|bridge|sweep)$/.test(k)&&!/^getup|^standup|(out|in)side$|(pull|lean)-?back$/.test(k)
  const u=j/40
  const grounded=mat?1:/^(standup|getup)/.test(k)?Math.max(0,1-u*1.7):k==='down'?Math.max(0,u*2-1):0
- const scale=1+(Math.min(1.32,w/76)-1)*grounded
  const age=time-state.start,blend=!menu&&!state.acts.event?.koBeat&&state.acts.event?.motion?.blend||0;
  const q=blend?Math.min(1,age/blend):1,uBlend=q*q*(3-2*q),nextActors=[];
  for(const [cell,off,i] of actors){
-  const overlay=cell===z,anchor=w/2+(who?-off:off)*scale,y=73-2*grounded;
+  const overlay=cell===z,anchor=Math.floor(w/2)+(who?-off:off),y=73-2*grounded;
   const frame=avoid&&i!==who&&!overlay?0:j,role=i===who?'lead':'partner';
   const pose=M.looks.bank.poses[M.looks.bank.moves['exchange/'+k]?.frames?.[frame]?.[overlay?4:role==='lead'?0:2]];
   const prev=!overlay&&q<1&&state.from?.[i],compatible=prev&&prev.grounded===grounded;

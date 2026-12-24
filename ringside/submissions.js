@@ -59,8 +59,8 @@ function displaySub(ctx,w,f,item,bg){
   const [p,ax,r,bx,z]=s.frames[j],actors=[[r,bx,1-top],[p,ax,top]]
   if(key==='rnc')actors.reverse()
   actors.push([z,...actors[0].slice(1)])
-  const scale=Math.min(w/75,1.38)
-  ctx.save();ctx.translate(Math.floor(w/2),70);ctx.scale(scale,scale)
+  // Use authored pose spacing and the same mat baseline as ground exchanges.
+  ctx.save();ctx.translate(Math.floor(w/2),71)
   for(const [id,x,i] of actors){
    const name=skinOf(f[i]),alt=subSheets[name],sheet=alt||subSheets.base
    const cell=alt?2*id+i:4*id+2*Number(rigs.heavy(f[i]))+i,cols=alt?32:48
