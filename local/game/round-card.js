@@ -14,8 +14,8 @@ const SKIN=['D','S','s','L'],SUIT=['B','b','b','l'],GOLD=['g','g','G','y'],RED=[
 // Freedom outfit: our own stars and stripes showman suit. No real logos or badges on it.
 const cells=new Map();
 // step: 0 standing, 1 and 3 one knee up, 2 passing. glint moves the sequins
-function sprite(round,step,glint=0){
-  const key=[round,step,glint].join();if(cells.has(key))return cells.get(key);
+function sprite(round,step,glint=0,bikini=false){
+  const key=[round,step,glint,bikini].join();if(cells.has(key))return cells.get(key);
   const g=Array.from({length:HT},()=>Array(W).fill(null));
   const put=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&x<W&&y>=0&&y<HT)g[y][x]=c},box=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)put(x+i,y+j,c)};
   // The fighters' own brush: a chain of round stamps, whole outline first, then the shaded inside. One chain is one limb,
@@ -28,23 +28,39 @@ function sprite(round,step,glint=0){
   for(const [sd,up] of [[-1,Math.max(0,lift)],[1,Math.max(0,-lift)]]){
     const x=MID+sd*5,f=71-up;
     limb([[x+sd,f-3,2.2],[x+sd,f,2.2],[x+sd*3,f,2]],RED);
+    if(bikini){limb([[MID+sd*4,56,4],[x,63-up*.6,2.8],[x+sd,f-2,2]],SKIN);continue}
     limb([[MID+sd*4,56,4.2],[x,63-up*.6,3.4],[x+sd,f-4,3.8]],SUIT);
     // Stripes run down the leg and follow the knee
     for(let y=52;y<=71-up;y++){const mid=y<63?MID+sd*4+sd*(y-56)/7:x+sd*(y-63)/5;for(let q=Math.round(mid)-5;q<=mid+5;q++)if((q-MID)*sd>=0&&'bBl'.includes(g[y]?.[q]||'?')){const dark=g[y][q]==='B',white=Math.floor((q-Math.round(mid)+20)/2)%2;g[y][q]=white?(dark?'w':'W'):(dark?'r':'R')}}
   }
   // Body: broad shoulders, one shape from collar to belt
-  for(let y=37;y<=57;y++){const w=y<39?7+(y-37)*1.5:y<46?11:y<52?11-(y-46)*.5:8.5;const a=Math.round(w);for(let x=-a-1;x<=a+1;x++)put(MID+x,y,Math.abs(x)>a?'K':x<-a+3?'l':x>a-3?'B':'b')}
+  for(let y=37;y<=57;y++){const w=y<39?7+(y-37)*1.5:y<46?11:y<52?11-(y-46)*.5:8.5;const a=Math.round(w);for(let x=-a-1;x<=a+1;x++)put(MID+x,y,Math.abs(x)>a?'K':bikini?(x<-a+3?'L':x>a-3?'S':'s'):x<-a+3?'l':x>a-3?'B':'b')}
+  if(bikini){
+    // Coral two-piece with white piping and a gold clasp
+    for(const sd of [-1,1]){
+      for(let j=0;j<8;j++){
+        const width=Math.min(4,1+j);
+        box(MID+sd*5-width,40+j,width*2+1,1,j===7?'W':j>5?'r':'R');
+        put(MID+sd*5-width,40+j,'P');
+      }
+      for(let j=0;j<5;j++)box(MID+sd*(7-Math.floor(j/2)),37+j,2,1,'R');
+    }
+    box(MID-1,45,3,2,'G');box(MID-9,47,19,1,'W');
+    for(let j=0;j<7;j++){const a=9-j;box(MID-a,53+j,2*a+1,1,j===0?'W':j>4?'r':'R')}
+    put(MID,51,'D');
+  }else{
   // Gold lapels, belt and buckle
   for(let k=0;k<9;k++){box(MID-5+Math.floor(k*.5),38+k,2,1,'G');box(MID+4-Math.floor(k*.5),38+k,2,1,'g')}
   for(let k=0;k<7;k++)box(MID-3+Math.ceil(k*.45),38+k,7-2*Math.ceil(k*.45),1,'W');
   box(MID-9,54,19,3,'G');box(MID-9,56,19,1,'g');box(MID-2,53,5,5,'K');box(MID-1,54,3,3,'y');
   // A red and white sash from his right shoulder to the belt
   for(let y=39;y<54;y++){const x=MID-8+Math.round((y-39)*1.05);for(let k=0;k<5;k++)if(g[y][x+k]&&g[y][x+k]!=='K')g[y][x+k]=k===0||k===4?'W':k===3?'r':'R'}
+  }
   // Neck, then the arms from inside the shoulder straight up to the card
   limb([[MID,37,2.4],[MID,34,2.4]],SKIN);box(MID-3,37,7,1,'W');
   for(const sd of [-1,1]){
     limb([[MID+sd*16,27,2.1],[MID+sd*16,19,2.1]],SKIN);
-    limb([[MID+sd*8,41,3.6],[MID+sd*14,35,3.3],[MID+sd*16,26,3]],SUIT);
+    limb([[MID+sd*8,41,3.6],[MID+sd*14,35,3.3],[MID+sd*16,26,3]],bikini?SKIN:SUIT);
     limb([[MID+sd*16,25,2.6],[MID+sd*16,24,2.6]],GOLD);
   }
   // White stars on the blue, taking turns to twinkle, and sparkles on the boots
@@ -63,7 +79,7 @@ function word(ctx,text,x,y,size,color){
 }
 const wide=(t,z)=>([...t].reduce((n,c)=>n+(c===' '?3:5),0)-1)*z;
 // One picture. w is the fight canvas width in art pixels, x his centre, t 0..1. Runs at two real pixels per art pixel.
-function paint(ctx,w,bg,round,x,step,glint=0){
+function paint(ctx,w,bg,round,x,step,glint=0,bikini=false){
   ctx.setTransform(2,0,0,2,0,0);ctx.imageSmoothingEnabled=false;
   ctx.fillStyle='#0b1020';ctx.fillRect(0,0,w,82);
   if(bg){ctx.drawImage(bg,Math.floor(w/2)-90,-2);ctx.drawImage(bg,0,14,180,2,0,0,w,12)}
@@ -72,7 +88,7 @@ function paint(ctx,w,bg,round,x,step,glint=0){
   ctx.setTransform(2,0,0,2,0,0);
   const top=79-HT,left=Math.round(x)-MID;
   ctx.fillStyle='#33394b55';ctx.beginPath();ctx.ellipse(Math.round(x),78,14,2,0,0,7);ctx.fill();
-  sprite(round,step,glint).forEach((r,j)=>r.forEach((c,i)=>{if(c){ctx.fillStyle=C[c];ctx.fillRect(left+i,top+j,1,1)}}));
+  sprite(round,step,glint,bikini).forEach((r,j)=>r.forEach((c,i)=>{if(c){ctx.fillStyle=C[c];ctx.fillRect(left+i,top+j,1,1)}}));
   ctx.setTransform(1,0,0,1,0,0);
   const cx=2*Math.round(x),cy=2*top;
   word(ctx,'ROUND',cx-35,cy+13,2,'#f0d170');word(ctx,String(round),cx+36-wide(String(round),3),cy+9,3,'#ffffff');
@@ -82,6 +98,8 @@ M.roundCard=function(round){
   const host=document.getElementById('stage'),fight=document.getElementById('cv');
   if(!host||!fight?.getBoundingClientRect)return Promise.resolve();
   const cv=document.createElement('canvas'),ctx=cv.getContext('2d');cv.id='roundcard';cv.setAttribute('aria-hidden','true');
+  const bikini=Math.random()<.5;
+  cv.dataset.outfit=bikini?"bikini":"freedom";
   // Same box and same resolution as the fight picture, so it covers it exactly at every size and in cage view
   const fit=()=>{
     const a=host.getBoundingClientRect(),b=fight.getBoundingClientRect(),W2=fight.width||224,H2=fight.height||164;
@@ -98,7 +116,7 @@ M.roundCard=function(round){
       if(over)return;begin??=now;const t=(now-begin)/time;if(t>=1)return done();
       fit();const w=cv.width/2,half=w/2,off=half+26;
       const x=reduced?half:t<.3?half-off*(1-t/.3):t>.7?half+off*(t-.7)/.3:half,walking=!reduced&&(t<.3||t>.7);
-      paint(ctx,w,M.sprite?.img?.cage,round,x,walking?Math.floor((now-begin)/110)%4:0,reduced?0:Math.floor((now-begin)/180)%3);
+      paint(ctx,w,M.sprite?.img?.cage,round,x,walking?Math.floor((now-begin)/110)%4:0,reduced?0:Math.floor((now-begin)/180)%3,bikini);
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);

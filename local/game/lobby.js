@@ -61,7 +61,7 @@ function draw(t){
 }
 let frame,then=0
 function loop(t){if(home.hidden)return;if(t-then>100){draw(t);then=t}frame=requestAnimationFrame(loop)}
-const back=document.createElement('button');back.id='homeBtn';back.textContent='◀ MAIN MENU';$('menu').prepend(back)
+const back=document.createElement('button');back.id='homeBtn';back.textContent='◀ BACK';const strip=document.createElement('header');strip.className='arcade-top';strip.innerHTML='<strong>QUICK FIGHT</strong>';strip.prepend(back);$('menu').prepend(strip)
 const nav=home.querySelector('nav')
 function open(){
  if(T.G.screen!=='menu')return
@@ -73,6 +73,7 @@ function open(){
 }
 function enter(i){
  home.hidden=true;app.inert=false;app.classList.toggle('theater',i===2)
+ strip.querySelector('strong').textContent=i===2?'DEFENSE REEL':'QUICK FIGHT';
  if(i===1){$('gocareer').click();return}
  if($('tech')){$('tech').value=i===2?'m-parry-jab':'motion';$('tech').onchange?.()}
  $('menu').scrollTop=0;back.focus({preventScroll:true})

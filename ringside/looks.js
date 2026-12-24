@@ -197,6 +197,13 @@ function sprite(f,corner,key,frame,role,layer){
  }
  return cache.get(id)
 }
+// Interpolate only compatible upright silhouettes. Dom keeps his authored sprite.
+function transition(f,corner,from,to,u){
+ if(who(f.id)==='dom'||!available(f)||!from||!to||from[1]!==to[1]||from[2]||to[2])return;
+ const blend=(a,b)=>Array.isArray(a)?a.map((x,i)=>blend(x,b[i])):a+(b-a)*u;
+ const p=Object.fromEntries(Object.keys(to[0]).map(k=>[k,blend(from[0][k],to[0][k])]));
+ return render(cast[who(f.id)],[p,to[1],null],corner,MMA.rigs.heavy(f))
+}
 function ceremony(ctx,fighters,winner,frame,bg){
  const u=frame/30,lift=u*u*(3-2*u),floor=77,mid=76
  const ink='#0b0a1a',gold='#ffcf51'
@@ -309,6 +316,6 @@ function ceremony(ctx,fighters,winner,frame,bg){
  ctx.fillText('REF · CODY',152,169)
  ctx.restore()
 }
-return {cast,portrait,sprite,available,wear,meet,bank,ceremony}
+return {cast,portrait,sprite,transition,available,wear,meet,bank,ceremony}
 })()
 

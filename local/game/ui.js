@@ -1,6 +1,14 @@
 // UI: collects a plan before each round, then plays the round back live.
 {
-const M=globalThis.MMA,$=i=>document.getElementById(i),last=f=>f.name.split(' ').pop();
+const M=globalThis.MMA;
+M.motionTiming=(e,next)=>{
+ const strike=['hit','miss','def','big','parry'].includes(e.kind),grapple=['grapple','sub'].includes(M.moves[e.action]?.kind),position=e.origin&&e.view&&(e.origin.pos!==e.view.pos||e.origin.top!==e.view.top);
+ if(e.view?.sub||grapple||position||e.kind==='move')return {wait:e.view?.sub?1000:760,clip:760,blend:0};
+ if(!strike)return {wait:95,clip:320,blend:0};
+ const linked=e.flow||next?.flow||next?.parry||e.parry||e.kind==='def';
+ return {wait:e.kind==='big'?690:linked?365:490,clip:e.kind==='big'?900:linked?690:820,blend:130};
+};
+const $=i=>document.getElementById(i),last=f=>f.name.split(' ').pop();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const cash=n=>(n<0?'-':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');
 const mmss=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
@@ -95,28 +103,17 @@ function menu(){
   if(!open(save.me))save.me='p-soto';
   if(G.opp===save.me||!open(G.opp))newOpp();
   const a=by(save.me),b=by(G.opp);
-  // One column per specialty
-  const slot=G.slot==='opp'?'opp':'me';
-  $('picks').innerHTML=`<div id="slots"><button id="pickme" aria-pressed="${slot==='me'}">You<small>${last(a)}</small></button><button id="pickopp" aria-pressed="${slot==='opp'}">Opponent<small>${last(b)}</small></button></div>`+
-   M.specs.map(sp=>`<div class="spec"><h3>${sp}</h3>${M.roster.filter(f=>f.spec===sp).map(f=>!open(f.id)?`<button id="p-${f.id}" class="shut" disabled aria-label="Locked. Beat ${f.name} in career">${M.looks?`<img alt="" src="${M.looks.portrait(f.id)}">`:''}<span>${last(f)}</span><small>Beat him in career</small></button>`:`<button id="p-${f.id}" data-id="${f.id}" class="${f.id===save.me?'me':f.id===G.opp?'opp':''}" aria-pressed="${f.id===(slot==='me'?save.me:G.opp)}" aria-label="${f.name}, “${f.nick}”, ${f.tag}">${M.looks?`<img alt="" src="${M.looks.portrait(f.id)}">`:''}<span>${last(f)}</span><small>${f.tag}</small></button>`).join('')}</div>`).join('');
-  {const n=M.roster.filter(f=>open(f.id)).length;$('picks').innerHTML+=n<M.roster.length?`<p id="locked">${n} of ${M.roster.length} fighters open. Beat the others in career to unlock them.</p>`:''}
-  $('tape').innerHTML=`<strong style="color:var(--red)">${a.name}</strong><span>versus</span><strong style="color:var(--sky)">${b.name}</strong><em>“${a.nick}”</em><span></span><em>“${b.nick}”</em>`+
-   [['Overall',M.overall(a),M.overall(b)],...Object.entries(M.STAT_NAMES).map(([k,n])=>[n,a[k],b[k]])]
-   .map(([n,x,y],i)=>`<b class="${i?'':'ovr'}${x>y?' up':''}">${x}</b><span>${n}</span><b class="${i?'':'ovr'}${y>x?' up':''}">${y}</b>`).join('');
-  if(M.looks){
-    const cards=[a,b].map(f=>M.looks.cast[f.id]).map(c=>c?`<div><strong>${esc(c.home)}</strong>${esc(c.bio)}</div>`:'<div></div>');
-    $('tape').insertAdjacentHTML('afterbegin',`<div class="bios">${cards.join('')}</div>`);
-  }
-  // The two strongest habits of each fighter, in words
-  const read=f=>M.TENDS.map(k=>[k,M.tend(f,k)-50]).sort((x,y)=>Math.abs(y[1])*(y[1]>0?1.4:1)-Math.abs(x[1])*(x[1]>0?1.4:1)).slice(0,2).map(([k,v])=>M.habits[k][v>0?0:1]).join('. ')+'.';
-  const subs=Object.keys(M.subNeed),knows=f=>subs.filter(k=>M.knows(f,k)).length+' of '+subs.length;
-  $('tape').innerHTML+=`<em>${knows(a)}</em><span>Sub moves</span><em>${knows(b)}</em>`;
-  const sg=f=>f.sigName?`${esc(f.sigName)}<br>(${M.moves[f.sigs[0]].name.toLowerCase()})`:'None';
-  $('tape').innerHTML+=`<em>${sg(a)}</em><span>Signature</span><em>${sg(b)}</em>`;
-  // What each carries in his strike slots
+  const slot=G.slot==='opp'?'opp':'me',page=G.setup||'roster';
+  const face=f=>M.looks?`<img alt="" src="${M.looks.portrait(f.id)}">`:'';
+  $('matchBanner').innerHTML=[a,b].map((f,i)=>`<button id="${i?'pickopp':'pickme'}" class="${i?'blue':'red'}" aria-pressed="${slot===(i?'opp':'me')}">${face(f)}<span><small>${i?'BLUE CORNER':'RED CORNER'}</small><strong>${esc(f.name)}</strong></span><b>${M.overall(f)}</b></button>`).join('');
+  $('picks').innerHTML=M.roster.map(f=>`<button id="p-${f.id}" ${open(f.id)?'data-id="'+f.id+'"':'disabled'} class="${!open(f.id)?'shut':f.id===save.me?'me':f.id===G.opp?'opp':''}" aria-pressed="${f.id===(slot==='me'?save.me:G.opp)}" aria-label="${open(f.id)?esc(f.name):'Locked: '+esc(f.name)}">${face(f)}<span>${esc(last(f))}</span>${open(f.id)?'':'<i>LOCK</i>'}</button>`).join('')+`<small id="locked">${M.roster.filter(f=>open(f.id)).length}/${M.roster.length} UNLOCKED</small>`;
+  const read=f=>M.TENDS.map(k=>[k,M.tend(f,k)-50]).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1])).slice(0,2).map(([k,v])=>M.habits[k][v>0?0:1]).join('. ')+'.';
+  const subs=Object.keys(M.subNeed),knows=f=>subs.filter(k=>M.knows(f,k)).length+' / '+subs.length;
   const load=f=>M.types.punch.learned.concat(M.types.kick.learned).filter(k=>M.knows(f,k)).map(k=>M.moves[k].name).join(', ')||'Basics only';
-  $('tape').innerHTML+=`<em>${load(a)}</em><span>Strikes</span><em>${load(b)}</em>`;
-  $('tape').innerHTML+=`<em>${read(a)}</em><span>Habits</span><em>${read(b)}</em>`;
+  $('tape').innerHTML=page==='bio'?[a,b].map((f,i)=>{const c=M.looks?.cast[f.id];return `<article class="profile ${i?'blue':'red'}"><h3>${esc(f.nick)}</h3><small>${esc(c?.home||f.home||'')}</small><p>${esc(c?.bio||f.bio||'')}</p><p>${esc(read(f))}</p><small>SUBMISSIONS ${knows(f)}</small><p>${esc(f.sigName||'No signature')} · ${esc(load(f))}</p></article>`}).join(''):Object.entries(M.STAT_NAMES).map(([k,n])=>`<div class="rating"><b>${a[k]}</b><i class="red"><u style="width:${a[k]}%"></u></i><span>${esc(n)}</span><i class="blue"><u style="width:${b[k]}%"></u></i><b>${b[k]}</b></div>`).join('');
+  $('picks').hidden=page!=='roster';$('matchPanel').hidden=!['match','bio'].includes(page);$('rulesPanel').hidden=page!=='rules';
+  for(const id of ['setupTabs','matchPanel'])for(const btn of ($ (id).querySelectorAll?.('[data-setup]')||[]))btn.setAttribute('aria-pressed',btn.dataset.setup===page||(id==='setupTabs'&&page==='bio'&&btn.dataset.setup==='match'));
+  $('ruleSummary').textContent=G.rounds+' RDS / '+(G.clock?G.clock+'s TIMER':'NO TIMER');
   $('r3').setAttribute('aria-pressed',G.rounds===3);$('r5').setAttribute('aria-pressed',G.rounds===5);
   $('k10').setAttribute('aria-pressed',!!G.clock);$('k0').setAttribute('aria-pressed',!G.clock);
   const r=save.rec[a.id];$('record').textContent=r?`${last(a)}'s record: ${r[0]} wins, ${r[1]} losses, ${r[2]} draws`:`${last(a)} has not fought yet`;
@@ -135,10 +132,11 @@ function hud(){
   M.draw($('cv'),s.f,v,acts,tick);
 }
 const line=e=>`<p class="w${e.who} ${e.kind}">${e.t?`<time>${esc(e.t)}</time>`:''}${esc(e.text)}</p>`;
-function logAll(){$('log').innerHTML=G.log.map(line).join('');$('log').scrollTop=1e6}
+const noteworthy=e=>['bell','call','call2','end','info','ref'].includes(e.kind)||/is DOWN!|knockdown|doctor|point deducted/i.test(e.text);
+function logAll(){$('log').innerHTML=G.log.filter(noteworthy).map(line).join('');$('log').scrollTop=1e6}
 function add(e){                                   // keeps your place if you scrolled up to reread
   const l=$('log'),end=l.scrollHeight-l.scrollTop-l.clientHeight<60;
-  G.log.push(e);l.insertAdjacentHTML('beforeend',line(e));if(end)l.scrollTop=1e6}
+  G.log.push(e);if(!noteworthy(e))return;l.insertAdjacentHTML('beforeend',line(e));if(end)l.scrollTop=1e6}
 
 function buttons(){
   const s=G.s,el=$('acts'),P=G.plan;el.className=s.phase==='fight'?'live':'';
@@ -150,7 +148,7 @@ function buttons(){
     const [a,b]=s.f,where=p=>M.areas[p.area].name.toLowerCase(),sw=a.switches;
     el.innerHTML=`<p class="${s.edge===0?'edge':''}">You ${where(a.plan)}, ${last(b)} ${where(b.plan)}: ${s.edge===0?'you have the edge':s.edge===1?'they have the edge':'even'}</p>
      <div class="three">${Object.entries(M.areas).map(([k,x])=>`<button class="area" id="a-${k}" data-area="${k}" aria-pressed="${a.plan.area===k}" ${!sw&&a.plan.area!==k?'disabled':''}>${x.name}</button>`).join('')}</div>
-     <p style="color:var(--dim)">${a.order?'Doing now: '+a.order.name.toLowerCase():sw?sw+' plan switch'+(sw>1?'es':'')+' left this round':'No plan switches left this round'}</p>
+     <p style="color:var(--dim)">${sw?sw+' plan switch'+(sw>1?'es':'')+' left this round':'No plan switches left this round'}</p>
      <p class="locked-pace">Pace locked: ${M.tempos[a.plan.tempo].name}</p>
      <div class="row"><button id="pause">${paused?'Resume':'Pause'}</button><button id="horn">Skip to horn</button></div>`;return}
   const read=M.lean(s,1),fit=a=>{const v=M.fit(s,0,a);return v>5?'Your edge':v<-5?'Their edge':'Even'};
@@ -206,7 +204,7 @@ async function live(){
       const rival=M.think(s,1),prompt=M.matPrompt(s,rival);
       const choice=await decision(prompt);if(G.s!==s)return;
       const move=choice||M.think(s,0);
-      if(choice)note('Your ground call: '+M.moves[move].name+'.',0);
+      if(choice)note('Ground call accepted.',0);
       events=choice?M.matStep(s,move,rival):M.step(s,move,rival);
       if(!choice)s.mat=null;
       buttons();
@@ -219,8 +217,8 @@ async function live(){
       const pick=c||M.chooseAI(s,0,m),name=m.options.find(o=>o.id===pick).name.toLowerCase();
       const g=M.choose(s,0,m,pick,!!c);
       if(stop&&!c){s.asks[0].all++;s.asked[0]['ask-'+m.id+(s.sub?s.sub.n:'')]=1}
-      if(c)note('Your call: '+name+'. '+(g>.4?'Great read.':g>-.15?'Solid.':'Risky one.'),0);
-      else if(stop||!/^lock/.test(m.id))note(`${last(s.f[0])}'s instinct: ${name}.`,0);
+      if(c)note('Your call: '+(g>.4?'Great read.':g>-.15?'Solid.':'Risky one.'),0);
+      else if(stop)note('Corner followed instinct.',0);
     }
     const w=M.moment(s,1);if(w)M.choose(s,1,w,M.chooseAI(s,1,w));
     note(M.adjustAI(s,1),1);
@@ -229,15 +227,17 @@ async function live(){
     }
     for(const [index,e] of events.entries()){
       await unpaused();if(G.s!==s)return;
+      const motion=M.motionTiming(e,events[index+1]);
+      if(['info','bell'].includes(e.kind)||e.kind==='big'&&!e.pose&&!e.view.sub&&!/is DOWN!/.test(e.text)&&view?.pos===e.view.pos){view=e.view;hud();add({text:e.text,who:e.who,kind:e.kind,t:mmss(view.clock)});continue;}
       view=e.view;acts=[];
       if(e.pose)acts[e.who]=e.pose;
       if(['hit','big'].includes(e.kind)&&view.top==null&&e.pose)acts[1-e.who]='hurt';
       if(e.kind==='end'&&/OUT|folds|stand on/.test(e.text)&&view.top==null){acts[e.who]='win';acts[1-e.who]='out'}
       const koBeat=M.knockoutBeat?.(e,events[index+1],s.result);
-      if(acts.event)acts.event.koBeat=koBeat;
+      if(acts.event){acts.event.koBeat=koBeat;acts.event.motion=motion}
       hud();add({text:e.text,who:e.who,kind:e.kind,t:mmss(e.view.clock)});
-      const ms=koBeat?M.koDuration[koBeat]:e.kind==='end'?1800:e.flow?(e.kind==='big'?950:700):e.kind==='big'?1500:e.kind==='def'?700:1050;
-      await wait(koBeat||e.kind==='end'?ms:ms/1.2);
+      const ms=koBeat?M.koDuration[koBeat]:e.kind==='end'?1800:motion.wait;
+      await wait(ms);
       if(G.s!==s)return;
     }
   }
@@ -287,13 +287,14 @@ document.addEventListener('click',e=>{
    for(const el of $('ores').querySelectorAll('[data-period]'))el.setAttribute('aria-pressed',el===b)
    $('tvNumbers').innerHTML=boutStats(G.s,Number(d.period));return
   }
+  if(d.setup){G.setup=d.setup;menu();return}
   if(d.c){M.careerUI.act(d.c,d.v);return}
   if(d.id){
     // picking the other corner's fighter swaps the two
     if(G.slot==='opp'){if(d.id===save.me)save.me=G.opp;G.opp=d.id}
     else{if(d.id===G.opp)G.opp=save.me;save.me=d.id}
     store();menu()}
-  else if(b.id==='pickme'||b.id==='pickopp'){G.slot=b.id==='pickopp'?'opp':'me';menu()}
+  else if(b.id==='pickme'||b.id==='pickopp'){G.slot=b.id==='pickopp'?'opp':'me';G.setup='roster';menu()}
   else if(d.call)answer?.(d.call);
   else if(b.id==='instinct')answer?.(null);
   else if(d.area||d.tempo){
@@ -305,7 +306,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='pause'){paused=!paused;buttons()}
   else if(b.id==='horn'){rush=true;paused=M.stop=false;answer?.(null);skip?.()}
   else if(d.res)show('over');
-  else if(b.id==='swap'){const o=M.roster.filter(f=>f.id!==save.me&&f.id!==G.opp);G.opp=o[Math.floor(Math.random()*o.length)].id;menu()}
+  else if(b.id==='swap'){const o=M.roster.filter(f=>open(f.id)&&f.id!==save.me&&f.id!==G.opp);G.opp=o[Math.floor(Math.random()*o.length)].id;menu()}
   else if(b.id==='r3'||b.id==='r5'){G.rounds=+b.id[1];menu()}
   else if(b.id==='start'||b.id==='rematch')begin();
   else if(b.id==='again'){newOpp();show('menu')}
