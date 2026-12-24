@@ -65,7 +65,7 @@ function gymTab(c){
    <div class="g2">${g.drills.map(k=>{const d=C.drills[k],p=C.preview(c,k),n=c.did.filter(x=>x===k).length;return btn('cd-'+k,'train',k,`${d.name}${n?' x'+n:''}<small>${d.note}</small><small>${p.ok?p.text+(g.boost[k]?', specialty':''):p.why}</small>`,{off:busy||c.camp<1||!p.ok})}).join('')}</div>
    <h3>Techniques taught here</h3>
    <p class="dim">Two sessions each. Yours for life once learned. Fill your slots in the Fighter tab.</p>
-   <div class="g2">${C.lessons(c).map(l=>btn('cl-'+l.id,'learn',l.id,`${M.moves[l.id].name}<small>${l.state==='known'?'Learned':l.state==='locked'?l.why:l.done?`${l.done} of ${l.need} sessions done`:{strike:M.moves[l.id].area==='head'?'Strike to the head':M.moves[l.id].area==='legs'?'Kick to the legs':'Strike to the body',grapple:'Takedown',sub:'Submission'}[M.moves[l.id].kind]}</small>`,{off:busy||l.state!=='ready'||c.camp<1})).join('')}</div>
+   <div class="g2">${C.lessons(c).map(l=>btn('cl-'+l.id,'learn',l.id,`${M.moves[l.id].name}${['punch','kick'].includes(M.typeOf(l.id))?tell(l.id):''}<small>${l.state==='known'?'Learned':l.state==='locked'?l.why:l.done?`${l.done} of ${l.need} sessions done`:{strike:M.moves[l.id].area==='head'?'Strike to the head':M.moves[l.id].area==='legs'?'Kick to the legs':'Strike to the body',grapple:'Takedown',sub:'Submission'}[M.moves[l.id].kind]}</small>`,{off:busy||l.state!=='ready'||c.camp<1})).join('')}</div>
    <h3>Other gyms</h3>
    ${C.gyms.filter(x=>x.id!==c.gym).map(x=>{const own=c.joined.includes(x.id),cost=C.gymCost(c,x.id),can=c.money>=cost;return `<div class="card"><h4>${x.name}<b>${['Free','Local','Pro','Elite'][x.tier]}</b></h4><p>${x.line}</p><p class="tags">${x.city}. ${x.spec}. ${x.sessions} sessions a camp, up to about ${x.level} overall.</p><p class="tags">Teaches ${x.moves.map(k=>M.moves[k].name.toLowerCase()+(c.kit.includes(k)?' (known)':'')).join(', ')}.</p>
      ${btn('cg-'+x.id,'gym',x.id,`${own?'Move back':'Join'}${cost?' for '+cash(cost):''}<small>${x.join&&!own?cash(x.join)+' to join, then '+cash(x.dues)+' a camp':x.dues?cash(x.dues)+' a camp':'Always free'}</small>`,{off:busy||!can})}${can?'':`<p class="tags">You need ${cash(cost-c.money)} more.</p>`}</div>`}).join('')}`;
@@ -83,10 +83,14 @@ function moneyTab(c){
    <div class="card"><div class="purse"><span>Purses</span><b>${cash(e.purse)}</b><span>Sponsors</span><b class="money">${cash(e.sponsor)}${all?` (${Math.round(e.sponsor/all*100)}%)`:''}</b></div></div>`;
 }
 const nm=k=>M.moves[k].name;
+// With both slots full, a tap swaps out the one equipped longest
+const swap=(c,k)=>{const t=M.typeOf(k),e=c.equip[t]||[];if(!c.bout&&!e.includes(k)&&e.length>=M.types[t]?.slots)C.equip(c,e[0]);return C.equip(c,k)};
+// What a strike is for, and its numbers
+const tell=k=>{const m=M.moves[k],pc=x=>Math.round(x*100)+'%';return `<small>${m.note||''}</small><small class="nums">Lands ${pc(m.acc)}, damage ${m.dmg}<br>${m.ko?`KO ${pc(m.ko)}, g`:'G'}as ${m.cost}</small>`};
 function loadout(c){
   const row=t=>{const T=M.types[t],own=c.kit.filter(k=>M.typeOf(k)===t),e=c.equip[t];
     return `<h3>${T.name} slots: ${e.length} of ${T.slots}</h3><p class="dim">Always yours: ${T.basic.map(k=>nm(k).toLowerCase()).join(', ')}.</p>
-     ${own.length?`<div class="g2">${own.map(k=>btn('ce-'+k,'equip',k,nm(k)+`<small>${e.includes(k)?'In your loadout':e.length>=T.slots?'Slots are full':'Tap to equip'}</small>`,{on:e.includes(k),off:!!c.bout||(!e.includes(k)&&e.length>=T.slots)})).join('')}</div>`:`<p class="dim">Learn ${t==='punch'?'punches at a boxing gym':'special kicks at a kickboxing gym'} to fill these.</p>`}`};
+     ${own.length?`<div class="g2">${own.map(k=>btn('ce-'+k,'equip',k,nm(k)+tell(k)+`<small>${e.includes(k)?'In your loadout':e.length>=T.slots?'Swap for '+nm(e[0]).toLowerCase():'Tap to equip'}</small>`,{on:e.includes(k),off:!!c.bout})).join('')}</div>`:`<p class="dim">Learn ${t==='punch'?'punches at a boxing gym':'special kicks at a kickboxing gym'} to fill these.</p>`}`};
   const others=c.kit.filter(k=>!['punch','kick'].includes(M.typeOf(k)));
   return row('punch')+row('kick')+(others.length?`<h3>Grappling, no slots needed</h3><p>${others.map(nm).join(', ')}.</p>`:'');
 }
@@ -135,7 +139,7 @@ function act(a,v){
     if(a==='sponsor'&&C.signSponsor(c,v))news=[`${C.sponsor(v).name} is on your shorts and the cage banner.`];
     if(a==='drop')C.dropSponsor(c,v);
     if(a==='contract'&&C.signContract(c,v))news=['Signed. Now defend it.'];
-    if(a==='equip')C.equip(c,v);
+    if(a==='equip')swap(c,v);
     if(a==='sigtype'&&build){build.type=v;build.move=null}
     if(a==='sigmove'&&build)build.move=v;
     if(a==='build'){

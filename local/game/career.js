@@ -33,17 +33,17 @@ const drills={
 // join is paid once, dues at the start of every camp.
 const gyms=[
  {id:'rec',   tier:0,name:'Bonnaroo Rec Center',    city:'Your hometown',   spec:'Everything, badly', join:0,dues:0,level:74,sessions:3,line:'The heavy bag is a duffel full of towels. It is free.',
-  drills:['striking','defence','wrestling','sprawl','mat','cardio','recover'],boost:{},moves:['uppercut','single']},
+  drills:['striking','defence','wrestling','sprawl','mat','cardio','recover'],boost:{},moves:['uppercut','overhand','single']},
  {id:'bell',  tier:1,name:'Second Bell Boxing',     city:'Detroit, USA',    spec:'Boxing',            join:900,dues:180,level:83,sessions:4,line:'The coach counts everything in jabs. Lunch is forty jabs.',
-  drills:['striking','power','defence','combos','cardio','recover'],boost:{striking:1.4,defence:1.3},moves:['uppercut','overhand']},
+  drills:['striking','power','defence','combos','cardio','recover'],boost:{striking:1.4,defence:1.3},moves:['uppercut','upquick','upshovel','overloop']},
  {id:'shin',  tier:1,name:'Shin Street Kickboxing', city:'Rotterdam, NL',   spec:'Kickboxing',        join:900,dues:180,level:83,sessions:4,line:'Nobody here has felt their legs since 2019.',
-  drills:['kicks','power','defence','cardio','recover'],boost:{kicks:1.5},moves:['teep','flyknee']},
+  drills:['kicks','power','defence','cardio','recover'],boost:{kicks:1.5},moves:['teep','flyknee','upquick']},
  {id:'barn',  tier:1,name:'The Barn Wrestling Club',city:'Iowa, USA',       spec:'Wrestling',         join:900,dues:180,level:83,sessions:4,line:'It is an actual barn. The goat is undefeated.',
-  drills:['wrestling','sprawl','power','cardio','recover'],boost:{wrestling:1.4,sprawl:1.3},moves:['single','anklepick','slam']},
+  drills:['wrestling','sprawl','power','cardio','recover'],boost:{wrestling:1.4,sprawl:1.3},moves:['overdrop','single','anklepick','slam']},
  {id:'open',  tier:1,name:'Open Mat Jiu-jitsu',     city:'Osaka, Japan',    spec:'Jiu-jitsu',         join:900,dues:180,level:83,sessions:4,line:'Above a karaoke bar. You will be choked to power ballads.',
   drills:['subs','mat','wrestling','cardio','recover'],boost:{subs:1.4,mat:1.4},moves:['armbarG','northsouth','darce']},
  {id:'gold',  tier:2,name:'Golden Era Boxing',      city:'Mexico City, MX', spec:'Boxing',            join:9000,dues:1600,level:91,sessions:4,line:'Six world champions trained here. Two of them still owe dues.',
-  drills:['striking','power','defence','combos','film','stamina','cardio','recover'],boost:{striking:1.5,power:1.4,defence:1.3,combos:1.7},moves:['uppercut','overhand']},
+  drills:['striking','power','defence','combos','film','stamina','cardio','recover'],boost:{striking:1.5,power:1.4,defence:1.3,combos:1.7},moves:['uppower','overcounter','upquick','upshovel']},
  {id:'tiger', tier:2,name:'Black Lotus Muay Thai',  city:'Bangkok, TH',     spec:'Kickboxing',        join:9000,dues:1600,level:91,sessions:4,line:'Training starts at five. So does the second training.',
   drills:['kicks','power','defence','combos','film','stamina','cardio','recover'],boost:{kicks:1.6,stamina:1.3},moves:['spinkick','questionkick','flyknee']},
  {id:'mount', tier:2,name:'Mountain Wrestling Camp',city:'Dagestan',        spec:'Wrestling',         join:9000,dues:1600,level:91,sessions:4,line:'You carry a teammate up the hill. Then he carries his opinion of you down.',
@@ -51,7 +51,7 @@ const gyms=[
  {id:'river', tier:2,name:'River City Fight Team',  city:'Manaus, Brazil',  spec:'Jiu-jitsu',         join:9000,dues:1600,level:91,sessions:4,line:'Everybody smiles. Everybody is about to take your back.',
   drills:['subs','mat','wrestling','film','stamina','cardio','recover'],boost:{subs:1.5,mat:1.4},moves:['toehold','heelhook','twister']},
  {id:'elite', tier:3,name:'BonMMA Performance Center',city:'Las Vegas, USA',spec:'Everything',        join:60000,dues:9000,level:99,sessions:5,line:'There is a machine that tells you how tired you are. It is never wrong.',
-  drills:['striking','kicks','power','defence','combos','wrestling','sprawl','subs','mat','film','stamina','cardio','recover'],boost:{film:1.4,stamina:1.4,recover:1.6,striking:1.2,wrestling:1.2,subs:1.2},moves:['wheelkick','suplex','gogoplata','twister','overhand','heelhook']},
+  drills:['striking','kicks','power','defence','combos','wrestling','sprawl','subs','mat','film','stamina','cardio','recover'],boost:{film:1.4,stamina:1.4,recover:1.6,striking:1.2,wrestling:1.2,subs:1.2},moves:['wheelkick','suplex','gogoplata','twister','uppower','overcounter','heelhook']},
 ];
 const gym=id=>gyms.find(g=>g.id===id);
 // SPONSORS. The five banners over the cage. They pay per fight, scaled by hype, plus a bonus when the fight sells their thing.

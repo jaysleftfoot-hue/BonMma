@@ -67,7 +67,7 @@ const knows = (f,k) => !retired.includes(k)&&(f.bjj??f.sub)>=(subNeed[k]??0)&&(!
 // SUB TYPES AND SLOTS. Everybody has the basics. On top, a fighter carries up to two learned punches and two learned kicks
 // into a fight. Takedowns and submissions have no slots. The signature is extra and can be built on any type.
 const types = {
- punch:     {name:'Punch',     basic:['jab','cross'],        learned:['uppercut','overhand'],slots:2},
+ punch:     {name:'Punch',     basic:['jab','cross'],        learned:['uppercut','upquick','uppower','upshovel','overhand','overloop','overcounter','overdrop'],slots:2},
  kick:      {name:'Kick',      basic:['legkick','headkick'], learned:['teep','spinkick','wheelkick','questionkick','flyknee'],slots:2},
  takedown:  {name:'Takedown',  basic:['takedown','trip']},
  submission:{name:'Submission',basic:['rnc','kimura','armbarT','triangle']},
@@ -75,13 +75,13 @@ const types = {
 const typeOf = k => {for(const t of ['punch','kick'])if(types[t].basic.includes(k)||types[t].learned.includes(k))return t;const m=moves[k];return m?.td?'takedown':m?.kind==='sub'?'submission':null};
 // What each fighter on the roster carries beyond the basics
 const kits = {
- vance:['uppercut','overhand'],dunmo:['uppercut','teep','spinkick'],quill:['uppercut'],'p-soto':['uppercut','teep'],'p-mann':['overhand'],
- brusk:['overhand','single','blast'],dom:['overhand','uppercut','suplex','blast'],'p-hale':['single','blast'],'p-kove':['uppercut','slam','single'],'p-york':['overhand','slam'],
- callo:['uppercut','teep','single','heelhook','armbarG'],renn:['darce','gogoplata','armbarG','anklepick','twister'],'p-ferr':['armbarG','toehold'],'p-aldo':['northsouth','darce'],'p-stra':['armbarG','northsouth','hiptoss'],
+ vance:['upquick','overcounter'],dunmo:['upquick','teep','spinkick'],quill:['uppower'],'p-soto':['overcounter','upquick','teep'],'p-mann':['overloop'],
+ brusk:['overdrop','single','blast'],dom:['uppower','overdrop','suplex','blast'],'p-hale':['single','blast'],'p-kove':['upshovel','slam','single'],'p-york':['overloop','slam'],
+ callo:['upquick','teep','single','heelhook','armbarG'],renn:['darce','gogoplata','armbarG','anklepick','twister'],'p-ferr':['armbarG','toehold'],'p-aldo':['northsouth','darce'],'p-stra':['armbarG','northsouth','hiptoss'],
 };
 // One signature each: [the move it is built on, its name]
 const signatures = {
- vance:['jab','The Doorbell'],dunmo:['questionkick','High Tide'],quill:['overhand','Last Orders'],'p-soto':['cross','Half Time'],'p-mann':['uppercut','Clocking Out'],
+ vance:['jab','The Doorbell'],dunmo:['questionkick','High Tide'],quill:['overhand','Last Orders'],'p-soto':['cross','Half Time'],'p-mann':['upshovel','Clocking Out'],
  brusk:['slam','Piano Drop'],dom:['slam','Dinner Is Served'],'p-hale':['anklepick','Whistle Stop'],'p-kove':['hiptoss','Front Seat'],'p-york':['suplex','Barn Raiser'],
  callo:['darce','Version 604'],renn:['heelhook','Closing Time'],'p-ferr':['gogoplata','The Paid Course'],'p-aldo':['armbarG','Left Elbow'],'p-stra':['flyknee','Double Speed'],
 };
@@ -133,7 +133,7 @@ const styleEdge = {
  "All-rounder":{"Boxer":-2.4,"Kickboxer":-1,"Brawler":-6,"Wrestler":2.5,"Power wrestler":-1.5,"Submission":4},
 };
 // Same idea per fighter: cancels what his quirks and habits add or cost, so results follow overall and style. From balance.cjs roster.
-const trim = {"vance":-1.3,"brusk":-2.2,"renn":6.6,"dunmo":-1,"quill":-0.5,"callo":2.3,"p-soto":-2,"p-mann":0.3,"p-hale":-2.6,"p-kove":-1.8,"p-york":-3.4,"p-ferr":2.7,"p-aldo":4.7,"p-stra":0.7,"dom":-3};
+const trim = {"vance":-1.3,"brusk":-2,"renn":5.7,"dunmo":-1.3,"quill":-0.5,"callo":2,"p-soto":-0.9,"p-mann":2.2,"p-hale":-2.2,"p-kove":-2,"p-york":-3.8,"p-ferr":2.6,"p-aldo":3.8,"p-stra":-0.2,"dom":-2.7};
 const line = (t,x) => {let i=1;while(i<t.length-1&&x>t[i][0])i++;const [a,b]=t[i-1],[c,d]=t[i];return b+(d-b)*Math.max(0,Math.min(1,(x-a)/(c-a)))};
 const winChance = gap => gap<0?100-line(winCurve,-gap):line(winCurve,gap);
 // Win % for a against b with nobody steering: the overall curve, shifted by the style matchup
@@ -200,17 +200,17 @@ const moves = {
  parry:   {name:'Parry',      kind:'defend',from:['range'],parry:true,vs:{strike:0,grapple:-.03},soak:.85,rec:0,cost:2,pose:'block',say:'{a} has the lead hand out, waiting to parry.'},
  // TECHNIQUES. tech:1 means a fighter needs it in his kit: gyms teach them in career, kits below give them to the roster.
  // Tracks for these live in ringside/newmoves.py. Submissions with art borrow another hold's animation until theirs exists.
- uppercut:{name:'Uppercut',  tech:1,kind:S,from:['range'],area:'head',acc:.38,dmg:12,cost:6, ko:.11,pose:'punch',hit:['{a} splits the guard with an uppercut!','Uppercut! {d}\'s head snaps back!','{a} digs under the elbows and lifts the chin.'],miss:['The uppercut slides up {d}\'s chest.','{a} whips the uppercut and clips air.']},
- overhand:{name:'Overhand',  tech:1,kind:S,from:['range'],area:'head',acc:.31,dmg:15,cost:8, ko:.15,pose:'punch',hit:['{a} loops the overhand right over the top!','Overhand! {d} never saw where it came from!','{a} throws from the parking lot and it lands!'],miss:['{a} swings the overhand and nearly falls over.','{d} steps inside the overhand.']},
+ uppercut:{name:'Uppercut',  note:'All-rounder. No weak side',tech:1,kind:S,from:['range'],area:'head',acc:.38,dmg:12,cost:6, ko:.11,pose:'punch',hit:['{a} splits the guard with an uppercut!','Uppercut! {d}\'s head snaps back!','{a} digs under the elbows and lifts the chin.'],miss:['The uppercut slides up {d}\'s chest.','{a} whips the uppercut and clips air.']},
+ overhand:{name:'Overhand',  note:'All-rounder. Heavy hands',tech:1,kind:S,from:['range'],area:'head',acc:.34,dmg:15,cost:8, ko:.15,pose:'punch',hit:['{a} loops the overhand right over the top!','Overhand! {d} never saw where it came from!','{a} throws from the parking lot and it lands!'],miss:['{a} swings the overhand and nearly falls over.','{d} steps inside the overhand.']},
  liver:   {name:'Liver shot', tech:1,kind:S,from:['range'],area:'body',acc:.42,dmg:14,cost:7, ko:0,  pose:'bodyPunch',hit:['{a} finds the liver! {d} folds!','Left hook to the liver. That one takes a second to hurt.','{a} rips it under the ribs and {d} makes a noise.'],miss:['{d} tucks the elbow over the liver.','{a} digs for the liver and hits hip.']},
  backfist:{name:'Spinning backfist',tech:1,kind:S,from:['range'],area:'head',acc:.25,dmg:17,cost:9,ko:.20,pose:'punch',hit:['{a} spins and the backfist lands flush!','Spinning backfist! Where did that come from?'],miss:['{a} spins and finds nothing but wind.','{d} ducks the backfist. {a} was facing the crowd.']},
  superman:{name:'Superman punch',tech:1,kind:S,from:['range'],area:'head',acc:.33,dmg:13,cost:8,ko:.13,pose:'punch',hit:['{a} takes off! Superman punch lands!','{a} fakes the kick and flies in with the right!'],miss:['{a} leaps in and {d} is not there anymore.','The superman punch comes up short.']},
- teep:    {name:'Teep',      tech:1,kind:S,from:['range'],area:'body',acc:.57,dmg:8, cost:4, ko:0,  pose:'bodyKick',hit:['{a} plants the ball of the foot in the stomach.','Teep! {d} goes back three steps.','{a} keeps {d} at the end of that front kick.'],miss:['{d} brushes the teep aside.','The teep falls short.']},
+ teep:    {name:'Teep',      note:'Safe and cheap. Sets up the next strike',tech:1,kind:S,from:['range'],area:'body',acc:.57,dmg:8, cost:4, ko:0,  pose:'bodyKick',hit:['{a} plants the ball of the foot in the stomach.','Teep! {d} goes back three steps.','{a} keeps {d} at the end of that front kick.'],miss:['{d} brushes the teep aside.','The teep falls short.']},
  calfkick:{name:'Calf kick', tech:1,kind:S,from:['range'],area:'legs',acc:.52,dmg:13,cost:6, ko:0,  pose:'lowKick',hit:['{a} hacks the calf. {d} does not like that at all.','Calf kick! {d}\'s foot goes numb for a second.','{a} kicks low and {d} hops.'],miss:['{d} turns the shin out on the calf kick.','{d} lifts the foot in time.']},
- spinkick:{name:'Spinning back kick',tech:1,kind:S,from:['range'],area:'body',acc:.29,dmg:21,cost:10,ko:0,pose:'bodyKick',hit:['{a} spins and drives the heel into the gut!','Spinning back kick! {d} folds in half!'],miss:['{a} spins and {d} slides off the line.','{d} reads the spin.']},
- wheelkick:{name:'Wheel kick',tech:1,kind:S,from:['range'],area:'head',acc:.16,dmg:26,cost:12,ko:.48,pose:'highKick',hit:['WHEEL KICK! {a}\'s heel finds the temple!','{a} spins the heel over the top! OH MY!'],miss:['The wheel kick whistles past. The front row felt it.','{a} throws the wheel kick. {d} watches it go by.']},
- questionkick:{name:'Question mark kick',tech:1,kind:S,from:['range'],area:'head',acc:.27,dmg:18,cost:10,ko:.27,pose:'highKick',hit:['{a} sells the low kick and it goes high!','Question mark kick! {d} dropped the hands for it!'],miss:['{d} does not buy the question mark kick.','The low kick turns high and thumps the forearm.']},
- flyknee: {name:'Flying knee',tech:1,kind:S,from:['range'],area:'head',acc:.23,dmg:20,cost:11,ko:.32,pose:'highKick',hit:['FLYING KNEE! {a} lands it clean!','{a} leaves the ground and the knee crashes home!'],miss:['{a} flies in with the knee and lands in a hug.','{d} sidesteps the flying knee.']},
+ spinkick:{name:'Spinning back kick',note:'Crushing body shot',tech:1,kind:S,from:['range'],area:'body',acc:.29,dmg:21,cost:10,ko:0,pose:'bodyKick',hit:['{a} spins and drives the heel into the gut!','Spinning back kick! {d} folds in half!'],miss:['{a} spins and {d} slides off the line.','{d} reads the spin.']},
+ wheelkick:{name:'Wheel kick',note:'Rarely lands. Ends fights',tech:1,kind:S,from:['range'],area:'head',acc:.16,dmg:26,cost:12,ko:.48,pose:'highKick',hit:['WHEEL KICK! {a}\'s heel finds the temple!','{a} spins the heel over the top! OH MY!'],miss:['The wheel kick whistles past. The front row felt it.','{a} throws the wheel kick. {d} watches it go by.']},
+ questionkick:{name:'Question mark kick',note:'Fakes low, goes high',tech:1,kind:S,from:['range'],area:'head',acc:.27,dmg:18,cost:10,ko:.27,pose:'highKick',hit:['{a} sells the low kick and it goes high!','Question mark kick! {d} dropped the hands for it!'],miss:['{d} does not buy the question mark kick.','The low kick turns high and thumps the forearm.']},
+ flyknee: {name:'Flying knee',note:'Best off an uppercut or teep',tech:1,kind:S,from:['range'],area:'head',acc:.23,dmg:20,cost:11,ko:.32,pose:'highKick',hit:['FLYING KNEE! {a} lands it clean!','{a} leaves the ground and the knee crashes home!'],miss:['{a} flies in with the knee and lands in a hug.','{d} sidesteps the flying knee.']},
  single:  {name:'Single leg',tech:1,kind:G,from:['range'],acc:.45,cost:8, to:['guard','me'],td:1,pose:'shoot',hit:['{a} snatches the single, stands up with it and dumps {d}!','{a} runs the pipe on the single leg!'],miss:['{d} hops, hops and kicks the leg free.','{d} whizzers out of the single.']},
  blast:   {name:'Blast double',tech:1,kind:G,from:['range'],acc:.36,cost:10,to:['side','me'],td:1,slam:5,pose:'shoot',hit:['{a} runs straight through {d} with a blast double!','Blast double! {d} goes backward and {a} lands past the legs!'],miss:['{a} charges in and {d} sprawls on top of the head.','{d} angles off the blast double.']},
  anklepick:{name:'Ankle pick',tech:1,kind:G,from:['range'],acc:.42,cost:6,to:['guard','me'],td:1,pose:'shoot',hit:['{a} pulls the head and picks the ankle. Down goes {d}!','Sneaky ankle pick from {a}!'],miss:['{a} reaches for the ankle and gets a handful of mat.','{d} steps out of the ankle pick.']},
@@ -423,10 +423,36 @@ const flow = {
  body:['{a} drops the {m} to the body behind it!','Now the {m} goes downstairs!'],
  short:['{a} reaches for one more and the {m} misses.','{d} reads the {m} that follows.','The {m} behind it comes up short.','{d} is gone before the {m} arrives.'],
 };
+// PUNCH VERSIONS. The plain uppercut and overhand are all-rounders. Each version is best at one job and worse at the rest,
+// so two slots means picking a style. base: whose animation, habits, set-ups and parry numbers it shares.
+//   quick  = better set-ups before and after it    pierce = share of the guard and of his defence edge it ignores
+//   lean   = goes to the body more, bodyOut = harder there, drain = takes more gas out of him
+//   punish = {land,out} right after a parry or a miss    shot = easier takedown after it lands, for the next two exchanges
+const versions = {
+ upquick:    {base:'uppercut',name:'Lead uppercut',    note:'Fast and cheap. Links combos',        acc:.47,dmg:9, cost:4,ko:.05,quick:1.3,
+  hit:['{a} pops the lead uppercut, quick as you like!','Short lead uppercut from {a}. {d} never saw it start.'],miss:['The lead uppercut brushes the glove.','{d} pulls back from the lead uppercut.']},
+ uppower:    {base:'uppercut',name:'Power uppercut',   note:'Biggest knockout punch. Hard to land',acc:.31,dmg:18,cost:9,ko:.25,quick:.75,
+  hit:['{a} sits down and RIPS the uppercut from the floor!','Power uppercut! {d} almost left the mat!'],miss:['{a} loads up the big uppercut and hits air.','{d} sees the big uppercut coming a mile off.']},
+ upshovel:   {base:'uppercut',name:'Shovel uppercut',  note:'Goes to the body and drains gas',     acc:.38,dmg:11,cost:6,ko:.05,lean:2.6,bodyOut:1.05,drain:1.7,habit:'body',
+  hit:['{a} turns the shovel uppercut over on the chin!','Shovel uppercut between the elbows from {a}!'],miss:['{d} catches the shovel uppercut on the elbow.','The shovel uppercut digs into forearm.'],
+  body:['{a} shovels the uppercut into the liver! {d} lets out all his air!','Shovel uppercut under the ribs. {d} looks tired all of a sudden.']},
+ overloop:   {base:'overhand',name:'Looping overhand', note:'Goes around a tight guard',           acc:.36,dmg:14,cost:7,ko:.13,pierce:.65,
+  hit:['{a} loops the overhand around the glove!','The overhand comes from behind {d}\'s ear!'],miss:['{a} swings wide and spins himself around.','The looping overhand sails over the top.']},
+ overcounter:{base:'overhand',name:'Counter overhand', note:'Punishes a miss or a parry',          acc:.27,dmg:12,cost:7,ko:.09,punish:{land:.11,out:1.2},
+  hit:['{a} throws the overhand over the top of the punch!','{a} waits, slips and drops the counter overhand!'],miss:['{a} looks for the counter overhand and it is not there.','{d} is back in stance before the counter overhand arrives.']},
+ overdrop:   {base:'overhand',name:'Dropping overhand',note:'Sets up your takedown',               acc:.36,dmg:12,cost:6,ko:.09,shot:.22,
+  hit:['{a} dips like it is a takedown and the overhand lands!','{a} changes levels and drops the overhand on top!'],miss:['{a} dips and throws, and {d} backs away.','The dropping overhand falls short.']},
+};
+for(const k in versions){
+  const v=versions[k],b=v.base,F=flow.after;
+  moves[k]={...moves[b],...v};target.hit[k]=v.body||target.hit[b];parry.fits[k]=parry.fits[b];
+  const q=v.quick||1;F[k]=Object.fromEntries(Object.entries(F[b]).map(([n,x])=>[n,x*(q>1?1.15:q)*(v.lean&&moves[n].area==='head'?1.15:1)]));
+}
+for(const last in flow.after)for(const k in versions){const v=versions[k],x=flow.after[last][v.base];if(x)flow.after[last][k]=x*(last===k||versions[last]?.base===v.base?.8:1)*(v.quick||1)}
 const calls = {switches:2, gap:2, counter:.10};   // plan switches per round, exchanges between prompts, bonus for beating their call
 
 const rules = {roundSecs:300, exchange:[13,24], stallLimit:5, foulRate:.012, foulPointAt:2, foulDQAt:4};
 const judges = ['Harlow','Pike','Santoro'];
 roster.forEach((f,i)=>roster[i]=signed(f));
-globalThis.MMA = {features,specs,winCurve,edgeFor,styleEdge,trim,winChance,styleOdds,styleWin,expected,matchup,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,clinchDef,clinchOff,subNeed,knows,kits,retired,types,typeOf,signatures,target,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,flow,rules,judges};
+globalThis.MMA = {features,specs,winCurve,edgeFor,styleEdge,trim,winChance,styleOdds,styleWin,expected,matchup,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,clinchDef,clinchOff,subNeed,knows,kits,retired,types,typeOf,signatures,target,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,flow,versions,rules,judges};
 }

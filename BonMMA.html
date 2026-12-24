@@ -244,6 +244,7 @@ td:first-child,th:first-child{text-align:left}
  #career .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}#career .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
  #app #career button small{display:block;font-size:12px;font-weight:500;color:#e3e5ea;margin-top:2px}
  #app #career .foe{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;padding:8px 12px}
+ #app #career button small.nums{font-size:11px;color:#ffe08a;font-variant-numeric:tabular-nums}#app #career button[aria-pressed=true] small{color:inherit}
  #career .foe b{font:800 17px system-ui;color:var(--gold)}#career .foe em{font:700 12px system-ui;color:var(--sky);text-align:right}
  #app #career button:disabled{opacity:.45}
  #career input{font:600 17px system-ui;width:100%;min-height:46px;padding:0 12px;border:1px solid #ffffff66;border-radius:9px;background:#0d1118;color:#fff;user-select:text;-webkit-user-select:text}
@@ -350,7 +351,7 @@ const knows = (f,k) => !retired.includes(k)&&(f.bjj??f.sub)>=(subNeed[k]??0)&&(!
 // SUB TYPES AND SLOTS. Everybody has the basics. On top, a fighter carries up to two learned punches and two learned kicks
 // into a fight. Takedowns and submissions have no slots. The signature is extra and can be built on any type.
 const types = {
- punch:     {name:'Punch',     basic:['jab','cross'],        learned:['uppercut','overhand'],slots:2},
+ punch:     {name:'Punch',     basic:['jab','cross'],        learned:['uppercut','upquick','uppower','upshovel','overhand','overloop','overcounter','overdrop'],slots:2},
  kick:      {name:'Kick',      basic:['legkick','headkick'], learned:['teep','spinkick','wheelkick','questionkick','flyknee'],slots:2},
  takedown:  {name:'Takedown',  basic:['takedown','trip']},
  submission:{name:'Submission',basic:['rnc','kimura','armbarT','triangle']},
@@ -358,13 +359,13 @@ const types = {
 const typeOf = k => {for(const t of ['punch','kick'])if(types[t].basic.includes(k)||types[t].learned.includes(k))return t;const m=moves[k];return m?.td?'takedown':m?.kind==='sub'?'submission':null};
 // What each fighter on the roster carries beyond the basics
 const kits = {
- vance:['uppercut','overhand'],dunmo:['uppercut','teep','spinkick'],quill:['uppercut'],'p-soto':['uppercut','teep'],'p-mann':['overhand'],
- brusk:['overhand','single','blast'],dom:['overhand','uppercut','suplex','blast'],'p-hale':['single','blast'],'p-kove':['uppercut','slam','single'],'p-york':['overhand','slam'],
- callo:['uppercut','teep','single','heelhook','armbarG'],renn:['darce','gogoplata','armbarG','anklepick','twister'],'p-ferr':['armbarG','toehold'],'p-aldo':['northsouth','darce'],'p-stra':['armbarG','northsouth','hiptoss'],
+ vance:['upquick','overcounter'],dunmo:['upquick','teep','spinkick'],quill:['uppower'],'p-soto':['overcounter','upquick','teep'],'p-mann':['overloop'],
+ brusk:['overdrop','single','blast'],dom:['uppower','overdrop','suplex','blast'],'p-hale':['single','blast'],'p-kove':['upshovel','slam','single'],'p-york':['overloop','slam'],
+ callo:['upquick','teep','single','heelhook','armbarG'],renn:['darce','gogoplata','armbarG','anklepick','twister'],'p-ferr':['armbarG','toehold'],'p-aldo':['northsouth','darce'],'p-stra':['armbarG','northsouth','hiptoss'],
 };
 // One signature each: [the move it is built on, its name]
 const signatures = {
- vance:['jab','The Doorbell'],dunmo:['questionkick','High Tide'],quill:['overhand','Last Orders'],'p-soto':['cross','Half Time'],'p-mann':['uppercut','Clocking Out'],
+ vance:['jab','The Doorbell'],dunmo:['questionkick','High Tide'],quill:['overhand','Last Orders'],'p-soto':['cross','Half Time'],'p-mann':['upshovel','Clocking Out'],
  brusk:['slam','Piano Drop'],dom:['slam','Dinner Is Served'],'p-hale':['anklepick','Whistle Stop'],'p-kove':['hiptoss','Front Seat'],'p-york':['suplex','Barn Raiser'],
  callo:['darce','Version 604'],renn:['heelhook','Closing Time'],'p-ferr':['gogoplata','The Paid Course'],'p-aldo':['armbarG','Left Elbow'],'p-stra':['flyknee','Double Speed'],
 };
@@ -416,7 +417,7 @@ const styleEdge = {
  "All-rounder":{"Boxer":-2.4,"Kickboxer":-1,"Brawler":-6,"Wrestler":2.5,"Power wrestler":-1.5,"Submission":4},
 };
 // Same idea per fighter: cancels what his quirks and habits add or cost, so results follow overall and style. From balance.cjs roster.
-const trim = {"vance":-1.3,"brusk":-2.2,"renn":6.6,"dunmo":-1,"quill":-0.5,"callo":2.3,"p-soto":-2,"p-mann":0.3,"p-hale":-2.6,"p-kove":-1.8,"p-york":-3.4,"p-ferr":2.7,"p-aldo":4.7,"p-stra":0.7,"dom":-3};
+const trim = {"vance":-1.3,"brusk":-2,"renn":5.7,"dunmo":-1.3,"quill":-0.5,"callo":2,"p-soto":-0.9,"p-mann":2.2,"p-hale":-2.2,"p-kove":-2,"p-york":-3.8,"p-ferr":2.6,"p-aldo":3.8,"p-stra":-0.2,"dom":-2.7};
 const line = (t,x) => {let i=1;while(i<t.length-1&&x>t[i][0])i++;const [a,b]=t[i-1],[c,d]=t[i];return b+(d-b)*Math.max(0,Math.min(1,(x-a)/(c-a)))};
 const winChance = gap => gap<0?100-line(winCurve,-gap):line(winCurve,gap);
 // Win % for a against b with nobody steering: the overall curve, shifted by the style matchup
@@ -483,17 +484,17 @@ const moves = {
  parry:   {name:'Parry',      kind:'defend',from:['range'],parry:true,vs:{strike:0,grapple:-.03},soak:.85,rec:0,cost:2,pose:'block',say:'{a} has the lead hand out, waiting to parry.'},
  // TECHNIQUES. tech:1 means a fighter needs it in his kit: gyms teach them in career, kits below give them to the roster.
  // Tracks for these live in ringside/newmoves.py. Submissions with art borrow another hold's animation until theirs exists.
- uppercut:{name:'Uppercut',  tech:1,kind:S,from:['range'],area:'head',acc:.38,dmg:12,cost:6, ko:.11,pose:'punch',hit:['{a} splits the guard with an uppercut!','Uppercut! {d}\'s head snaps back!','{a} digs under the elbows and lifts the chin.'],miss:['The uppercut slides up {d}\'s chest.','{a} whips the uppercut and clips air.']},
- overhand:{name:'Overhand',  tech:1,kind:S,from:['range'],area:'head',acc:.31,dmg:15,cost:8, ko:.15,pose:'punch',hit:['{a} loops the overhand right over the top!','Overhand! {d} never saw where it came from!','{a} throws from the parking lot and it lands!'],miss:['{a} swings the overhand and nearly falls over.','{d} steps inside the overhand.']},
+ uppercut:{name:'Uppercut',  note:'All-rounder. No weak side',tech:1,kind:S,from:['range'],area:'head',acc:.38,dmg:12,cost:6, ko:.11,pose:'punch',hit:['{a} splits the guard with an uppercut!','Uppercut! {d}\'s head snaps back!','{a} digs under the elbows and lifts the chin.'],miss:['The uppercut slides up {d}\'s chest.','{a} whips the uppercut and clips air.']},
+ overhand:{name:'Overhand',  note:'All-rounder. Heavy hands',tech:1,kind:S,from:['range'],area:'head',acc:.34,dmg:15,cost:8, ko:.15,pose:'punch',hit:['{a} loops the overhand right over the top!','Overhand! {d} never saw where it came from!','{a} throws from the parking lot and it lands!'],miss:['{a} swings the overhand and nearly falls over.','{d} steps inside the overhand.']},
  liver:   {name:'Liver shot', tech:1,kind:S,from:['range'],area:'body',acc:.42,dmg:14,cost:7, ko:0,  pose:'bodyPunch',hit:['{a} finds the liver! {d} folds!','Left hook to the liver. That one takes a second to hurt.','{a} rips it under the ribs and {d} makes a noise.'],miss:['{d} tucks the elbow over the liver.','{a} digs for the liver and hits hip.']},
  backfist:{name:'Spinning backfist',tech:1,kind:S,from:['range'],area:'head',acc:.25,dmg:17,cost:9,ko:.20,pose:'punch',hit:['{a} spins and the backfist lands flush!','Spinning backfist! Where did that come from?'],miss:['{a} spins and finds nothing but wind.','{d} ducks the backfist. {a} was facing the crowd.']},
  superman:{name:'Superman punch',tech:1,kind:S,from:['range'],area:'head',acc:.33,dmg:13,cost:8,ko:.13,pose:'punch',hit:['{a} takes off! Superman punch lands!','{a} fakes the kick and flies in with the right!'],miss:['{a} leaps in and {d} is not there anymore.','The superman punch comes up short.']},
- teep:    {name:'Teep',      tech:1,kind:S,from:['range'],area:'body',acc:.57,dmg:8, cost:4, ko:0,  pose:'bodyKick',hit:['{a} plants the ball of the foot in the stomach.','Teep! {d} goes back three steps.','{a} keeps {d} at the end of that front kick.'],miss:['{d} brushes the teep aside.','The teep falls short.']},
+ teep:    {name:'Teep',      note:'Safe and cheap. Sets up the next strike',tech:1,kind:S,from:['range'],area:'body',acc:.57,dmg:8, cost:4, ko:0,  pose:'bodyKick',hit:['{a} plants the ball of the foot in the stomach.','Teep! {d} goes back three steps.','{a} keeps {d} at the end of that front kick.'],miss:['{d} brushes the teep aside.','The teep falls short.']},
  calfkick:{name:'Calf kick', tech:1,kind:S,from:['range'],area:'legs',acc:.52,dmg:13,cost:6, ko:0,  pose:'lowKick',hit:['{a} hacks the calf. {d} does not like that at all.','Calf kick! {d}\'s foot goes numb for a second.','{a} kicks low and {d} hops.'],miss:['{d} turns the shin out on the calf kick.','{d} lifts the foot in time.']},
- spinkick:{name:'Spinning back kick',tech:1,kind:S,from:['range'],area:'body',acc:.29,dmg:21,cost:10,ko:0,pose:'bodyKick',hit:['{a} spins and drives the heel into the gut!','Spinning back kick! {d} folds in half!'],miss:['{a} spins and {d} slides off the line.','{d} reads the spin.']},
- wheelkick:{name:'Wheel kick',tech:1,kind:S,from:['range'],area:'head',acc:.16,dmg:26,cost:12,ko:.48,pose:'highKick',hit:['WHEEL KICK! {a}\'s heel finds the temple!','{a} spins the heel over the top! OH MY!'],miss:['The wheel kick whistles past. The front row felt it.','{a} throws the wheel kick. {d} watches it go by.']},
- questionkick:{name:'Question mark kick',tech:1,kind:S,from:['range'],area:'head',acc:.27,dmg:18,cost:10,ko:.27,pose:'highKick',hit:['{a} sells the low kick and it goes high!','Question mark kick! {d} dropped the hands for it!'],miss:['{d} does not buy the question mark kick.','The low kick turns high and thumps the forearm.']},
- flyknee: {name:'Flying knee',tech:1,kind:S,from:['range'],area:'head',acc:.23,dmg:20,cost:11,ko:.32,pose:'highKick',hit:['FLYING KNEE! {a} lands it clean!','{a} leaves the ground and the knee crashes home!'],miss:['{a} flies in with the knee and lands in a hug.','{d} sidesteps the flying knee.']},
+ spinkick:{name:'Spinning back kick',note:'Crushing body shot',tech:1,kind:S,from:['range'],area:'body',acc:.29,dmg:21,cost:10,ko:0,pose:'bodyKick',hit:['{a} spins and drives the heel into the gut!','Spinning back kick! {d} folds in half!'],miss:['{a} spins and {d} slides off the line.','{d} reads the spin.']},
+ wheelkick:{name:'Wheel kick',note:'Rarely lands. Ends fights',tech:1,kind:S,from:['range'],area:'head',acc:.16,dmg:26,cost:12,ko:.48,pose:'highKick',hit:['WHEEL KICK! {a}\'s heel finds the temple!','{a} spins the heel over the top! OH MY!'],miss:['The wheel kick whistles past. The front row felt it.','{a} throws the wheel kick. {d} watches it go by.']},
+ questionkick:{name:'Question mark kick',note:'Fakes low, goes high',tech:1,kind:S,from:['range'],area:'head',acc:.27,dmg:18,cost:10,ko:.27,pose:'highKick',hit:['{a} sells the low kick and it goes high!','Question mark kick! {d} dropped the hands for it!'],miss:['{d} does not buy the question mark kick.','The low kick turns high and thumps the forearm.']},
+ flyknee: {name:'Flying knee',note:'Best off an uppercut or teep',tech:1,kind:S,from:['range'],area:'head',acc:.23,dmg:20,cost:11,ko:.32,pose:'highKick',hit:['FLYING KNEE! {a} lands it clean!','{a} leaves the ground and the knee crashes home!'],miss:['{a} flies in with the knee and lands in a hug.','{d} sidesteps the flying knee.']},
  single:  {name:'Single leg',tech:1,kind:G,from:['range'],acc:.45,cost:8, to:['guard','me'],td:1,pose:'shoot',hit:['{a} snatches the single, stands up with it and dumps {d}!','{a} runs the pipe on the single leg!'],miss:['{d} hops, hops and kicks the leg free.','{d} whizzers out of the single.']},
  blast:   {name:'Blast double',tech:1,kind:G,from:['range'],acc:.36,cost:10,to:['side','me'],td:1,slam:5,pose:'shoot',hit:['{a} runs straight through {d} with a blast double!','Blast double! {d} goes backward and {a} lands past the legs!'],miss:['{a} charges in and {d} sprawls on top of the head.','{d} angles off the blast double.']},
  anklepick:{name:'Ankle pick',tech:1,kind:G,from:['range'],acc:.42,cost:6,to:['guard','me'],td:1,pose:'shoot',hit:['{a} pulls the head and picks the ankle. Down goes {d}!','Sneaky ankle pick from {a}!'],miss:['{a} reaches for the ankle and gets a handful of mat.','{d} steps out of the ankle pick.']},
@@ -706,12 +707,38 @@ const flow = {
  body:['{a} drops the {m} to the body behind it!','Now the {m} goes downstairs!'],
  short:['{a} reaches for one more and the {m} misses.','{d} reads the {m} that follows.','The {m} behind it comes up short.','{d} is gone before the {m} arrives.'],
 };
+// PUNCH VERSIONS. The plain uppercut and overhand are all-rounders. Each version is best at one job and worse at the rest,
+// so two slots means picking a style. base: whose animation, habits, set-ups and parry numbers it shares.
+//   quick  = better set-ups before and after it    pierce = share of the guard and of his defence edge it ignores
+//   lean   = goes to the body more, bodyOut = harder there, drain = takes more gas out of him
+//   punish = {land,out} right after a parry or a miss    shot = easier takedown after it lands, for the next two exchanges
+const versions = {
+ upquick:    {base:'uppercut',name:'Lead uppercut',    note:'Fast and cheap. Links combos',        acc:.47,dmg:9, cost:4,ko:.05,quick:1.3,
+  hit:['{a} pops the lead uppercut, quick as you like!','Short lead uppercut from {a}. {d} never saw it start.'],miss:['The lead uppercut brushes the glove.','{d} pulls back from the lead uppercut.']},
+ uppower:    {base:'uppercut',name:'Power uppercut',   note:'Biggest knockout punch. Hard to land',acc:.31,dmg:18,cost:9,ko:.25,quick:.75,
+  hit:['{a} sits down and RIPS the uppercut from the floor!','Power uppercut! {d} almost left the mat!'],miss:['{a} loads up the big uppercut and hits air.','{d} sees the big uppercut coming a mile off.']},
+ upshovel:   {base:'uppercut',name:'Shovel uppercut',  note:'Goes to the body and drains gas',     acc:.38,dmg:11,cost:6,ko:.05,lean:2.6,bodyOut:1.05,drain:1.7,habit:'body',
+  hit:['{a} turns the shovel uppercut over on the chin!','Shovel uppercut between the elbows from {a}!'],miss:['{d} catches the shovel uppercut on the elbow.','The shovel uppercut digs into forearm.'],
+  body:['{a} shovels the uppercut into the liver! {d} lets out all his air!','Shovel uppercut under the ribs. {d} looks tired all of a sudden.']},
+ overloop:   {base:'overhand',name:'Looping overhand', note:'Goes around a tight guard',           acc:.36,dmg:14,cost:7,ko:.13,pierce:.65,
+  hit:['{a} loops the overhand around the glove!','The overhand comes from behind {d}\'s ear!'],miss:['{a} swings wide and spins himself around.','The looping overhand sails over the top.']},
+ overcounter:{base:'overhand',name:'Counter overhand', note:'Punishes a miss or a parry',          acc:.27,dmg:12,cost:7,ko:.09,punish:{land:.11,out:1.2},
+  hit:['{a} throws the overhand over the top of the punch!','{a} waits, slips and drops the counter overhand!'],miss:['{a} looks for the counter overhand and it is not there.','{d} is back in stance before the counter overhand arrives.']},
+ overdrop:   {base:'overhand',name:'Dropping overhand',note:'Sets up your takedown',               acc:.36,dmg:12,cost:6,ko:.09,shot:.22,
+  hit:['{a} dips like it is a takedown and the overhand lands!','{a} changes levels and drops the overhand on top!'],miss:['{a} dips and throws, and {d} backs away.','The dropping overhand falls short.']},
+};
+for(const k in versions){
+  const v=versions[k],b=v.base,F=flow.after;
+  moves[k]={...moves[b],...v};target.hit[k]=v.body||target.hit[b];parry.fits[k]=parry.fits[b];
+  const q=v.quick||1;F[k]=Object.fromEntries(Object.entries(F[b]).map(([n,x])=>[n,x*(q>1?1.15:q)*(v.lean&&moves[n].area==='head'?1.15:1)]));
+}
+for(const last in flow.after)for(const k in versions){const v=versions[k],x=flow.after[last][v.base];if(x)flow.after[last][k]=x*(last===k||versions[last]?.base===v.base?.8:1)*(v.quick||1)}
 const calls = {switches:2, gap:2, counter:.10};   // plan switches per round, exchanges between prompts, bonus for beating their call
 
 const rules = {roundSecs:300, exchange:[13,24], stallLimit:5, foulRate:.012, foulPointAt:2, foulDQAt:4};
 const judges = ['Harlow','Pike','Santoro'];
 roster.forEach((f,i)=>roster[i]=signed(f));
-globalThis.MMA = {features,specs,winCurve,edgeFor,styleEdge,trim,winChance,styleOdds,styleWin,expected,matchup,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,clinchDef,clinchOff,subNeed,knows,kits,retired,types,typeOf,signatures,target,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,flow,rules,judges};
+globalThis.MMA = {features,specs,winCurve,edgeFor,styleEdge,trim,winChance,styleOdds,styleWin,expected,matchup,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,clinchDef,clinchOff,subNeed,knows,kits,retired,types,typeOf,signatures,target,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,flow,versions,rules,judges};
 }
 
 // Demo is open. The career host saves the returned list of fighter IDs.
@@ -719,7 +746,7 @@ const DomGuest=(()=>{
  const fighter={id:'dom',name:'Dom',nick:'The Dinner Demolisher',style:'Power wrestler',spec:'Wrestling',tag:'Power wrestler',
   // MMA.ratings('Power wrestler', 95). Change both together, see styles in local/game/data.js
   str:85,pow:99,def:86,spd:85,chin:99,car:92,tdd:99,wre:99,sub:83,gof:99,gdf:95,
-  skin:'#f0a780',hair:'#281d22',ai:{strike:1.1,grapple:1.5,sub:.85},tend:{clinch:78,power:82},kit:['overhand','uppercut','suplex','blast','slam'],sigs:['slam'],sigName:'Dinner Is Served',hidden:{iq:68,agg:76,fat:62}}
+  skin:'#f0a780',hair:'#281d22',ai:{strike:1.1,grapple:1.5,sub:.85},tend:{clinch:78,power:82},kit:['uppower','overdrop','suplex','blast','slam'],sigs:['slam'],sigName:'Dinner Is Served',hidden:{iq:68,agg:76,fat:62}}
  function available(mode,unlocked=[]){return mode==='demo'||unlocked.includes('dom')}
  function afterFight({mode,unlocked=[],fight,playerCorner}){
   if(mode!=='career'||![0,1].includes(playerCorner)||fight?.phase!=='over'||
@@ -787,7 +814,7 @@ const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,subs:0,ctrl:0,points:0,
 
 function create(aId,bId,rounds=3,seed=Date.now()|0){
   // Takes a roster id or a whole fighter (career). start holds damage carried into the fight.
-  const mk=x=>{const f=typeof x==='string'?M.roster.find(f=>f.id===x):x,z=f.start||{};return {...f,head:z.head??100,body:z.body??100,legs:z.legs??100,stam:100,stun:0,counter:0,streak:0,focus:0,fouls:0,rs:[],plan:null,order:null,switches:0}};
+  const mk=x=>{const f=typeof x==='string'?M.roster.find(f=>f.id===x):x,z=f.start||{};return {...f,head:z.head??100,body:z.body??100,legs:z.legs??100,stam:100,stun:0,counter:0,shot:0,streak:0,focus:0,fouls:0,rs:[],plan:null,order:null,switches:0}};
   const pair=[mk(aId),mk(bId)];pair.forEach(f=>f.bjj=f.sub);M.matchup(...pair,M.forceEdge).forEach((r,i)=>Object.assign(pair[i],r));   // see winCurve in data.js
   return {v:M.STATE,n:0,cue:[null,null],asked:[{},{}],lastAsk:[-9,-9],asks:[{all:0,small:0},{all:0,small:0}],locks:0,calls:[],seed,rounds,round:0,clock:R.roundSecs,f:pair,pos:'range',top:null,sub:null,stall:0,phase:'plan',edge:null,cards:M.judges.map(()=>[]),result:null};
 }
@@ -798,13 +825,14 @@ const cur=f=>f.rs[f.rs.length-1];
 // Hidden fatigue rate: 50 is neutral, and the gap grows as the rounds go by
 const leak=(s,f)=>1+(M.hidden(f,'fat')-50)/M.checks.leak*(1+(s.round-1)*.2);
 // Head or body? Habit sets the lean. A clear head also looks at what is open and what is already hurting.
-function aimAt(s,i,guard){
+function aimAt(s,i,guard,k){
   const f=s.f[i],d=s.f[1-i],T=M.target;let p=T.base*2**((M.tend(f,'body')-50)/T.swing);
   if(iq(s,i)){
     if(guard&&!guard.parry)p*=guard.vs.strike>.1?1.7:1;          // hands glued to the face
     if(d.body<d.head-18)p*=1.6;else if(d.head<d.body-18)p*=.6;   // work the weaker side
     if(d.stam<35)p*=1.25;
   }
+  p*=M.moves[k]?.lean||1;                                        // some punches belong downstairs
   if(d.stun)p*=.35;                                              // hurt: go for the head
   if(f.order?.zone)p=f.order.zone==='body'?.85:.06;
   return rnd(s)<clamp(p,T.min,T.max)?'body':'head';
@@ -829,12 +857,13 @@ function odds(s,i,k){
   const m=M.moves[k],a=s.f[i],d=s.f[1-i];
   if(m.acc==null)return null;
   const [x,y,scale]=skills(s,k,m,a,d);
-  let p=m.acc+(x-y)/scale+(a.stam-d.stam)/450+a.focus;
+  let p=m.acc+(x-y)/scale*(m.pierce&&x<y?1-m.pierce:1)+(a.stam-d.stam)/450+a.focus;
   if(a.stun)p-=.12; if(d.stun)p+=.14;
   if(m.kind==='strike'||m.kind==='grapple')p-=(100-a.legs)/900;
   p+=M.tempos[d.plan.tempo].open*(m.kind==='strike'?1:.5)+(a.plan.tempo==='safe'&&d.plan.tempo==='push'?M.counter:0)+planMod(s,i,k,m);
   if(a.sigs?.includes(k))p+=M.signature.land;
   if(a.counter&&m.kind==='strike'&&s.pos==='range')p+=M.parry.counter.land;
+  if(a.shot&&m.td&&s.pos==='range')p+=M.versions.overdrop.shot;   // he is still guarding the overhand
   p+=(M.hidden(a,'iq')-M.hidden(d,'iq'))/M.checks.read;          // reading what is coming
   p+=(a.order?.land||0)+(d.order?.open||0)*(m.kind==='strike'?1:.6);
   if(a.order&&d.order&&a.order.beats?.includes(d.order.id))p+=M.calls.counter;
@@ -858,7 +887,7 @@ function step(s,mv0,mv1){
     view:{board:BonBoard.totals(s.f),pos:s.pos,top:s.top,sub:s.sub&&{...s.sub},clock:s.clock,round:s.round,f:s.f.map(({head,body,legs,stam,stun})=>({head,body,legs,stam,stun}))},...extra});
   const end=(w,method,detail)=>{s.phase='over';s.result={winner:w,method,detail,round:s.round,time:R.roundSecs-s.clock}};
   s.n++;s.cue=[null,null];const was={pos:s.pos,top:s.top,stun:s.f.map(f=>f.stun)};let fouled=null;
-  const had=s.f.map(f=>f.counter);
+  const had=s.f.map(f=>f.counter),shot=s.f.map(f=>f.shot);
   const spent=[s.f[0].stun,s.f[1].stun];
   const secs=Math.min(s.clock,Math.round(R.exchange[0]+rnd(s)*(R.exchange[1]-R.exchange[0])));
   s.clock-=secs;
@@ -867,7 +896,7 @@ function step(s,mv0,mv1){
 
   if(s.sub)lock(); else exchange();
 
-  for(const i of [0,1]){const f=s.f[i];if(spent[i]&&f.stun)f.stun--;if(had[i]&&f.counter)f.counter--;if(s.pos!=='range')f.counter=f.streak=0}
+  for(const i of [0,1]){const f=s.f[i];if(spent[i]&&f.stun)f.stun--;if(had[i]&&f.counter)f.counter--;if(shot[i]&&f.shot)f.shot--;if(s.pos!=='range')f.counter=f.streak=f.shot=0}
   if(s.phase==='fight'&&s.pos!=='range'&&!s.sub&&s.stall>=R.stallLimit){s.pos='range';s.top=null;s.stall=0;say('The referee has seen enough stalling and resets them on the feet.',0,'ref')}
   if(s.phase==='fight')cues();
   settle();
@@ -897,7 +926,7 @@ function step(s,mv0,mv1){
 
   function exchange(){
     const df=[0,1].map(i=>M.moves[mv[i]].kind==='defend'?M.moves[mv[i]]:null);
-    let busy=false;const exposed=[0,0],acted=[!!df[0],!!df[1]];
+    let busy=false;const exposed=[0,0],whiff=[false,false],acted=[!!df[0],!!df[1]];
     for(const i of [0,1])if(df[i]){const f=s.f[i];f.stam=clamp(f.stam+df[i].rec*f.car/75,0,100);if(df[i].cost)tire(i,df[i].cost);
       if(df[i].parry){cur(f).tries++;say(df[i].say,i,'def',df[i].pose,{parry:'attempt'})}else say(df[i].say,i,'def',df[i].pose)}
     const init=i=>s.f[i].spd+(M.hidden(s.f[i],'agg')-50)*.4+rnd(s)*50-(s.f[i].stun?25:0);
@@ -907,7 +936,8 @@ function step(s,mv0,mv1){
       if(df[i]||s.phase!=='fight')continue;
       acted[i]=true;
       if(s.sub||!m.from.includes(role(s,i)))continue;           // the other fighter got there first
-      const a=s.f[i],d=s.f[1-i],g=df[1-i];let p=clamp(odds(s,i,mv[i])-(g?.vs[m.kind]||0),.03,.96);
+      const a=s.f[i],d=s.f[1-i],g=df[1-i];let p=clamp(odds(s,i,mv[i])-(g?.vs[m.kind]||0)*(1-(m.pierce||0)),.03,.96);
+      const punish=m.punish&&s.pos==='range'&&(a.counter>0||whiff[i]||exposed[i]>0)?m.punish:null;if(punish)p=clamp(p+punish.land,.03,.96);
       if(m.kind==='strike'&&exposed[i])p=clamp(p+exposed[i],.03,.96);   // he overreached in his run
       tire(i,m.cost);
       if(m.kind==='strike'&&s.pos==='range')a.streak=mv[i] in M.parry.fits?a.streak+1:Math.max(0,a.streak-1);
@@ -917,7 +947,7 @@ function step(s,mv0,mv1){
         p=clamp(p+M.parry.open,.03,.96);
       }
       // One punch, two targets: the fighter decides as he throws it
-      const zone=m.kind==='strike'&&s.pos==='range'&&M.types.punch.slots&&M.target.hit[mv[i]]?aimAt(s,i,g):null,use=zone==='body'?{...m,area:'body',ko:0,dmg:m.dmg*M.target.out,pose:'bodyPunch',hit:M.target.hit[mv[i]],miss:M.target.miss,target:'body'}:zone?{...m,target:'head'}:m;
+      const zone=m.kind==='strike'&&s.pos==='range'&&M.types.punch.slots&&M.target.hit[mv[i]]?aimAt(s,i,g,mv[i]):null,use=zone==='body'?{...m,area:'body',ko:0,dmg:m.dmg*M.target.out*(m.bodyOut||1),pose:'bodyPunch',hit:M.target.hit[mv[i]],miss:M.target.miss,target:'body'}:zone?{...m,target:'head'}:m;
       if(zone==='body')p=clamp(p+M.target.land,.03,.96);
       const riposte=m.kind==='strike'&&s.pos==='range'&&a.counter>0;
       if(m.kind==='strike'||m.kind==='grapple')a.counter=0;     // one try, used whether it lands or not
@@ -926,8 +956,8 @@ function step(s,mv0,mv1){
         if(!read)cur(a).thrown++;
         if(s.pos==='range'&&rnd(s)<R.foulRate){foul(i);busy=true;continue}
         const ranged=s.pos==='range';
-        if(!ok)say(pick(s,use.miss),i,'miss',use.pose,{target:use.target});
-        else{busy=true;hurt(i,use,g,(ranged?M.flow.dmg:1)*(riposte?M.parry.counter.out:1)*(a.sigs?.includes(mv[i])?M.signature.out:1))}
+        if(!ok){say(pick(s,use.miss),i,'miss',use.pose,{target:use.target,...(punish&&{punish:true})});if(ranged)whiff[1-i]=true}
+        else{busy=true;hurt(i,use,g,(ranged?M.flow.dmg:1)*(riposte?M.parry.counter.out:1)*(punish?punish.out:1)*(a.sigs?.includes(mv[i])?M.signature.out:1))}
         if(ranged)run(i,ok,g,acted,exposed);
       }else if(m.kind==='grapple'){
         if(!ok){say(pick(s,m.miss),i,'miss',m.pose);continue}
@@ -952,11 +982,11 @@ function step(s,mv0,mv1){
       if(!k)break;
       const m=M.moves[k],d=s.f[1-i],link=F.after[last]?.[k]??F.none;
       mv[i]=k;tire(i,m.cost);
-      let p=odds(s,i,k)-(g?.vs.strike||0)+(link-1)*F.fit;
+      let p=odds(s,i,k)-(g?.vs.strike||0)*(1-(m.pierce||0))+(link-1)*F.fit;
       if(iq(s,1-i))p-=F.read*n+(k===last?F.again:0);
-      const zone=M.target.hit[k]?aimAt(s,i,g):null,name=m.name.toLowerCase();if(zone==='body')p+=M.target.land;
+      const zone=M.target.hit[k]?aimAt(s,i,g,k):null,name=m.name.toLowerCase();if(zone==='body')p+=M.target.land;
       const ok=rnd(s)<clamp(p,.03,.96),fill=t=>{t=t.replace('{m}',name);return t[0].toUpperCase()+t.slice(1)},extra={flow:n,link};
-      const use={...m,ko:m.ko*F.ko,...(zone==='body'?{area:'body',ko:0,dmg:m.dmg*M.target.out,pose:'bodyPunch'}:{}),target:zone||undefined,extra,
+      const use={...m,ko:m.ko*F.ko,...(zone==='body'?{area:'body',ko:0,dmg:m.dmg*M.target.out*(m.bodyOut||1),pose:'bodyPunch'}:{}),target:zone||undefined,extra,
         hit:(zone==='body'&&hit?F.body:!hit?(zone==='body'?M.target.hit[k]:m.hit):n>1?F.hit2:F.hit1).map(fill)};
       cur(a).thrown++;
       if(ok){landed++;hurt(i,use,g,F.dmg*(hit?F.out:1)*(a.sigs?.includes(k)?M.signature.out:1))}
@@ -979,9 +1009,10 @@ function step(s,mv0,mv1){
 
   function hurt(i,m,g,boost=1){
     const a=s.f[i],d=s.f[1-i];
-    const dmg=m.dmg*(.75+rnd(s)*.5)*(.54+a.pow/160)*(.55+.45*a.stam/100)*(g?g.soak:1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*(1+(M.hidden(a,'agg')-50)/M.checks.force)*boost;
+    const dmg=m.dmg*(.75+rnd(s)*.5)*(.54+a.pow/160)*(.55+.45*a.stam/100)*(g?1-(1-g.soak)*(1-(m.pierce||0)):1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*(1+(M.hidden(a,'agg')-50)/M.checks.force)*boost;
     d[m.area]=clamp(d[m.area]-dmg,0,100);
-    if(m.area==='body')tire(1-i,dmg*.5);
+    if(m.area==='body')tire(1-i,dmg*.5*(m.drain||1));
+    if(m.shot&&s.pos==='range')a.shot=2;
     cur(a).dmg+=dmg;cur(a).landed++;if(HABIT[m.id]==='kicks')cur(a).kicks++;
     if(m.target==='body')cur(a).body++;
     say(sig(a,m.id)+pick(s,m.hit),i,m.dmg>=10?'big':'hit',m.pose,{target:m.target,...m.extra});
@@ -1056,7 +1087,7 @@ function decide(s){
 function startRound(s,p0,p1){
   s.round++;
   [p0,p1].forEach((p,i)=>{
-    const f=s.f[i];f.plan=p;f.stun=0;f.counter=f.streak=0;f.order=null;f.switches=M.calls.switches;f.rs.push(blankRound());
+    const f=s.f[i];f.plan=p;f.stun=0;f.counter=f.streak=f.shot=0;f.order=null;f.switches=M.calls.switches;f.rs.push(blankRound());
     if(s.round>1){f.stam=clamp(f.stam+24+f.car/5-(M.hidden(f,'fat')-50)*.1,0,100);for(const z of ['head','body'])f[z]=clamp(f[z]+4,0,100)}
   });
   s.cue=[null,null];s.asked=[{},{}];s.lastAsk=[-9,-9];s.asks=[{all:0,small:0},{all:0,small:0}];s.n=0;setEdge(s);
@@ -1076,7 +1107,7 @@ function moment(s,i){
   const d=s.f[1-i],leg=d.legs<d.body,ok=legal(s,i);
   const fill=t=>t.replace('{d}',d.name.split(' ').pop()).replace('{pos}',{guard:'the guard',side:'side control',mount:'full mount',back:'back control'}[s.pos]||'')
     .replace('{hold}',s.sub?M.moves[s.sub.id].name.toLowerCase():'').replace('{part}',leg?'legs':'body').replace('{verb}',leg?'are':'is');
-  const options=Object.entries(m.options).filter(([,o])=>!(o.stand&&s.pos!=='range')&&!(o.ground&&s.top==null)&&!(o.move&&!ok.includes(o.move))).map(([k,o])=>({id:k,name:o.name,note:o.note}));
+  const options=Object.entries(m.options).filter(([,o])=>!(o.stand&&s.pos!=='range')&&!(o.ground&&s.top==null)&&!(o.move&&!ok.includes(o.move))).map(([k,o])=>k==='fire'&&ok.includes('overcounter')?{id:k,name:'Counter overhand',note:'What you drilled it for'}:({id:k,name:o.name,note:o.note}));
   return options.length>1?{id,title:fill(m.title),options}:null;
 }
 // Should this moment stop the fight for a person? About two a round: big ones first, one small one if it is quiet,
@@ -1096,9 +1127,9 @@ function choose(s,i,m,pick,manual=false){
   const o=M.moments[m.id].options[pick],f=s.f[i],d=s.f[1-i];
   const {n,move,pull={},land,open,out,gas,rest,beats,aim}=o,p={...pull};
   const weak=d.legs<d.body?'legs':'body',zone=o.zone||(aim&&weak==='body'?'body':undefined);
-  if(aim&&weak==='body')for(const k of ['jab','cross','uppercut','overhand'])p[k]=2;
+  if(aim&&weak==='body')for(const k of ['jab','cross',...M.types.punch.learned])p[k]=2;
   if(aim)for(const k in M.moves)if(M.moves[k].area===(d.legs<d.body?'legs':'body'))p[k]=aim;
-  f.order={zone,id:pick,name:o.name,n,move,pull:p,land,open,out,gas,rest,beats};
+  f.order={zone,id:pick,name:o.name,n,move:pick==='fire'&&legal(s,i).includes('overcounter')?'overcounter':move,pull:p,land,open,out,gas,rest,beats};
   f.stam=clamp(f.stam+(o.stam||0),0,100);
   if(pick==='time')f.stun=0;
   s.calls.push({who:i,manual,id:m.id,title:m.title,name:o.name,round:s.round,clock:s.clock,left:n,base:swing(s,i),grip:s.sub?.grip,good:0});
@@ -1168,7 +1199,7 @@ function planAI(s,i){
 for(const k in M.moves)M.moves[k].id=k;
 const HABIT={jab:'jab',cross:'power',hook:'power',elbow:'power',dirty:'power',gelbow:'power',upelbow:'power',rain:'finish',gnp:'agg',body:'body',knee:'body',legkick:'kicks',bodykick:'kicks',headkick:'kicks',
   takedown:'shoot',trip:'shoot',uppercut:'power',overhand:'power',backfist:'power',superman:'power',liver:'body',teep:'kicks',calfkick:'kicks',spinkick:'kicks',wheelkick:'kicks',questionkick:'kicks',flyknee:'kicks',single:'shoot',blast:'shoot',anklepick:'shoot',suplex:'shoot',slam:'shoot',hiptoss:'shoot',tieup:'clinch',breakoff:'scramble',getup:'scramble',turnin:'scramble',bridge:'scramble',reguard:'subs',takeback:'subs',parry:'parry'};
-const habit=(f,k)=>{const h=HABIT[k]||(M.moves[k].kind==='sub'?'subs':null);return h?2**((M.tend(f,h)-50)/M.checks.pull):1};
+const habit=(f,k)=>{const h=M.moves[k].habit||HABIT[k]||HABIT[M.moves[k].base]||(M.moves[k].kind==='sub'?'subs':null);return h?2**((M.tend(f,h)-50)/M.checks.pull):1};
 // The fight IQ check. Smarter fighters read the situation; tired or hurt fighters fall back on habit.
 function iq(s,i){const f=s.f[i],q=M.checks.iq;return rnd(s)<clamp(q.base+(M.hidden(f,'iq')-q.at)/q.per-(f.stun?q.stun:0)-(f.stam<30?q.tired:0),.1,.92)}
 function think(s,i){
@@ -1193,14 +1224,17 @@ function think(s,i){
       if(d.stun&&m.kind==='strike')v*=1.8;
       if(m.kind==='grapple'&&s.top===1-i)v*=1.8;
       if(f.streak>=2&&k in M.parry.fits)v*=M.parry.habit;
+      if(m.punish)v*=f.counter?2.2:d.streak>1?1.3:.8;                 // saves it for the opening
+      if(f.shot&&m.td)v*=sharp?3.5:1.8;                              // the overhand was the bait
+      if(m.shot&&f.plan.area==='ground')v*=sharp?7:4;
       if(f.counter&&m.kind==='strike')v*=2.5;
       if(f.sigs?.includes(k))v*=M.signature.love;
       if(sharp&&s.pos==='range')v*=M.flow.lead[k]||1;
       if(k==='standup')v*=.1;
       if(k==='breakoff')v*=.5;
     }
-    if(m.kind==='sub')v/=Math.max(1,count/(role(s,i)==='guardBot'?2:1))**(2/3);v*=O.pull?.[k]??1;
-    v*=m.kind==='defend'&&!m.parry?2**((50-M.hidden(f,'agg'))/42):habit(f,k)**(O.pull?.[k]>1?.4:1);
+    if(m.kind==='sub')v/=Math.max(1,count/(role(s,i)==='guardBot'?2:1))**(2/3);v*=O.pull?.[k]??O.pull?.[m.base]??1;
+    v*=m.kind==='defend'&&!m.parry?2**((50-M.hidden(f,'agg'))/42):habit(f,k)**((O.pull?.[k]??O.pull?.[m.base])>1?.4:1);
     return [k,v**(sharp?1.9:1.2)];
   });
   let r=rnd(s)*w.reduce((a,x)=>a+x[1],0);
@@ -1219,9 +1253,11 @@ function follow(s,i,at){
   if(f.stam<8||rnd(s)>=clamp(go,.03,.9))return null;
   const w=legal(s,i).filter(k=>M.moves[k].kind==='strike').map(k=>{
     const m=M.moves[k],fit=F.after[at.last]?.[k]??F.none;
-    let v=odds(s,i,k)*(m.dmg/8)*(O.pull?.[k]??1)*(f.sigs?.includes(k)?M.signature.love:1);
+    let v=odds(s,i,k)*(m.dmg/8)*(O.pull?.[k]??O.pull?.[m.base]??1)*(f.sigs?.includes(k)?M.signature.love:1);
     if(tired)v*=8/(m.cost+6);
     if(!sharp)return [k,(v*habit(f,k)**1.5*(k===at.last?1.5:1)*fit**.4)**1.2];
+    if(m.punish)v*=.7;if(m.shot&&f.plan.area==='ground')v*=1.6;
+    if(m.pierce&&at.guard)v*=1.6;
     v*=fit**1.6*habit(f,k)**.6;                                   // what the last strike set up comes first
     if(at.guard?.vs.strike>.1)v*=m.area==='head'&&!M.target.hit[k]?.5:m.area==='head'?1:1.8;   // hands up: go low
     if(m.area!=='head'&&d[m.area]<45)v*=1.6;                      // finish what is already failing
@@ -1233,7 +1269,7 @@ function follow(s,i,at){
   for(const [k,v] of w)if((r-=v)<=0)return k;
   return w[0][0];
 }
-M.STATE=13;                                   // bump with any change to saved fight state
+M.STATE=14;                                   // bump with any change to saved fight state
 Object.assign(M,{create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,follow,iq,adjust,adjustAI});
 }
 </script><script>// CAREER: pure rules, no DOM and no timers. Everything lives in the player's save as plain JSON.
@@ -1271,17 +1307,17 @@ const drills={
 // join is paid once, dues at the start of every camp.
 const gyms=[
  {id:'rec',   tier:0,name:'Bonnaroo Rec Center',    city:'Your hometown',   spec:'Everything, badly', join:0,dues:0,level:74,sessions:3,line:'The heavy bag is a duffel full of towels. It is free.',
-  drills:['striking','defence','wrestling','sprawl','mat','cardio','recover'],boost:{},moves:['uppercut','single']},
+  drills:['striking','defence','wrestling','sprawl','mat','cardio','recover'],boost:{},moves:['uppercut','overhand','single']},
  {id:'bell',  tier:1,name:'Second Bell Boxing',     city:'Detroit, USA',    spec:'Boxing',            join:900,dues:180,level:83,sessions:4,line:'The coach counts everything in jabs. Lunch is forty jabs.',
-  drills:['striking','power','defence','combos','cardio','recover'],boost:{striking:1.4,defence:1.3},moves:['uppercut','overhand']},
+  drills:['striking','power','defence','combos','cardio','recover'],boost:{striking:1.4,defence:1.3},moves:['uppercut','upquick','upshovel','overloop']},
  {id:'shin',  tier:1,name:'Shin Street Kickboxing', city:'Rotterdam, NL',   spec:'Kickboxing',        join:900,dues:180,level:83,sessions:4,line:'Nobody here has felt their legs since 2019.',
-  drills:['kicks','power','defence','cardio','recover'],boost:{kicks:1.5},moves:['teep','flyknee']},
+  drills:['kicks','power','defence','cardio','recover'],boost:{kicks:1.5},moves:['teep','flyknee','upquick']},
  {id:'barn',  tier:1,name:'The Barn Wrestling Club',city:'Iowa, USA',       spec:'Wrestling',         join:900,dues:180,level:83,sessions:4,line:'It is an actual barn. The goat is undefeated.',
-  drills:['wrestling','sprawl','power','cardio','recover'],boost:{wrestling:1.4,sprawl:1.3},moves:['single','anklepick','slam']},
+  drills:['wrestling','sprawl','power','cardio','recover'],boost:{wrestling:1.4,sprawl:1.3},moves:['overdrop','single','anklepick','slam']},
  {id:'open',  tier:1,name:'Open Mat Jiu-jitsu',     city:'Osaka, Japan',    spec:'Jiu-jitsu',         join:900,dues:180,level:83,sessions:4,line:'Above a karaoke bar. You will be choked to power ballads.',
   drills:['subs','mat','wrestling','cardio','recover'],boost:{subs:1.4,mat:1.4},moves:['armbarG','northsouth','darce']},
  {id:'gold',  tier:2,name:'Golden Era Boxing',      city:'Mexico City, MX', spec:'Boxing',            join:9000,dues:1600,level:91,sessions:4,line:'Six world champions trained here. Two of them still owe dues.',
-  drills:['striking','power','defence','combos','film','stamina','cardio','recover'],boost:{striking:1.5,power:1.4,defence:1.3,combos:1.7},moves:['uppercut','overhand']},
+  drills:['striking','power','defence','combos','film','stamina','cardio','recover'],boost:{striking:1.5,power:1.4,defence:1.3,combos:1.7},moves:['uppower','overcounter','upquick','upshovel']},
  {id:'tiger', tier:2,name:'Black Lotus Muay Thai',  city:'Bangkok, TH',     spec:'Kickboxing',        join:9000,dues:1600,level:91,sessions:4,line:'Training starts at five. So does the second training.',
   drills:['kicks','power','defence','combos','film','stamina','cardio','recover'],boost:{kicks:1.6,stamina:1.3},moves:['spinkick','questionkick','flyknee']},
  {id:'mount', tier:2,name:'Mountain Wrestling Camp',city:'Dagestan',        spec:'Wrestling',         join:9000,dues:1600,level:91,sessions:4,line:'You carry a teammate up the hill. Then he carries his opinion of you down.',
@@ -1289,7 +1325,7 @@ const gyms=[
  {id:'river', tier:2,name:'River City Fight Team',  city:'Manaus, Brazil',  spec:'Jiu-jitsu',         join:9000,dues:1600,level:91,sessions:4,line:'Everybody smiles. Everybody is about to take your back.',
   drills:['subs','mat','wrestling','film','stamina','cardio','recover'],boost:{subs:1.5,mat:1.4},moves:['toehold','heelhook','twister']},
  {id:'elite', tier:3,name:'BonMMA Performance Center',city:'Las Vegas, USA',spec:'Everything',        join:60000,dues:9000,level:99,sessions:5,line:'There is a machine that tells you how tired you are. It is never wrong.',
-  drills:['striking','kicks','power','defence','combos','wrestling','sprawl','subs','mat','film','stamina','cardio','recover'],boost:{film:1.4,stamina:1.4,recover:1.6,striking:1.2,wrestling:1.2,subs:1.2},moves:['wheelkick','suplex','gogoplata','twister','overhand','heelhook']},
+  drills:['striking','kicks','power','defence','combos','wrestling','sprawl','subs','mat','film','stamina','cardio','recover'],boost:{film:1.4,stamina:1.4,recover:1.6,striking:1.2,wrestling:1.2,subs:1.2},moves:['wheelkick','suplex','gogoplata','twister','uppower','overcounter','heelhook']},
 ];
 const gym=id=>gyms.find(g=>g.id===id);
 // SPONSORS. The five banners over the cage. They pay per fight, scaled by hype, plus a bonus when the fight sells their thing.
@@ -2009,15 +2045,16 @@ function exchange(menu,v,acts,t){
   if(winner>=0)return [acts.includes('out')?'ko':'win',winner,40]
   return
  }
- const {action,pos,top,kind,who}=e
+ const art=k=>M.moves[k]?.base||k // versions of a punch share its art until they have their own
+ const {pos,top,kind,who}=e,action=tracks[e.action]?e.action:art(e.action),versus=tracks['parry-'+e.versus]||tracks[e.versus]?e.versus:art(e.versus)
  let k=action,lead=top??who
  if(kind==='end'&&['KO','TKO'].includes(e.method))return top==null?['ko',who,reduce?40:Math.min(40,Math.floor(t/2))]:['control'+pos,top,20]
  // Parry fallback until bespoke frames exist. Keyed on event.parry, never on commentary.
  if(e.parry){
   const p=Math.min(1,t/(e.parry==='success'?53:37)),j=Math.floor(40*p)
-  if(e.parry==='success'&&tracks['parry-'+e.versus])return ['parry-'+e.versus,who,reduce?16:j]
+  if(e.parry==='success'&&tracks['parry-'+versus])return ['parry-'+versus,who,reduce?16:j]
   // success: the puncher's own track, with the defender swaying just off the end of it
-  if(e.parry==='success'&&tracks[e.versus])return [e.versus,1-who,reduce?16:j,Math.round(4*Math.sin(Math.PI*p))]
+  if(e.parry==='success'&&tracks[versus])return [versus,1-who,reduce?16:j,Math.round(4*Math.sin(Math.PI*p))]
   return [tracks['parry-'+e.parry]?'parry-'+e.parry:'block',who,reduce?16:j]
  }
  if(e.text.includes('is DOWN!'))k='down'
@@ -2283,6 +2320,9 @@ function menu(){
   $('tape').innerHTML+=`<em>${knows(a)}</em><span>Sub moves</span><em>${knows(b)}</em>`;
   const sg=f=>f.sigName?`${esc(f.sigName)}<br>(${M.moves[f.sigs[0]].name.toLowerCase()})`:'None';
   $('tape').innerHTML+=`<em>${sg(a)}</em><span>Signature</span><em>${sg(b)}</em>`;
+  // What each carries in his strike slots
+  const load=f=>M.types.punch.learned.concat(M.types.kick.learned).filter(k=>M.knows(f,k)).map(k=>M.moves[k].name).join(', ')||'Basics only';
+  $('tape').innerHTML+=`<em>${load(a)}</em><span>Strikes</span><em>${load(b)}</em>`;
   $('tape').innerHTML+=`<em>${read(a)}</em><span>Habits</span><em>${read(b)}</em>`;
   $('r3').setAttribute('aria-pressed',G.rounds===3);$('r5').setAttribute('aria-pressed',G.rounds===5);
   $('k10').setAttribute('aria-pressed',!!G.clock);$('k0').setAttribute('aria-pressed',!G.clock);
@@ -2529,7 +2569,7 @@ function gymTab(c){
    <div class="g2">${g.drills.map(k=>{const d=C.drills[k],p=C.preview(c,k),n=c.did.filter(x=>x===k).length;return btn('cd-'+k,'train',k,`${d.name}${n?' x'+n:''}<small>${d.note}</small><small>${p.ok?p.text+(g.boost[k]?', specialty':''):p.why}</small>`,{off:busy||c.camp<1||!p.ok})}).join('')}</div>
    <h3>Techniques taught here</h3>
    <p class="dim">Two sessions each. Yours for life once learned. Fill your slots in the Fighter tab.</p>
-   <div class="g2">${C.lessons(c).map(l=>btn('cl-'+l.id,'learn',l.id,`${M.moves[l.id].name}<small>${l.state==='known'?'Learned':l.state==='locked'?l.why:l.done?`${l.done} of ${l.need} sessions done`:{strike:M.moves[l.id].area==='head'?'Strike to the head':M.moves[l.id].area==='legs'?'Kick to the legs':'Strike to the body',grapple:'Takedown',sub:'Submission'}[M.moves[l.id].kind]}</small>`,{off:busy||l.state!=='ready'||c.camp<1})).join('')}</div>
+   <div class="g2">${C.lessons(c).map(l=>btn('cl-'+l.id,'learn',l.id,`${M.moves[l.id].name}${['punch','kick'].includes(M.typeOf(l.id))?tell(l.id):''}<small>${l.state==='known'?'Learned':l.state==='locked'?l.why:l.done?`${l.done} of ${l.need} sessions done`:{strike:M.moves[l.id].area==='head'?'Strike to the head':M.moves[l.id].area==='legs'?'Kick to the legs':'Strike to the body',grapple:'Takedown',sub:'Submission'}[M.moves[l.id].kind]}</small>`,{off:busy||l.state!=='ready'||c.camp<1})).join('')}</div>
    <h3>Other gyms</h3>
    ${C.gyms.filter(x=>x.id!==c.gym).map(x=>{const own=c.joined.includes(x.id),cost=C.gymCost(c,x.id),can=c.money>=cost;return `<div class="card"><h4>${x.name}<b>${['Free','Local','Pro','Elite'][x.tier]}</b></h4><p>${x.line}</p><p class="tags">${x.city}. ${x.spec}. ${x.sessions} sessions a camp, up to about ${x.level} overall.</p><p class="tags">Teaches ${x.moves.map(k=>M.moves[k].name.toLowerCase()+(c.kit.includes(k)?' (known)':'')).join(', ')}.</p>
      ${btn('cg-'+x.id,'gym',x.id,`${own?'Move back':'Join'}${cost?' for '+cash(cost):''}<small>${x.join&&!own?cash(x.join)+' to join, then '+cash(x.dues)+' a camp':x.dues?cash(x.dues)+' a camp':'Always free'}</small>`,{off:busy||!can})}${can?'':`<p class="tags">You need ${cash(cost-c.money)} more.</p>`}</div>`}).join('')}`;
@@ -2547,10 +2587,14 @@ function moneyTab(c){
    <div class="card"><div class="purse"><span>Purses</span><b>${cash(e.purse)}</b><span>Sponsors</span><b class="money">${cash(e.sponsor)}${all?` (${Math.round(e.sponsor/all*100)}%)`:''}</b></div></div>`;
 }
 const nm=k=>M.moves[k].name;
+// With both slots full, a tap swaps out the one equipped longest
+const swap=(c,k)=>{const t=M.typeOf(k),e=c.equip[t]||[];if(!c.bout&&!e.includes(k)&&e.length>=M.types[t]?.slots)C.equip(c,e[0]);return C.equip(c,k)};
+// What a strike is for, and its numbers
+const tell=k=>{const m=M.moves[k],pc=x=>Math.round(x*100)+'%';return `<small>${m.note||''}</small><small class="nums">Lands ${pc(m.acc)}, damage ${m.dmg}<br>${m.ko?`KO ${pc(m.ko)}, g`:'G'}as ${m.cost}</small>`};
 function loadout(c){
   const row=t=>{const T=M.types[t],own=c.kit.filter(k=>M.typeOf(k)===t),e=c.equip[t];
     return `<h3>${T.name} slots: ${e.length} of ${T.slots}</h3><p class="dim">Always yours: ${T.basic.map(k=>nm(k).toLowerCase()).join(', ')}.</p>
-     ${own.length?`<div class="g2">${own.map(k=>btn('ce-'+k,'equip',k,nm(k)+`<small>${e.includes(k)?'In your loadout':e.length>=T.slots?'Slots are full':'Tap to equip'}</small>`,{on:e.includes(k),off:!!c.bout||(!e.includes(k)&&e.length>=T.slots)})).join('')}</div>`:`<p class="dim">Learn ${t==='punch'?'punches at a boxing gym':'special kicks at a kickboxing gym'} to fill these.</p>`}`};
+     ${own.length?`<div class="g2">${own.map(k=>btn('ce-'+k,'equip',k,nm(k)+tell(k)+`<small>${e.includes(k)?'In your loadout':e.length>=T.slots?'Swap for '+nm(e[0]).toLowerCase():'Tap to equip'}</small>`,{on:e.includes(k),off:!!c.bout})).join('')}</div>`:`<p class="dim">Learn ${t==='punch'?'punches at a boxing gym':'special kicks at a kickboxing gym'} to fill these.</p>`}`};
   const others=c.kit.filter(k=>!['punch','kick'].includes(M.typeOf(k)));
   return row('punch')+row('kick')+(others.length?`<h3>Grappling, no slots needed</h3><p>${others.map(nm).join(', ')}.</p>`:'');
 }
@@ -2599,7 +2643,7 @@ function act(a,v){
     if(a==='sponsor'&&C.signSponsor(c,v))news=[`${C.sponsor(v).name} is on your shorts and the cage banner.`];
     if(a==='drop')C.dropSponsor(c,v);
     if(a==='contract'&&C.signContract(c,v))news=['Signed. Now defend it.'];
-    if(a==='equip')C.equip(c,v);
+    if(a==='equip')swap(c,v);
     if(a==='sigtype'&&build){build.type=v;build.move=null}
     if(a==='sigmove'&&build)build.move=v;
     if(a==='build'){

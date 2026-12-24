@@ -61,6 +61,21 @@ Alex wants no preset combos. After every strike on the feet the engine decides w
 - **Wanted art:** every clip starts and ends in the idle stance, so a run snaps back to guard between punches. Most useful would be start poses that pick up from the previous strike, first for jab into cross, cross into uppercut, cross into low kick and uppercut into cross.
 - Your double-slip and combo-parry clips no longer have a move to belong to. The double slip would fit two misses in a row. Tell me the clip key and I will connect it.
 
+## Punch versions (24 December)
+
+The uppercut and overhand now have three specialist versions each, in `versions` in `data.js`. They play the plain uppercut and overhand clips today, through `base` and the `art` line in `more.js`. A new track with the same key takes over by itself (and `<key>-body` for the body version).
+
+| Key | Name | What it does | What the art should show |
+|---|---|---|---|
+| `upquick` | Lead uppercut | Fast, cheap, links combos | Front hand, tiny dip, short path |
+| `uppower` | Power uppercut | Most knockouts, hard to land | Deep knee bend, back hand from the hip, big follow-through |
+| `upshovel` | Shovel uppercut | Goes to the body, drains gas | Elbow tucked, 45-degree angle into the ribs |
+| `overloop` | Looping overhand | Goes around a guard | Wide arc, glove lands behind the ear |
+| `overcounter` | Counter overhand | Punishes a miss or parry | Head slips outside first, then over the top |
+| `overdrop` | Dropping overhand | Sets up the takedown | Level drop like a shot, glove comes over |
+
+Draw `upshovel` and `overdrop` first. They look the least like the clips they borrow.
+
 ## Your files I changed
 
 - `ringside/build.py` and `more.js`: the page no longer packs the recolored sheets for renn, dunmo, callo and quill, because `looks.js` draws them live. The files stay in the repo. This took the page from 16 MB to under 9 MB.
@@ -81,7 +96,7 @@ New files: `local/game/career.js` (rules, no page code), `local/game/career-ui.j
 - Same browser key, `tott.v1`. New fields are `unlocked` (list) and `career` (object or null). Old saves load with an empty unlock list and keep their records.
 - Careers from before the style ratings are converted on load. Record, rank, unlocks and training carry over, and a fight in progress starts again.
 - Career fights save at every round break and resume there.
-- `MMA.STATE` is now 13. Increase it with any change to saved fight state.
+- `MMA.STATE` is now 14. Increase it with any change to saved fight state.
 
 ## Roster: 15 fighters
 

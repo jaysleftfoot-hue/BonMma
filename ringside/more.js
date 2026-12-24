@@ -29,15 +29,16 @@ function exchange(menu,v,acts,t){
   if(winner>=0)return [acts.includes('out')?'ko':'win',winner,40]
   return
  }
- const {action,pos,top,kind,who}=e
+ const art=k=>M.moves[k]?.base||k // versions of a punch share its art until they have their own
+ const {pos,top,kind,who}=e,action=tracks[e.action]?e.action:art(e.action),versus=tracks['parry-'+e.versus]||tracks[e.versus]?e.versus:art(e.versus)
  let k=action,lead=top??who
  if(kind==='end'&&['KO','TKO'].includes(e.method))return top==null?['ko',who,reduce?40:Math.min(40,Math.floor(t/2))]:['control'+pos,top,20]
  // Parry fallback until bespoke frames exist. Keyed on event.parry, never on commentary.
  if(e.parry){
   const p=Math.min(1,t/(e.parry==='success'?53:37)),j=Math.floor(40*p)
-  if(e.parry==='success'&&tracks['parry-'+e.versus])return ['parry-'+e.versus,who,reduce?16:j]
+  if(e.parry==='success'&&tracks['parry-'+versus])return ['parry-'+versus,who,reduce?16:j]
   // success: the puncher's own track, with the defender swaying just off the end of it
-  if(e.parry==='success'&&tracks[e.versus])return [e.versus,1-who,reduce?16:j,Math.round(4*Math.sin(Math.PI*p))]
+  if(e.parry==='success'&&tracks[versus])return [versus,1-who,reduce?16:j,Math.round(4*Math.sin(Math.PI*p))]
   return [tracks['parry-'+e.parry]?'parry-'+e.parry:'block',who,reduce?16:j]
  }
  if(e.text.includes('is DOWN!'))k='down'

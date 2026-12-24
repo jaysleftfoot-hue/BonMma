@@ -46,6 +46,10 @@ Keep `fixes.css` loaded last in `build.py`.
 
 One-two, Cross-uppercut and Jab-overhand are gone as moves. Fighters chain single strikes instead. Please remove those names, and the clips built on them, from the dropdown when you merge. What I need from you is in the Flow section of `CHANGES-FOR-ASTRA.md`: start poses that pick up from the previous strike, and a home for your double-slip clips.
 
+## New: six punch versions need clips
+
+Names, keys and poses are in the Punch versions table in `CHANGES-FOR-ASTRA.md`. Start with the Shovel uppercut and Dropping overhand.
+
 ## Still open: signature art
 
 Named signatures reuse the base move. "Dinner Is Served", Dom's body lock slam, is the best one to draw first.

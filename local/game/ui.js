@@ -36,6 +36,9 @@ function menu(){
   $('tape').innerHTML+=`<em>${knows(a)}</em><span>Sub moves</span><em>${knows(b)}</em>`;
   const sg=f=>f.sigName?`${esc(f.sigName)}<br>(${M.moves[f.sigs[0]].name.toLowerCase()})`:'None';
   $('tape').innerHTML+=`<em>${sg(a)}</em><span>Signature</span><em>${sg(b)}</em>`;
+  // What each carries in his strike slots
+  const load=f=>M.types.punch.learned.concat(M.types.kick.learned).filter(k=>M.knows(f,k)).map(k=>M.moves[k].name).join(', ')||'Basics only';
+  $('tape').innerHTML+=`<em>${load(a)}</em><span>Strikes</span><em>${load(b)}</em>`;
   $('tape').innerHTML+=`<em>${read(a)}</em><span>Habits</span><em>${read(b)}</em>`;
   $('r3').setAttribute('aria-pressed',G.rounds===3);$('r5').setAttribute('aria-pressed',G.rounds===5);
   $('k10').setAttribute('aria-pressed',!!G.clock);$('k0').setAttribute('aria-pressed',!G.clock);

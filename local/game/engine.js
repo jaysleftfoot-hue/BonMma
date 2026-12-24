@@ -9,7 +9,7 @@ const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,subs:0,ctrl:0,points:0,
 
 function create(aId,bId,rounds=3,seed=Date.now()|0){
   // Takes a roster id or a whole fighter (career). start holds damage carried into the fight.
-  const mk=x=>{const f=typeof x==='string'?M.roster.find(f=>f.id===x):x,z=f.start||{};return {...f,head:z.head??100,body:z.body??100,legs:z.legs??100,stam:100,stun:0,counter:0,streak:0,focus:0,fouls:0,rs:[],plan:null,order:null,switches:0}};
+  const mk=x=>{const f=typeof x==='string'?M.roster.find(f=>f.id===x):x,z=f.start||{};return {...f,head:z.head??100,body:z.body??100,legs:z.legs??100,stam:100,stun:0,counter:0,shot:0,streak:0,focus:0,fouls:0,rs:[],plan:null,order:null,switches:0}};
   const pair=[mk(aId),mk(bId)];pair.forEach(f=>f.bjj=f.sub);M.matchup(...pair,M.forceEdge).forEach((r,i)=>Object.assign(pair[i],r));   // see winCurve in data.js
   return {v:M.STATE,n:0,cue:[null,null],asked:[{},{}],lastAsk:[-9,-9],asks:[{all:0,small:0},{all:0,small:0}],locks:0,calls:[],seed,rounds,round:0,clock:R.roundSecs,f:pair,pos:'range',top:null,sub:null,stall:0,phase:'plan',edge:null,cards:M.judges.map(()=>[]),result:null};
 }
@@ -20,13 +20,14 @@ const cur=f=>f.rs[f.rs.length-1];
 // Hidden fatigue rate: 50 is neutral, and the gap grows as the rounds go by
 const leak=(s,f)=>1+(M.hidden(f,'fat')-50)/M.checks.leak*(1+(s.round-1)*.2);
 // Head or body? Habit sets the lean. A clear head also looks at what is open and what is already hurting.
-function aimAt(s,i,guard){
+function aimAt(s,i,guard,k){
   const f=s.f[i],d=s.f[1-i],T=M.target;let p=T.base*2**((M.tend(f,'body')-50)/T.swing);
   if(iq(s,i)){
     if(guard&&!guard.parry)p*=guard.vs.strike>.1?1.7:1;          // hands glued to the face
     if(d.body<d.head-18)p*=1.6;else if(d.head<d.body-18)p*=.6;   // work the weaker side
     if(d.stam<35)p*=1.25;
   }
+  p*=M.moves[k]?.lean||1;                                        // some punches belong downstairs
   if(d.stun)p*=.35;                                              // hurt: go for the head
   if(f.order?.zone)p=f.order.zone==='body'?.85:.06;
   return rnd(s)<clamp(p,T.min,T.max)?'body':'head';
@@ -51,12 +52,13 @@ function odds(s,i,k){
   const m=M.moves[k],a=s.f[i],d=s.f[1-i];
   if(m.acc==null)return null;
   const [x,y,scale]=skills(s,k,m,a,d);
-  let p=m.acc+(x-y)/scale+(a.stam-d.stam)/450+a.focus;
+  let p=m.acc+(x-y)/scale*(m.pierce&&x<y?1-m.pierce:1)+(a.stam-d.stam)/450+a.focus;
   if(a.stun)p-=.12; if(d.stun)p+=.14;
   if(m.kind==='strike'||m.kind==='grapple')p-=(100-a.legs)/900;
   p+=M.tempos[d.plan.tempo].open*(m.kind==='strike'?1:.5)+(a.plan.tempo==='safe'&&d.plan.tempo==='push'?M.counter:0)+planMod(s,i,k,m);
   if(a.sigs?.includes(k))p+=M.signature.land;
   if(a.counter&&m.kind==='strike'&&s.pos==='range')p+=M.parry.counter.land;
+  if(a.shot&&m.td&&s.pos==='range')p+=M.versions.overdrop.shot;   // he is still guarding the overhand
   p+=(M.hidden(a,'iq')-M.hidden(d,'iq'))/M.checks.read;          // reading what is coming
   p+=(a.order?.land||0)+(d.order?.open||0)*(m.kind==='strike'?1:.6);
   if(a.order&&d.order&&a.order.beats?.includes(d.order.id))p+=M.calls.counter;
@@ -80,7 +82,7 @@ function step(s,mv0,mv1){
     view:{pos:s.pos,top:s.top,sub:s.sub&&{...s.sub},clock:s.clock,round:s.round,f:s.f.map(({head,body,legs,stam,stun})=>({head,body,legs,stam,stun}))},...extra});
   const end=(w,method,detail)=>{s.phase='over';s.result={winner:w,method,detail,round:s.round,time:R.roundSecs-s.clock}};
   s.n++;s.cue=[null,null];const was={pos:s.pos,top:s.top,stun:s.f.map(f=>f.stun)};let fouled=null;
-  const had=s.f.map(f=>f.counter);
+  const had=s.f.map(f=>f.counter),shot=s.f.map(f=>f.shot);
   const spent=[s.f[0].stun,s.f[1].stun];
   const secs=Math.min(s.clock,Math.round(R.exchange[0]+rnd(s)*(R.exchange[1]-R.exchange[0])));
   s.clock-=secs;
@@ -89,7 +91,7 @@ function step(s,mv0,mv1){
 
   if(s.sub)lock(); else exchange();
 
-  for(const i of [0,1]){const f=s.f[i];if(spent[i]&&f.stun)f.stun--;if(had[i]&&f.counter)f.counter--;if(s.pos!=='range')f.counter=f.streak=0}
+  for(const i of [0,1]){const f=s.f[i];if(spent[i]&&f.stun)f.stun--;if(had[i]&&f.counter)f.counter--;if(shot[i]&&f.shot)f.shot--;if(s.pos!=='range')f.counter=f.streak=f.shot=0}
   if(s.phase==='fight'&&s.pos!=='range'&&!s.sub&&s.stall>=R.stallLimit){s.pos='range';s.top=null;s.stall=0;say('The referee has seen enough stalling and resets them on the feet.',0,'ref')}
   if(s.phase==='fight')cues();
   settle();
@@ -119,7 +121,7 @@ function step(s,mv0,mv1){
 
   function exchange(){
     const df=[0,1].map(i=>M.moves[mv[i]].kind==='defend'?M.moves[mv[i]]:null);
-    let busy=false;const exposed=[0,0],acted=[!!df[0],!!df[1]];
+    let busy=false;const exposed=[0,0],whiff=[false,false],acted=[!!df[0],!!df[1]];
     for(const i of [0,1])if(df[i]){const f=s.f[i];f.stam=clamp(f.stam+df[i].rec*f.car/75,0,100);if(df[i].cost)tire(i,df[i].cost);
       if(df[i].parry){cur(f).tries++;say(df[i].say,i,'def',df[i].pose,{parry:'attempt'})}else say(df[i].say,i,'def',df[i].pose)}
     const init=i=>s.f[i].spd+(M.hidden(s.f[i],'agg')-50)*.4+rnd(s)*50-(s.f[i].stun?25:0);
@@ -129,7 +131,8 @@ function step(s,mv0,mv1){
       if(df[i]||s.phase!=='fight')continue;
       acted[i]=true;
       if(s.sub||!m.from.includes(role(s,i)))continue;           // the other fighter got there first
-      const a=s.f[i],d=s.f[1-i],g=df[1-i];let p=clamp(odds(s,i,mv[i])-(g?.vs[m.kind]||0),.03,.96);
+      const a=s.f[i],d=s.f[1-i],g=df[1-i];let p=clamp(odds(s,i,mv[i])-(g?.vs[m.kind]||0)*(1-(m.pierce||0)),.03,.96);
+      const punish=m.punish&&s.pos==='range'&&(a.counter>0||whiff[i]||exposed[i]>0)?m.punish:null;if(punish)p=clamp(p+punish.land,.03,.96);
       if(m.kind==='strike'&&exposed[i])p=clamp(p+exposed[i],.03,.96);   // he overreached in his run
       tire(i,m.cost);
       if(m.kind==='strike'&&s.pos==='range')a.streak=mv[i] in M.parry.fits?a.streak+1:Math.max(0,a.streak-1);
@@ -139,7 +142,7 @@ function step(s,mv0,mv1){
         p=clamp(p+M.parry.open,.03,.96);
       }
       // One punch, two targets: the fighter decides as he throws it
-      const zone=m.kind==='strike'&&s.pos==='range'&&M.types.punch.slots&&M.target.hit[mv[i]]?aimAt(s,i,g):null,use=zone==='body'?{...m,area:'body',ko:0,dmg:m.dmg*M.target.out,pose:'bodyPunch',hit:M.target.hit[mv[i]],miss:M.target.miss,target:'body'}:zone?{...m,target:'head'}:m;
+      const zone=m.kind==='strike'&&s.pos==='range'&&M.types.punch.slots&&M.target.hit[mv[i]]?aimAt(s,i,g,mv[i]):null,use=zone==='body'?{...m,area:'body',ko:0,dmg:m.dmg*M.target.out*(m.bodyOut||1),pose:'bodyPunch',hit:M.target.hit[mv[i]],miss:M.target.miss,target:'body'}:zone?{...m,target:'head'}:m;
       if(zone==='body')p=clamp(p+M.target.land,.03,.96);
       const riposte=m.kind==='strike'&&s.pos==='range'&&a.counter>0;
       if(m.kind==='strike'||m.kind==='grapple')a.counter=0;     // one try, used whether it lands or not
@@ -148,8 +151,8 @@ function step(s,mv0,mv1){
         if(!read)cur(a).thrown++;
         if(s.pos==='range'&&rnd(s)<R.foulRate){foul(i);busy=true;continue}
         const ranged=s.pos==='range';
-        if(!ok)say(pick(s,use.miss),i,'miss',use.pose,{target:use.target});
-        else{busy=true;hurt(i,use,g,(ranged?M.flow.dmg:1)*(riposte?M.parry.counter.out:1)*(a.sigs?.includes(mv[i])?M.signature.out:1))}
+        if(!ok){say(pick(s,use.miss),i,'miss',use.pose,{target:use.target,...(punish&&{punish:true})});if(ranged)whiff[1-i]=true}
+        else{busy=true;hurt(i,use,g,(ranged?M.flow.dmg:1)*(riposte?M.parry.counter.out:1)*(punish?punish.out:1)*(a.sigs?.includes(mv[i])?M.signature.out:1))}
         if(ranged)run(i,ok,g,acted,exposed);
       }else if(m.kind==='grapple'){
         if(!ok){say(pick(s,m.miss),i,'miss',m.pose);continue}
@@ -174,11 +177,11 @@ function step(s,mv0,mv1){
       if(!k)break;
       const m=M.moves[k],d=s.f[1-i],link=F.after[last]?.[k]??F.none;
       mv[i]=k;tire(i,m.cost);
-      let p=odds(s,i,k)-(g?.vs.strike||0)+(link-1)*F.fit;
+      let p=odds(s,i,k)-(g?.vs.strike||0)*(1-(m.pierce||0))+(link-1)*F.fit;
       if(iq(s,1-i))p-=F.read*n+(k===last?F.again:0);
-      const zone=M.target.hit[k]?aimAt(s,i,g):null,name=m.name.toLowerCase();if(zone==='body')p+=M.target.land;
+      const zone=M.target.hit[k]?aimAt(s,i,g,k):null,name=m.name.toLowerCase();if(zone==='body')p+=M.target.land;
       const ok=rnd(s)<clamp(p,.03,.96),fill=t=>{t=t.replace('{m}',name);return t[0].toUpperCase()+t.slice(1)},extra={flow:n,link};
-      const use={...m,ko:m.ko*F.ko,...(zone==='body'?{area:'body',ko:0,dmg:m.dmg*M.target.out,pose:'bodyPunch'}:{}),target:zone||undefined,extra,
+      const use={...m,ko:m.ko*F.ko,...(zone==='body'?{area:'body',ko:0,dmg:m.dmg*M.target.out*(m.bodyOut||1),pose:'bodyPunch'}:{}),target:zone||undefined,extra,
         hit:(zone==='body'&&hit?F.body:!hit?(zone==='body'?M.target.hit[k]:m.hit):n>1?F.hit2:F.hit1).map(fill)};
       cur(a).thrown++;
       if(ok){landed++;hurt(i,use,g,F.dmg*(hit?F.out:1)*(a.sigs?.includes(k)?M.signature.out:1))}
@@ -201,9 +204,10 @@ function step(s,mv0,mv1){
 
   function hurt(i,m,g,boost=1){
     const a=s.f[i],d=s.f[1-i];
-    const dmg=m.dmg*(.75+rnd(s)*.5)*(.54+a.pow/160)*(.55+.45*a.stam/100)*(g?g.soak:1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*(1+(M.hidden(a,'agg')-50)/M.checks.force)*boost;
+    const dmg=m.dmg*(.75+rnd(s)*.5)*(.54+a.pow/160)*(.55+.45*a.stam/100)*(g?1-(1-g.soak)*(1-(m.pierce||0)):1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*(1+(M.hidden(a,'agg')-50)/M.checks.force)*boost;
     d[m.area]=clamp(d[m.area]-dmg,0,100);
-    if(m.area==='body')tire(1-i,dmg*.5);
+    if(m.area==='body')tire(1-i,dmg*.5*(m.drain||1));
+    if(m.shot&&s.pos==='range')a.shot=2;
     cur(a).dmg+=dmg;cur(a).landed++;if(HABIT[m.id]==='kicks')cur(a).kicks++;
     if(m.target==='body')cur(a).body++;
     say(sig(a,m.id)+pick(s,m.hit),i,m.dmg>=10?'big':'hit',m.pose,{target:m.target,...m.extra});
@@ -278,7 +282,7 @@ function decide(s){
 function startRound(s,p0,p1){
   s.round++;
   [p0,p1].forEach((p,i)=>{
-    const f=s.f[i];f.plan=p;f.stun=0;f.counter=f.streak=0;f.order=null;f.switches=M.calls.switches;f.rs.push(blankRound());
+    const f=s.f[i];f.plan=p;f.stun=0;f.counter=f.streak=f.shot=0;f.order=null;f.switches=M.calls.switches;f.rs.push(blankRound());
     if(s.round>1){f.stam=clamp(f.stam+24+f.car/5-(M.hidden(f,'fat')-50)*.1,0,100);for(const z of ['head','body'])f[z]=clamp(f[z]+4,0,100)}
   });
   s.cue=[null,null];s.asked=[{},{}];s.lastAsk=[-9,-9];s.asks=[{all:0,small:0},{all:0,small:0}];s.n=0;setEdge(s);
@@ -298,7 +302,7 @@ function moment(s,i){
   const d=s.f[1-i],leg=d.legs<d.body,ok=legal(s,i);
   const fill=t=>t.replace('{d}',d.name.split(' ')[1]).replace('{pos}',{guard:'the guard',side:'side control',mount:'full mount',back:'back control'}[s.pos]||'')
     .replace('{hold}',s.sub?M.moves[s.sub.id].name.toLowerCase():'').replace('{part}',leg?'legs':'body').replace('{verb}',leg?'are':'is');
-  const options=Object.entries(m.options).filter(([,o])=>!(o.stand&&s.pos!=='range')&&!(o.ground&&s.top==null)&&!(o.move&&!ok.includes(o.move))).map(([k,o])=>({id:k,name:o.name,note:o.note}));
+  const options=Object.entries(m.options).filter(([,o])=>!(o.stand&&s.pos!=='range')&&!(o.ground&&s.top==null)&&!(o.move&&!ok.includes(o.move))).map(([k,o])=>k==='fire'&&ok.includes('overcounter')?{id:k,name:'Counter overhand',note:'What you drilled it for'}:({id:k,name:o.name,note:o.note}));
   return options.length>1?{id,title:fill(m.title),options}:null;
 }
 // Should this moment stop the fight for a person? About two a round: big ones first, one small one if it is quiet,
@@ -318,9 +322,9 @@ function choose(s,i,m,pick,manual=false){
   const o=M.moments[m.id].options[pick],f=s.f[i],d=s.f[1-i];
   const {n,move,pull={},land,open,out,gas,rest,beats,aim}=o,p={...pull};
   const weak=d.legs<d.body?'legs':'body',zone=o.zone||(aim&&weak==='body'?'body':undefined);
-  if(aim&&weak==='body')for(const k of ['jab','cross','uppercut','overhand'])p[k]=2;
+  if(aim&&weak==='body')for(const k of ['jab','cross',...M.types.punch.learned])p[k]=2;
   if(aim)for(const k in M.moves)if(M.moves[k].area===(d.legs<d.body?'legs':'body'))p[k]=aim;
-  f.order={zone,id:pick,name:o.name,n,move,pull:p,land,open,out,gas,rest,beats};
+  f.order={zone,id:pick,name:o.name,n,move:pick==='fire'&&legal(s,i).includes('overcounter')?'overcounter':move,pull:p,land,open,out,gas,rest,beats};
   f.stam=clamp(f.stam+(o.stam||0),0,100);
   if(pick==='time')f.stun=0;
   s.calls.push({who:i,manual,id:m.id,title:m.title,name:o.name,round:s.round,clock:s.clock,left:n,base:swing(s,i),grip:s.sub?.grip,good:0});
@@ -390,7 +394,7 @@ function planAI(s,i){
 for(const k in M.moves)M.moves[k].id=k;
 const HABIT={jab:'jab',cross:'power',hook:'power',elbow:'power',dirty:'power',gelbow:'power',upelbow:'power',rain:'finish',gnp:'agg',body:'body',knee:'body',legkick:'kicks',bodykick:'kicks',headkick:'kicks',
   takedown:'shoot',trip:'shoot',uppercut:'power',overhand:'power',backfist:'power',superman:'power',liver:'body',teep:'kicks',calfkick:'kicks',spinkick:'kicks',wheelkick:'kicks',questionkick:'kicks',flyknee:'kicks',single:'shoot',blast:'shoot',anklepick:'shoot',suplex:'shoot',slam:'shoot',hiptoss:'shoot',tieup:'clinch',breakoff:'scramble',getup:'scramble',turnin:'scramble',bridge:'scramble',reguard:'subs',takeback:'subs',parry:'parry'};
-const habit=(f,k)=>{const h=HABIT[k]||(M.moves[k].kind==='sub'?'subs':null);return h?2**((M.tend(f,h)-50)/M.checks.pull):1};
+const habit=(f,k)=>{const h=M.moves[k].habit||HABIT[k]||HABIT[M.moves[k].base]||(M.moves[k].kind==='sub'?'subs':null);return h?2**((M.tend(f,h)-50)/M.checks.pull):1};
 // The fight IQ check. Smarter fighters read the situation; tired or hurt fighters fall back on habit.
 function iq(s,i){const f=s.f[i],q=M.checks.iq;return rnd(s)<clamp(q.base+(M.hidden(f,'iq')-q.at)/q.per-(f.stun?q.stun:0)-(f.stam<30?q.tired:0),.1,.92)}
 function think(s,i){
@@ -415,14 +419,17 @@ function think(s,i){
       if(d.stun&&m.kind==='strike')v*=1.8;
       if(m.kind==='grapple'&&s.top===1-i)v*=1.8;
       if(f.streak>=2&&k in M.parry.fits)v*=M.parry.habit;
+      if(m.punish)v*=f.counter?2.2:d.streak>1?1.3:.8;                 // saves it for the opening
+      if(f.shot&&m.td)v*=sharp?3.5:1.8;                              // the overhand was the bait
+      if(m.shot&&f.plan.area==='ground')v*=sharp?7:4;
       if(f.counter&&m.kind==='strike')v*=2.5;
       if(f.sigs?.includes(k))v*=M.signature.love;
       if(sharp&&s.pos==='range')v*=M.flow.lead[k]||1;
       if(k==='standup')v*=.1;
       if(k==='breakoff')v*=.5;
     }
-    v*=O.pull?.[k]??1;
-    v*=m.kind==='defend'&&!m.parry?2**((50-M.hidden(f,'agg'))/42):habit(f,k)**(O.pull?.[k]>1?.4:1);
+    v*=O.pull?.[k]??O.pull?.[m.base]??1;
+    v*=m.kind==='defend'&&!m.parry?2**((50-M.hidden(f,'agg'))/42):habit(f,k)**((O.pull?.[k]??O.pull?.[m.base])>1?.4:1);
     return [k,v**(sharp?1.9:1.2)];
   });
   let r=rnd(s)*w.reduce((a,x)=>a+x[1],0);
@@ -441,9 +448,11 @@ function follow(s,i,at){
   if(f.stam<8||rnd(s)>=clamp(go,.03,.9))return null;
   const w=legal(s,i).filter(k=>M.moves[k].kind==='strike').map(k=>{
     const m=M.moves[k],fit=F.after[at.last]?.[k]??F.none;
-    let v=odds(s,i,k)*(m.dmg/8)*(O.pull?.[k]??1)*(f.sigs?.includes(k)?M.signature.love:1);
+    let v=odds(s,i,k)*(m.dmg/8)*(O.pull?.[k]??O.pull?.[m.base]??1)*(f.sigs?.includes(k)?M.signature.love:1);
     if(tired)v*=8/(m.cost+6);
     if(!sharp)return [k,(v*habit(f,k)**1.5*(k===at.last?1.5:1)*fit**.4)**1.2];
+    if(m.punish)v*=.7;if(m.shot&&f.plan.area==='ground')v*=1.6;
+    if(m.pierce&&at.guard)v*=1.6;
     v*=fit**1.6*habit(f,k)**.6;                                   // what the last strike set up comes first
     if(at.guard?.vs.strike>.1)v*=m.area==='head'&&!M.target.hit[k]?.5:m.area==='head'?1:1.8;   // hands up: go low
     if(m.area!=='head'&&d[m.area]<45)v*=1.6;                      // finish what is already failing
@@ -455,6 +464,6 @@ function follow(s,i,at){
   for(const [k,v] of w)if((r-=v)<=0)return k;
   return w[0][0];
 }
-M.STATE=13;                                   // bump with any change to saved fight state
+M.STATE=14;                                   // bump with any change to saved fight state
 Object.assign(M,{create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,follow,iq,adjust,adjustAI});
 }

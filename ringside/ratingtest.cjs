@@ -36,17 +36,17 @@ assert(M.clinchDef({def:90,gdf:50},false)<M.clinchDef({def:75,gdf:72},false));as
  const mean=(sp,k)=>all.filter(f=>f.spec===sp).reduce((t,f)=>t+f[k],0)/5;assert(mean('Boxing','str')>mean('Wrestling','str')+8&&mean('Wrestling','wre')>mean('Boxing','wre')+20&&mean('Jiu-jitsu','sub')>mean('Wrestling','sub')+8)}
 // techniques: kits only, animated or borrowing a real hold, and in style
 {const tracks=require('./extra.json'),holds=require('./sub.json'),tech=Object.entries(M.moves).filter(([k,m])=>m.tech&&!M.retired.includes(k));assert(tech.length>=20)
- for(const [k,m] of tech){assert(m.kind==='sub'?holds[m.art]&&M.subNeed[k]:tracks[k],k);assert(m.hit.length&&m.miss.length);assert(!M.knows({sub:99},k)&&M.knows({sub:99,kit:[k]},k),k)}
+ for(const [k,m] of tech){assert(m.kind==='sub'?holds[m.art]&&M.subNeed[k]:tracks[m.base||k],k);assert(m.hit.length&&m.miss.length);assert(!M.knows({sub:99},k)&&M.knows({sub:99,kit:[k]},k),k)}
  for(const f of [...M.roster,dom]){assert(f.kit.length>=2&&f.kit.every(k=>M.moves[k]?.tech&&M.knows(f,k)),f.name+f.kit.filter(k=>!M.knows(f,k)))}
  // on the feet everybody has the same four basics, and nothing retired is reachable
  {const s=M.create({...M.roster[0],kit:[]},'dunmo',3,1);M.startRound(s,{area:'feet',tempo:'normal'},{area:'feet',tempo:'normal'});assert.deepEqual(M.legal(s,0).filter(k=>M.moves[k].kind==='strike').sort(),['cross','headkick','jab','legkick']);for(const k of ['jab','cross','uppercut','overhand','legkick','headkick'])assert(tracks[k],k)}
- const s=M.create('vance','dunmo',3,1);M.startRound(s,{area:'feet',tempo:'normal'},{area:'feet',tempo:'normal'});assert(M.legal(s,0).includes('uppercut')&&!M.legal(s,0).includes('spinkick')&&M.legal(s,1).includes('spinkick'))}
+ const s=M.create('vance','dunmo',3,1);M.startRound(s,{area:'feet',tempo:'normal'},{area:'feet',tempo:'normal'});assert(M.legal(s,0).includes('upquick')&&!M.legal(s,0).includes('spinkick')&&M.legal(s,1).includes('spinkick'))}
 // slots: no more than two learned punches and two learned kicks each, plus one named signature
 for(const f of [...M.roster,dom]){assert(f.sigName&&f.sigs.length===1&&M.typeOf(f.sigs[0])&&M.knows(f,f.sigs[0]),f.name);for(const t of ['punch','kick'])assert(f.kit.filter(k=>M.typeOf(k)===t&&k!==f.sigs[0]).length<=M.types[t].slots,f.name+t)}
 assert.equal(new Set([...M.roster,dom].map(f=>f.sigName)).size,15)
 assert.deepEqual([dom.sigs,dom.sigName],[[M.signatures.dom[0]],M.signatures.dom[1]])
 // one punch, two targets: the engine chooses, body habits and body work show, and every version has art
-{const tracks=require('./extra.json');for(const k of [...M.types.punch.basic,...M.types.punch.learned])assert(tracks[k]&&tracks[k+'-body']&&M.target.hit[k],k)
+{const tracks=require('./extra.json');for(const k of [...M.types.punch.basic,...M.types.punch.learned]){const b=M.moves[k].base||k;assert(tracks[b]&&tracks[b+'-body']&&M.target.hit[k],k)}
  const lean=(habit,setup=()=>{})=>{let b=0,n=0;for(let i=1;i<1500;i++){const s=M.create({...M.roster[0],tend:{body:habit}},'brusk',3,i*7919);M.startRound(s,{area:'feet',tempo:'normal'},{area:'feet',tempo:'normal'});setup(s);for(const e of M.step(s,'cross','circle'))if(e.target&&!e.flow){n++;b+=e.target==='body';if((e.kind==='hit'||e.kind==='big')&&!setup.length){const x=e.view.f[1];assert(e.target==='body'?x.body<100&&x.head===100:x.head<100&&x.body===100)}}}return b/n}
  const flat=lean(50);assert(flat>.15&&flat<.45,'neutral '+flat);assert(lean(95)>flat+.25);assert(lean(5)<flat-.1);assert(lean(50,s=>{s.f[1].body=45})>flat+.06);assert(lean(50,s=>{s.f[1].stun=2})<flat-.08)}
 // Alex's win curve, then what the engine really does with it
