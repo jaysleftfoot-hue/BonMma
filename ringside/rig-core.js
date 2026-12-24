@@ -19,7 +19,8 @@ function createBonRig(skins, fallback) {
   if(replacement?.naturalWidth>=72*(frame+1)&&replacement.naturalHeight>=64){
    image=replacement;cell=frame;cols=image.naturalWidth/72
   }else if(!profiles.has(f.id)){
-   const tile=globalThis.MMA?.looks?.sprite(f,corner,key,frame,role,layer)
+   const original=skin(f)==='dom'&&image?.naturalWidth&&!globalThis.MMA?.looks?.bank.moves[key]?.generated
+   const tile=!original&&globalThis.MMA?.looks?.sprite(f,corner,key,frame,role,layer)
    if(tile){ctx.drawImage(tile,-36,-58);return}
   }
   ctx.drawImage(image,72*(cell%cols),64*Math.floor(cell/cols),72,64,-36,-58,72,64)
@@ -41,3 +42,4 @@ function createBonRig(skins, fallback) {
  return {sample,register,remove:id=>profiles.delete(id),skin,heavy:f=>skins[skin(f)].heavy,paint}
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=createBonRig
+

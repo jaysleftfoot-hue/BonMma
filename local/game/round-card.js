@@ -12,6 +12,8 @@ function drawTy(ctx,x,y,frame,round){
     '.KDsLssLsSDK.','..KsssDssSK..','..KsDDDDsSK..','...KssssSK...',
     '....KSSSK....','.....KKK.....'
   ]);
+  // Raised forearms connect the sign to the hands rather than floating.
+  art(-6,-1,['.KsK..............KsK.','.KsK..............KsK.','.KsK..............KsK.','.KsK..............KsK.','..KsK............KsK..','..KsK............KsK..','..KsK............KsK..','..KsK............KsK..','..KsK............KsK..','...KsK..........KsK...','...KsK..........KsK...','...KsK..........KsK...']);
   // Two raised arms supporting the round placard; a cobalt two-piece uniform.
   art(-5,12,[
     'KK................KK','KsK..............KsK','KsK..............KsK',

@@ -10,10 +10,11 @@ global.matchMedia=()=>({matches:false})
 global.Image=class{naturalWidth=1;set src(s){this.url=s;this.onload?.()}}
 global.requestAnimationFrame=f=>frame=f
 global.setInterval=()=>0
-for(const m of h.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(m[1]).runInThisContext()
+for(const m of h.matchAll(/<script>([\s\S]*?)<\/script>/g)){if(m[1].includes("const glyphs="))continue;new vm.Script(m[1]).runInThisContext()}
 for(let t=0;t<414;t++){calls=[];frame(t*1000/60);if(calls.length<2)throw Error('missing rig');moves.push(calls)}
 fs.writeFileSync('ringside/path.json',JSON.stringify(moves))
 function tap(id,dataset={}){click({target:{closest:()=>({id,dataset})}})}
-tap('start');frame(7000)
-;(async()=>{for(let i=0;i<3;i++){tap('bell');tap('horn');await new Promise(r=>setTimeout(r,50));frame(7500+i*10);if(TOTT.G.s.phase==='over')break}
+MMA.roundCard=()=>Promise.resolve();tap('start');frame(7000)
+;(async()=>{for(let i=0;i<3;i++){tap('bell');await Promise.resolve();tap('horn');await new Promise(r=>setTimeout(r,50));frame(7500+i*10);if(TOTT.G.s.phase==='over')break}
 tap('res',{res:'1'});frame(8000);console.log(TOTT.G.s.result.method,el('ores').innerHTML.slice(0,80));tap('rematch');console.log(TOTT.G.s.phase)})()
+

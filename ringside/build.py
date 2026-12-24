@@ -77,6 +77,6 @@ def script(m):
   s=rig+';\n'+s
  return '<script>'+s+'</script>'
 h=re.sub('<script src="(.*?)"></script>',script,h)
-h=h.replace('</body>','<style>'+ (d/'pixel-ui.css').read_text()+'</style></body>')
+h=h.replace('</body>','<style>'+ (d/'broadcast.css').read_text()+'\n'+(d/'pixel-ui.css').read_text()+'</style></body>')
 Path('sites/bonmma/dist/index.html').write_text(h)
 

@@ -17,6 +17,80 @@ const newOpp=()=>{const o=M.roster.filter(f=>f.id!==save.me&&open(f.id));const i
 
 function show(n){G.screen=n;$('menu').hidden=n!=='menu';$('fight').hidden=n!=='fight';$('over').hidden=n!=='over';$('career').hidden=n!=='career';({menu,fight,over,career:()=>M.careerUI.draw()})[n]()}
 
+// Broadcast panels use the same per-round counters as the fight engine.
+const tvTitle=(title,badge='BONMMA')=>`<header class="tvTitle"><strong>${title}</strong><small>${badge}</small></header>`
+const tvFace=f=>{M.looks?.meet?.(f);return M.looks?`<img alt="" src="${M.looks.portrait(f.id)}">`:''}
+function corners(pair,stats){
+ return `<div class="corners">${pair.map((f,i)=>`<div>${tvFace(f)}<div><strong>${esc(f.name)}</strong><small>${stats[i]}</small></div></div>`).join('')}<b>VS</b></div>`
+}
+function gauge(value,label,blue=false){
+ return `<div class="dial ${blue?'blue':''}" style="--pct:${value??0}%"><strong>${value==null?'—':value+'%'}</strong><small>${label}</small></div>`
+}
+function meter(n,blue=false){
+ return `<div class="meter ${blue?'blue':''}"><div style="width:${Math.min(100,Math.max(0,n))}%"></div></div>`
+}
+function duel(name,x,y,max=100,fmt=String){
+ return `<div class="duel"><strong class="${x>y?'ahead':''}">${fmt(x)}</strong>${meter(x*100/max)}<label>${name}</label>${meter(y*100/max,true)}<strong class="${y>x?'ahead':''}">${fmt(y)}</strong></div>`
+}
+const skills=[['Stand-up','str','def','pow','spd'],['Grappling','wre','tdd','gof','gdf','sub'],['Conditioning','chin','car']]
+function tale(a,b){
+ return tvTitle('Tale of the tape')+corners([a,b],[a,b].map(f=>'“'+esc(f.nick)+'”'))+
+ `<div class="totals"><strong>${M.overall(a)}</strong><label>Overall</label><strong>${M.overall(b)}</strong></div>`+
+ skills.map(([category,...keys])=>`<div class="band">${category}</div>`+keys.map(k=>duel(M.STAT_NAMES[k],a[k],b[k])).join('')).join('')
+}
+M.tvRatings=(f,rows)=>{
+ const nums=Object.fromEntries(rows)
+ return `<section class="tv">${tvTitle('Fighter ratings','CAREER')}<div class="identity">${tvFace(f)}<div><strong>${esc(f.name)}</strong><small>${esc(f.style)}</small></div><b>${M.overall(f)}</b></div>${skills.map(([cat,...keys],i)=>{
+ const names=keys.map(k=>M.STAT_NAMES[k])
+ if(i===2)names.push('Fight IQ','Stamina')
+ return `<div class="band">${cat}</div><div class="skills">${names.map(n=>`<div><strong>${Math.floor(nums[n])}</strong>${n}${meter(nums[n],true)}</div>`).join('')}</div>`
+ }).join('')}</section>`
+}
+function boutStats(s,index){
+ const sums=s.f.map(f=>f.rs.reduce((a,r,i)=>{
+  if(index<0||index===i)for(const k in r)a[k]=k==='combo'?Math.max(a[k]||0,r[k]):(a[k]||0)+r[k]
+  return a
+ },{}))
+ const acc=sums.map(r=>r.thrown?Math.round(100*r.landed/r.thrown):null)
+ // Older career saves do not have position or attempt splits for past rounds.
+ const complete=s.f.every(f=>f.rs.every((r,i)=>index>=0&&index!==i||r.rangeHits!=null))
+ const splits=complete?[['At range','rangeHits'],['In clinch','clinchHits'],['On ground','matHits']]:[]
+ const rows=[['Strikes landed','landed'],...splits,['Knockdowns','kd'],['Punches parried','parries'],['Longest combo','combo'],['Body punches','body'],['Kicks landed','kicks'],...(complete?[['TD attempts','tdAttempts']]:[]),['Takedowns','td'],['Sub attempts','subs'],['Control time','ctrl']]
+ return `<div class="accuracy">${gauge(acc[0],sums[0].landed+' of '+sums[0].thrown)}<label>Strike<br>accuracy</label>${gauge(acc[1],sums[1].landed+' of '+sums[1].thrown,true)}</div>`+
+ rows.map(([n,k])=>{
+  const [a,b]=sums.map(r=>r[k]||0)
+  return duel(n,a,b,Math.max(1,a+b),k==='ctrl'?mmss:String)
+ }).join('')
+}
+function resultPanel(s){
+ const r=s.result,w=r.winner
+ return `<section class="tv">${tvTitle('Fight stats',w==null?'DRAW':w===0?'VICTORY':'DEFEAT')}
+ ${corners(s.f,s.f.map((f,i)=>w==null?'Draw':w===i?'Winner':'Loss'))}
+ <div class="verdict">${w==null?esc(r.method):esc(last(s.f[w]))+' by '+esc(r.method)+(r.totals||!r.detail?'':' · '+esc(r.detail))}<small>${r.totals?'After '+s.rounds+' rounds':'Round '+r.round+' &nbsp; / &nbsp; '+mmss(r.time)}</small></div>
+ <div class="roundTabs" role="group" aria-label="Fight statistics by round">${['All',...s.f[0].rs.map((_,i)=>'R'+(i+1))].map((n,i)=>`<button data-period="${i-1}" aria-pressed="${!i}">${n}</button>`).join('')}</div>
+ <div id="tvNumbers" aria-live="polite">${boutStats(s,-1)}</div></section>`
+}
+function scorecards(s){
+ if(!s.cards[0].length)return `<section class="ringside"><div class="cardHead"><b>Referee’s report</b><small>FINAL</small></div>
+ <article class="slip finishSlip side${s.result.winner}"><header><span class="serial">R1</span><div><small>Official time</small><strong>${mmss(s.result.time)}</strong></div><div class="inkStamp">${esc(s.result.method)}</div></header>
+ <p>Fight stopped before the first scorecards were due.</p></article></section>`
+ const final=!!s.result.totals, names=s.f.map(f=>esc(last(f)))
+ const slips=s.cards.map((card,i)=>{
+  const [red,blue]=final?s.result.totals[i]:card.reduce(([x,y],[a,b])=>[x+a,y+b],[0,0])
+  const pick=red===blue?2:red>blue?0:1
+  const stamp=pick===2?'Even':names[pick]
+  return `<article class="slip side${pick}">
+   <header><span class="serial">0${i+1}</span><div><small>Ringside judge</small><strong>${esc(M.judges[i])}</strong></div>
+   <div class="inkStamp">${final||pick===2?'':'LEADS · '}${stamp}</div></header>
+   <div class="marks">${card.map(([a,b],j)=>`<div class="punch"><small>RD ${j+1}</small><div><b class="${a>b?'ringRed':''}">${a}</b><i>–</i><b class="${b>a?'ringBlue':''}">${b}</b></div></div>`).join('')}</div>
+   <footer><small>${final?'Total':'Subtotal'}</small><strong><b>${red}</b><i>–</i><b>${blue}</b></strong></footer>
+  </article>`
+ }).join('')
+ return `<section class="ringside"><div class="cardHead"><b>Judges’ cards</b><small>${final?'Final':'Through R'+s.cards[0].length}</small></div>
+ <div class="cardKey"><strong>${names[0]}</strong><strong>${names[1]}</strong></div>${slips}</section>`
+}
+
+
 function menu(){
   if(!open(save.me))save.me='p-soto';
   if(G.opp===save.me||!open(G.opp))newOpp();
@@ -93,9 +167,9 @@ function fight(){view=null;acts=[];hud();buttons();logAll();if(G.s.phase==='figh
 const wait=ms=>rush?Promise.resolve():new Promise(r=>{const t=setTimeout(done,ms);function done(){clearTimeout(t);skip=null;r()}skip=done});
 const unpaused=async()=>{while(paused&&!rush)await new Promise(r=>setTimeout(r,120))};
 async function ring(){
-  if(busy)return;busy=true;const current=G.s;const bell=$('bell');if(bell)bell.disabled=true;
+  if(busy)return;busy=true;const current=G.s,plan={...G.plan};const bell=$('bell');if(bell)bell.disabled=true;
   await M.roundCard?.(current.round+1);if(G.s!==current){busy=false;return}busy=false;
-  const s=G.s,p=M.planAI(s,1),call=M.startRound(s,{...G.plan},p);
+  const s=G.s,p=M.planAI(s,1),call=M.startRound(s,plan,p);
   add({text:`Round ${s.round}. ${last(s.f[1])} comes out ${M.tempos[p.tempo].name.toLowerCase()}, and wants it ${{feet:'on the feet',clinch:'in the clinch',ground:'on the ground'}[p.area]}.`,who:1,kind:'call'});
   add({text:call,who:s.edge??0,kind:'info'});
   rush=paused=false;ask=null;view=null;acts=[];hud();buttons();$('log').scrollTop=1e6;live();
@@ -153,15 +227,17 @@ async function live(){
     buttons();if(stop)$('log').scrollTop=1e6;
     events=M.step(s,M.think(s,0),M.think(s,1));
     }
-    for(const e of events){
+    for(const [index,e] of events.entries()){
       await unpaused();if(G.s!==s)return;
       view=e.view;acts=[];
       if(e.pose)acts[e.who]=e.pose;
       if(['hit','big'].includes(e.kind)&&view.top==null&&e.pose)acts[1-e.who]='hurt';
       if(e.kind==='end'&&/OUT|folds|stand on/.test(e.text)&&view.top==null){acts[e.who]='win';acts[1-e.who]='out'}
+      const koBeat=M.knockoutBeat?.(e,events[index+1],s.result);
+      if(acts.event)acts.event.koBeat=koBeat;
       hud();add({text:e.text,who:e.who,kind:e.kind,t:mmss(e.view.clock)});
-      const ms=e.kind==='end'?1800:e.flow?(e.kind==='big'?950:700):e.kind==='big'?1500:e.kind==='def'?700:1050;
-      await wait(e.kind==='end'?ms:ms/1.2);
+      const ms=koBeat?M.koDuration[koBeat]:e.kind==='end'?1800:e.flow?(e.kind==='big'?950:700):e.kind==='big'?1500:e.kind==='def'?700:1050;
+      await wait(koBeat||e.kind==='end'?ms:ms/1.2);
       if(G.s!==s)return;
     }
   }
@@ -187,16 +263,11 @@ function decided(s){
    <p class="c">Win chance: ${Math.round(b.start)}% at the opening bell, ${Math.round(b.end)}% with decisions and luck. The rest is a fight.</p>`;
 }
 function over(){
-  const s=G.s,r=s.result,w=r.winner,mine=s.calls.filter(c=>c.who===0&&c.manual),auto=s.calls.filter(c=>c.who===0&&!c.manual),sum=(i,k)=>s.f[i].rs.reduce((a,x)=>a+x[k],0);
-  $('ores').innerHTML=`<h2 style="color:${w===0?'var(--gold)':'var(--ink)'}">${w==null?'Draw':w===0?'You win':'You lose'}</h2>
-   <p class="c">${w==null?r.method:last(s.f[w])+' by '+r.method+(r.totals?'':', '+r.detail.toLowerCase())}<br>${r.totals?'After '+s.rounds+' rounds':'Round '+r.round+' at '+mmss(r.time)}</p>
-   ${G.report?.pay?`<table class="payday"><tr><th>Payday</th><th>${cash(G.report.total)}</th></tr>${G.report.pay.map(p=>`<tr><td>${esc(p.label)}</td><td class="${p.amt<0?'bad':''}">${cash(p.amt)}</td></tr>`).join('')}</table>`:''}
-   ${s.cards[0].length?`<table><tr><th>Judge</th>${s.cards[0].map((_,i)=>`<th>R${i+1}</th>`).join('')}${r.totals?'<th>Total</th>':''}</tr>${M.judges.map((j,i)=>`<tr><td>${j}</td>${s.cards[i].map(c=>`<td>${c.join('-')}</td>`).join('')}${r.totals?`<td style="color:var(--gold)">${r.totals[i].join('-')}</td>`:''}</tr>`).join('')}</table>`:''}
-   <table><tr><th>Stats</th><th style="color:var(--red)">${last(s.f[0])}</th><th style="color:var(--sky)">${last(s.f[1])}</th></tr>
-   ${[['Strikes landed',i=>sum(i,'landed')+' of '+sum(i,'thrown')],['At range',i=>sum(i,'rangeHits')],['In clinch',i=>sum(i,'clinchHits')],['On ground',i=>sum(i,'matHits')],['Punches parried',i=>sum(i,'parries')],['Body punches',i=>sum(i,'body')],['Longest combo',i=>Math.max(0,...s.f[i].rs.map(r=>r.combo||0))],['Knockdowns',i=>sum(i,'kd')],['Takedowns',i=>sum(i,'td')],['Sub attempts',i=>sum(i,'subs')],['Control time',i=>mmss(sum(i,'ctrl'))]].map(([n,g])=>`<tr><td>${n}</td><td>${g(0)}</td><td>${g(1)}</td></tr>`).join('')}</table>
-   ${decided(s)}
-   ${auto.length?`<p class="c">Instinct calls: ${auto.filter(c=>c.good>0).length} of ${auto.length} paid off</p>`:''}
-   ${mine.length?`<table><tr><th>Your calls: ${mine.filter(c=>c.good>0).length} of ${mine.length} paid off</th><th></th></tr>${mine.map(c=>`<tr><td>${esc(c.name)}<small>R${c.round} ${mmss(c.clock)}, ${esc(c.title.replace(/[.!]$/,''))}</small></td><td class="${c.good>0?'good':c.good<0?'bad':''}">${c.good>0?'Paid off':c.good<0?'Cost you':'Even'}</td></tr>`).join('')}</table>`:''}
+  const s=G.s,mine=s.calls.filter(c=>c.who===0&&c.manual),auto=s.calls.filter(c=>c.who===0&&!c.manual);
+  $('ores').innerHTML=resultPanel(s)+scorecards(s)+decided(s)+`
+   ${G.report?.pay?`<details><summary>Payday · ${cash(G.report.total)}</summary>${G.report.pay.map(p=>`<div>${esc(p.label)}<b class="${p.amt<0?'bad':''}">${cash(p.amt)}</b></div>`).join('')}</details>`:''}
+   ${auto.length?`<p class="c">Instinct calls · ${auto.filter(c=>c.good>0).length} of ${auto.length} paid off</p>`:''}
+   ${mine.length?`<details><summary>Your calls · ${mine.filter(c=>c.good>0).length} of ${mine.length} paid off</summary>${mine.map(c=>`<div><div>${esc(c.name)}<small>R${c.round} ${mmss(c.clock)} · ${esc(c.title)}</small></div><b class="${c.good>0?'good':c.good<0?'bad':''}">${c.good>0?'Paid off':c.good<0?'Cost you':'Even'}</b></div>`).join('')}</details>`:''}
    ${G.mode==='career'?'<button class="go" id="again" data-c="hub">Continue career</button>':'<button class="go" id="again">Next opponent</button><button id="rematch">Rematch</button>'}`;
   drawOver();
 }
@@ -212,6 +283,10 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button');
   if(!b)return;
   const d=b.dataset;
+  if(d.period!=null){
+   for(const el of $('ores').querySelectorAll('[data-period]'))el.setAttribute('aria-pressed',el===b)
+   $('tvNumbers').innerHTML=boutStats(G.s,Number(d.period));return
+  }
   if(d.c){M.careerUI.act(d.c,d.v);return}
   if(d.id){
     // picking the other corner's fighter swaps the two
@@ -228,7 +303,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='k10'||b.id==='k0'){G.clock=+b.id.slice(1);menu()}
   else if(b.id==='bell'){if(!busy)ring()}
   else if(b.id==='pause'){paused=!paused;buttons()}
-  else if(b.id==='horn'){rush=true;skip?.()}
+  else if(b.id==='horn'){rush=true;paused=M.stop=false;answer?.(null);skip?.()}
   else if(d.res)show('over');
   else if(b.id==='swap'){const o=M.roster.filter(f=>f.id!==save.me&&f.id!==G.opp);G.opp=o[Math.floor(Math.random()*o.length)].id;menu()}
   else if(b.id==='r3'||b.id==='r5'){G.rounds=+b.id[1];menu()}

@@ -5,7 +5,7 @@ const M = globalThis.MMA, R = M.rules;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rnd=s=>{let t=s.seed=(s.seed+0x6D2B79F5)|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
 const pick=(s,a)=>a[Math.floor(rnd(s)*a.length)];
-const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,subs:0,ctrl:0,points:0,tries:0,parries:0,kicks:0,slams:0,body:0,combo:0,rangeHits:0,clinchHits:0,matHits:0});
+const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,tdAttempts:0,subs:0,ctrl:0,points:0,tries:0,parries:0,kicks:0,slams:0,body:0,combo:0,rangeHits:0,clinchHits:0,matHits:0});
 
 function create(aId,bId,rounds=3,seed=Date.now()|0){
   // Takes a roster id or a whole fighter (career). start holds damage carried into the fight.
@@ -160,7 +160,9 @@ function step(s,mv0,mv1){
         if(!ok){say(pick(s,use.miss),i,'miss',use.pose,{target:use.target,...(punish&&{punish:true})});if(ranged)whiff[1-i]=true}
         else{busy=true;hurt(i,use,g,(ranged?M.flow.dmg:1)*(riposte?M.parry.counter.out:1)*(punish?punish.out:1)*(a.sigs?.includes(mv[i])?M.signature.out:1))}
         if(ranged)run(i,ok,g,acted,exposed);
+        else if(s.top===i&&['gnp','rain'].includes(mv[i]))matFlurry(i,m,g,ok);
       }else if(m.kind==='grapple'){
+        if(m.td)cur(a).tdAttempts++;
         if(!ok){say(pick(s,m.miss),i,'miss',m.pose);continue}
         busy=true;const [pos,w]=m.to;s.pos=pos;s.top=w==='me'?i:w==='you'?1-i:null;
         if(m.td)cur(a).td++;
@@ -173,6 +175,19 @@ function step(s,mv0,mv1){
       }
     }
     s.stall=s.pos==='range'||busy?0:s.stall+1;
+  }
+
+  // Ground punches are real independent attempts, not a multiplied stat.
+  function matFlurry(i,m,g,landed){
+    const a=s.f[i],d=s.f[1-i],key=mv[i];
+    const max=a.order?.matRepeat||a.stam<25?0:key==='rain'&&a.stam>55?2:1;
+    for(let n=1;n<=max&&s.phase==='fight'&&s.top===i&&!s.sub;n++){
+      if(rnd(s)>(landed?.85:.55)*(g?.vs.strike>.15?.6:1))break;
+      tire(i,m.cost*.55);cur(a).thrown++;
+      landed=rnd(s)<clamp(odds(s,i,key)-(g?.vs.strike||0)-.10*n,.04,.92);
+      if(landed)hurt(i,{...m,dmg:m.dmg*.48,hit:['{a} fires another short punch.'],extra:{flow:n,volley:true}},g);
+      else say('{d} blocks the follow-up.',i,'miss',m.pose,{flow:n,volley:true});
+    }
   }
 
   // FLOW: strike after strike until the fighter stops himself, runs into something or the position changes
@@ -286,6 +301,7 @@ function decide(s){
 }
 // Plans are {area,tempo}. Starts the next round and returns the opening call.
 function startRound(s,p0,p1){
+  if(s.phase!=='plan')return null;
   s.round++;
   [p0,p1].forEach((p,i)=>{
     const f=s.f[i];f.plan={...p};f.stun=0;f.counter=f.streak=f.shot=0;f.order=null;f.switches=M.calls.switches;f.rs.push(blankRound());

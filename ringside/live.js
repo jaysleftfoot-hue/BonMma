@@ -98,12 +98,12 @@ function draw(now){
  const active=atlas.naturalWidth&&v.pos==='range'&&v.top==null&&!reduce&&(n>=0||!acts.some(Boolean))
  const hold=grabScene(menu,v,acts,t)
  if(ex&&f.every((p,i)=>sheet(skinOf(p)+i).naturalWidth)){
-  x.drawImage(bg,Math.floor(w/2)-90,-2);playExchange(x,w,f,ex,menu)
+  if(acts.event?.koBeat)knockoutShot(x,w,f,ex,acts.event.koBeat,t/.06,bg);else{x.drawImage(bg,Math.floor(w/2)-90,-2);playExchange(x,w,f,ex,menu)}
  }else if(hold&&f.every(p=>(gripSheets[skinOf(p)]||gripSheets.base).naturalWidth)){
   x.drawImage(bg,Math.floor(w/2)-90,-2)
   renderGrip(x,w,f,hold)
  }else if(!active){
-  original(tmp,f.map(p=>M.looks.available(p)?p:{...p,id:skinOf(p)}),v,acts,tick);x.drawImage(tmp,Math.floor(w/2)-90,-2)
+  original(tmp,f.map(p=>skinOf(p)==='dom'?{...p,id:'dom'}:M.looks.available(p)?p:{...p,id:skinOf(p)}),v,acts,tick);x.drawImage(tmp,Math.floor(w/2)-90,-2)
  }else{
   x.drawImage(bg,Math.floor(w/2)-90,-2)
   const u=n<0?0:Math.max(0,Math.min(1,(t-8)/15,(54-t)/18)),drive=u*u*(3-2*u)

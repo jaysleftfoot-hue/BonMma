@@ -180,9 +180,10 @@ function render(C,[p,mode,part],blue,heavy){
 }
 // A made fighter brings his own look (local/game/maker.js). Learn it the first time he shows up
 function meet(f){if(f?.look&&!cast[f.id])cast[f.id]={home:f.home,bio:f.bio,...f.look,k:'#110e20',w:'#fff4dc'};return f}
-function available(f){meet(f);const id=who(f.id);return id!=='dom'&&!!cast[id]&&typeof CanvasRenderingContext2D!=='undefined'}
+function available(f){meet(f);const id=who(f.id);return !!cast[id]&&typeof CanvasRenderingContext2D!=='undefined'}
 function sprite(f,corner,key,frame,role,layer){
  if(!available(f))return
+ if(who(f.id)==='dom'&&key.startsWith('still/'))return;
  const heavy=MMA.rigs.heavy(f),move=bank.moves[key]
  const pose=move?.frames?move.frames[frame]?.[layer==='overlay'?4:role==='lead'?0:2]:
   move?.[heavy?'heavy':'standard'][frame]?.[role==='lead'?0:1]
@@ -308,6 +309,6 @@ function ceremony(ctx,fighters,winner,frame,bg){
  ctx.fillText('REF · CODY',152,169)
  ctx.restore()
 }
-return {cast,portrait,sprite,available,wear,meet,ceremony}
+return {cast,portrait,sprite,available,wear,meet,bank,ceremony}
 })()
 
