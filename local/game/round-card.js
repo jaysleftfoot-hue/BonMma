@@ -34,16 +34,21 @@ function drawTy(ctx,x,y,frame,round){
   ctx.fillText('R '+round,x+6,y-7);
 }
 M.roundCard=function(round){
-  const host=document.getElementById('stage');
+  const host=document.getElementById('stage'),fight=document.getElementById('cv');
   if(!host)return Promise.resolve();
   const cv=document.createElement('canvas');cv.id='roundcard';cv.width=180;cv.height=84;cv.setAttribute('aria-hidden','true');host.appendChild(cv);
   const ctx=cv.getContext('2d');ctx.imageSmoothingEnabled=false;
+  // Match the cage canvas, not the entire stage (which also holds the score bug).
+  function fit(){if(!fight?.getBoundingClientRect||!cv.style)return;const a=host.getBoundingClientRect(),b=fight.getBoundingClientRect();
+    Object.assign(cv.style,{left:(b.left-a.left)+'px',top:(b.top-a.top)+'px',width:b.width+'px',height:b.height+'px'});}
+  fit();
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches,duration=reduced?650:2350;
   return new Promise(resolve=>{
     const begin=performance.now();
     function frame(now){
       const t=Math.min(1,(now-begin)/duration),walk=reduced?0:Math.floor(t*14);
-      ctx.clearRect(0,0,180,84);
+      fit();ctx.clearRect(0,0,180,84);
+      ctx.fillStyle='rgba(12,16,30,.28)';ctx.fillRect(0,0,180,84);
       const x=reduced?83:Math.round(t<.32?-28+(111*t/.32):t>.68?83+125*(t-.68)/.32:83);
       const y=34+(reduced?0:walk%2);
       ctx.fillStyle='#15192d99';ctx.fillRect(x-3,77,21,3);
