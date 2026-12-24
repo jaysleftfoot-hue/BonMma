@@ -96,7 +96,7 @@ New files: `local/game/career.js` (rules, no page code), `local/game/career-ui.j
 - Same browser key, `tott.v1`. New fields are `unlocked` (list) and `career` (object or null). Old saves load with an empty unlock list and keep their records.
 - Careers from before the style ratings are converted on load. Record, rank, unlocks and training carry over, and a fight in progress starts again.
 - Career fights save at every round break and resume there.
-- `MMA.STATE` is now 14. Increase it with any change to saved fight state.
+- `MMA.STATE` is now 15. Increase it with any change to saved fight state.
 
 ## Roster: 15 fighters
 
@@ -126,9 +126,9 @@ The menu is now three columns with a You / Opponent switch. Dom keeps his portra
 - **Dom** is a Power wrestler at 95. I replaced the provisional numbers in `ringside/dom.js`.
 - **Offense and defense are split:** `str` and `def` on the feet, `gof` and `gdf` on the ground. Clinch offense and defense are hidden mixes of the two, in `clinchOff` and `clinchDef` in `data.js`. Do not show them.
 - **Jiu-jitsu is its own rating** (`sub`), apart from wrestling and ground ratings. It locks submissions: `subNeed` in `data.js` sets the rating each of your ten techniques needs, from the rear naked choke and kimura (everyone) to the omoplata (86). A fighter never attempts, or shows the animation for, one he does not know. The menu preview still plays all of them. `subtest.cjs` gives both fighters every technique so it can test the art.
-- **Win curve (Alex's numbers).** `winCurve` in `data.js` sets how often the better overall wins with nobody steering: 1 point 50.5%, 9 points 55%, 14 points 80%, 20 points 95%. Every fight is staged to match it, so change the curve there and not the ratings.
-- **Style matchups.** `styleOdds` sets each style against each other at equal overalls, for example a wrestler over a boxer 63%. The effect fades after a 10-point gap.
+- **Win engine (24 December).** The old win curve is gone. Four things decide a fight, each set in win-chance points in `weights` in `data.js`: overall 20 (a 10-point gap makes it 70%), style 13 (the most one-sided matchup), player 10 (great decisions all fight, Alex's number) and luck 10 (a good night, about one fight in six). Dice in the exchanges come on top.
+- **Decision quality.** Every plan and call is graded from -1 to 1 on what the fighter could see, never on the outcome: `MMA.grade` and `MMA.planGrade`. It builds a running score that helps him land and makes him harder to hit. The log now says "Great read", "Solid" or "Risky one", and the results screen has a "What decided it" table from `MMA.breakdown`. **Would be great to have:** a small badge for each of the three grades, and a proper four-bar version of that table.
 - **Calibration.** `edgeFor` and `styleEdge` are measured, not designed. After changing moves, tendencies or the engine, run `node ringside/balance.cjs 500 styles`, then `120 roster`, then `200 curve`, and paste in the results (`edgeFor`, `styleEdge`, `trim`). `node ringside/balance.cjs 100` prints the report.
 - Your six submissions and AI weighting are kept as you set them.
 - Parry numbers are in `parry` in `data.js`.
-- Played on autopilot, careers that win the belt take about 19 to 22 fights.
+- Played on autopilot, careers that win the belt take about 36 fights, and about 28 with good decisions.

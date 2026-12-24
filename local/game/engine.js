@@ -9,9 +9,13 @@ const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,subs:0,ctrl:0,points:0,
 
 function create(aId,bId,rounds=3,seed=Date.now()|0){
   // Takes a roster id or a whole fighter (career). start holds damage carried into the fight.
-  const mk=x=>{const f=typeof x==='string'?M.roster.find(f=>f.id===x):x,z=f.start||{};return {...f,head:z.head??100,body:z.body??100,legs:z.legs??100,stam:100,stun:0,counter:0,shot:0,streak:0,focus:0,fouls:0,rs:[],plan:null,order:null,switches:0}};
+  const mk=x=>{const f=typeof x==='string'?M.roster.find(f=>f.id===x):x,z=f.start||{};return {...f,head:z.head??100,body:z.body??100,legs:z.legs??100,stam:100,stun:0,counter:0,shot:0,game:0,streak:0,focus:0,fouls:0,rs:[],plan:null,order:null,switches:0}};
   const pair=[mk(aId),mk(bId)];pair.forEach(f=>f.bjj=f.sub);M.matchup(...pair,M.forceEdge).forEach((r,i)=>Object.assign(pair[i],r));   // see winCurve in data.js
-  return {v:M.STATE,n:0,cue:[null,null],asked:[{},{}],lastAsk:[-9,-9],asks:[{all:0,small:0},{all:0,small:0}],locks:0,calls:[],seed,rounds,round:0,clock:R.roundSecs,f:pair,pos:'range',top:null,sub:null,stall:0,phase:'plan',edge:null,cards:M.judges.map(()=>[]),result:null};
+  // LUCK: one roll per fight for who feels good tonight. Bell shaped, in rating points, + helps corner 0
+  const why=M.parts(...pair.map((f,i)=>i?mk(bId):mk(aId)));why.luck=0;why.game=0;why.n=0;const st={seed};
+  why.luck=(rnd(st)+rnd(st)+rnd(st)-1.5)*2*M.weights.luck*M.scale.luck;
+  pair.forEach((f,i)=>{for(const k of M.STATS)f[k]=Math.max(5,f[k]+(i?-1:1)*why.luck/2)});
+  return {why,v:M.STATE,n:0,cue:[null,null],asked:[{},{}],lastAsk:[-9,-9],asks:[{all:0,small:0},{all:0,small:0}],locks:0,calls:[],seed,rounds,round:0,clock:R.roundSecs,f:pair,pos:'range',top:null,sub:null,stall:0,phase:'plan',edge:null,cards:M.judges.map(()=>[]),result:null};
 }
 const role=(s,i)=>s.sub?(s.sub.by===i?'subAtk':'subDef'):s.pos==='range'||s.pos==='clinch'?s.pos:s.pos+(s.top===i?'Top':'Bot');
 const legal=(s,i)=>Object.keys(M.moves).filter(k=>M.moves[k].from.includes(role(s,i))&&M.knows(s.f[i],k));
@@ -60,6 +64,7 @@ function odds(s,i,k){
   if(a.counter&&m.kind==='strike'&&s.pos==='range')p+=M.parry.counter.land;
   if(a.shot&&m.td&&s.pos==='range')p+=M.versions.overdrop.shot;   // he is still guarding the overhand
   p+=(M.hidden(a,'iq')-M.hidden(d,'iq'))/M.checks.read;          // reading what is coming
+  p+=(a.game-d.game)*M.weights.player*M.scale.player;              // who is making the better decisions
   p+=(a.order?.land||0)+(d.order?.open||0)*(m.kind==='strike'?1:.6);
   if(a.order&&d.order&&a.order.beats?.includes(d.order.id))p+=M.calls.counter;
   return clamp(p,.05,.95);
@@ -81,7 +86,7 @@ function step(s,mv0,mv1){
   const say=(t,i,kind='info',pose,extra)=>out.push({text:t.replaceAll('{a}',s.f[i].name.split(' ')[1]).replaceAll('{d}',s.f[1-i].name.split(' ')[1]),who:i,kind,pose,
     view:{pos:s.pos,top:s.top,sub:s.sub&&{...s.sub},clock:s.clock,round:s.round,f:s.f.map(({head,body,legs,stam,stun})=>({head,body,legs,stam,stun}))},...extra});
   const end=(w,method,detail)=>{s.phase='over';s.result={winner:w,method,detail,round:s.round,time:R.roundSecs-s.clock}};
-  s.n++;s.cue=[null,null];const was={pos:s.pos,top:s.top,stun:s.f.map(f=>f.stun)};let fouled=null;
+  s.n++;s.why.n++;s.why.game+=s.f[0].game-s.f[1].game;s.cue=[null,null];const was={pos:s.pos,top:s.top,stun:s.f.map(f=>f.stun)};let fouled=null;
   const had=s.f.map(f=>f.counter),shot=s.f.map(f=>f.shot);
   const spent=[s.f[0].stun,s.f[1].stun];
   const secs=Math.min(s.clock,Math.round(R.exchange[0]+rnd(s)*(R.exchange[1]-R.exchange[0])));
@@ -285,6 +290,7 @@ function startRound(s,p0,p1){
     const f=s.f[i];f.plan=p;f.stun=0;f.counter=f.streak=f.shot=0;f.order=null;f.switches=M.calls.switches;f.rs.push(blankRound());
     if(s.round>1){f.stam=clamp(f.stam+24+f.car/5-(M.hidden(f,'fat')-50)*.1,0,100);for(const z of ['head','body'])f[z]=clamp(f[z]+4,0,100)}
   });
+  [p0,p1].forEach((p,i)=>credit(s.f[i],planGrade(s,i,p,i?p0:p1),1));
   s.cue=[null,null];s.asked=[{},{}];s.lastAsk=[-9,-9];s.asks=[{all:0,small:0},{all:0,small:0}];s.n=0;setEdge(s);
   s.clock=R.roundSecs;s.pos='range';s.top=null;s.sub=null;s.stall=0;s.phase='fight';
   const n=i=>s.f[i].name.split(' ')[1],w=s.edge;
@@ -319,6 +325,7 @@ function choose(s,i,m,pick,manual=false){
   if(manual){s.asks[i].all++;if(M.moments[m.id].ask==='small')s.asks[i].small++;s.asked[i]['ask-'+m.id+(s.sub?s.sub.n:'')]=1}
   s.asked[i][m.id]=1;s.lastAsk[i]=s.n;s.cue[i]=null;
   if(!pick)return;
+  const g=grade(s,i,m,pick);credit(s.f[i],g,manual?1:M.decide.auto);
   const o=M.moments[m.id].options[pick],f=s.f[i],d=s.f[1-i];
   const {n,move,pull={},land,open,out,gas,rest,beats,aim}=o,p={...pull};
   const weak=d.legs<d.body?'legs':'body',zone=o.zone||(aim&&weak==='body'?'body':undefined);
@@ -327,7 +334,40 @@ function choose(s,i,m,pick,manual=false){
   f.order={zone,id:pick,name:o.name,n,move:pick==='fire'&&legal(s,i).includes('overcounter')?'overcounter':move,pull:p,land,open,out,gas,rest,beats};
   f.stam=clamp(f.stam+(o.stam||0),0,100);
   if(pick==='time')f.stun=0;
-  s.calls.push({who:i,manual,id:m.id,title:m.title,name:o.name,round:s.round,clock:s.clock,left:n,base:swing(s,i),grip:s.sub?.grip,good:0});
+  s.calls.push({who:i,manual,id:m.id,title:m.title,name:o.name,round:s.round,clock:s.clock,left:n,base:swing(s,i),grip:s.sub?.grip,good:0,grade:g});
+  return g;
+}
+// DECISION QUALITY, -1 to 1. Judged on what the fighter could see when he chose, never on how the dice fell.
+const credit=(f,g,w)=>{f.game=clamp(f.game*M.decide.keep+(g<0?g*M.decide.sting:g)*w*M.decide.step,-1,1)};   // sting: a bad call costs less than a good one earns
+// How good one answer is, before comparing it with the others: your strength against his weakness, gas, score and danger
+const VS={pow:'chin',str:'def',wre:'tdd',sub:'gdf',car:'car',def:'str',spd:'spd'};
+function value(s,i,id,pick){
+  const f=s.f[i],d=s.f[1-i],o=M.moments[id].options[pick],lead=clamp(swing(s,i)/14,-1,1),gas=clamp((f.stam-45)/25,-1,1),grip=s.sub?.grip;
+  let v=(o.stat?clamp((f[o.stat]-d[VS[o.stat]])/28,-1,1):0)+Math.log(o.w)*.25;
+  if((o.gas||1)>1.1||pick==='explode'||pick==='squeeze')v+=gas*(gas<0?1.1:.5);
+  if((o.gas||1)<.9||(o.stam&&pick!=='time')||o.rest>=3)v-=gas*(gas<0?.9:.5);
+  return v+({coast:lead*1.2,steal:-lead*.9,score:-lead*.4,
+    squeeze:(grip-55)/40,adjust:(55-grip)/60,letgo:-1.2+(f.stam<12?1:0),explode:(grip-55)/45,peel:(60-grip)/60,
+    swarm:(55-d.head)/60,pick:(d.head-45)/90,shell:(60-f.head)/60,swing:(f.head-55)/50,
+    time:(75-f.stam)/40,wave:(f.stam-75)/60,pound:(60-d.head)/70,ride:lead*.5,wait:lead*.5,hammer:.3}[pick]||0);
+}
+function grade(s,i,m,pick){
+  const v=m.options.map(o=>value(s,i,m.id,o.id)),lo=Math.min(...v),hi=Math.max(...v),mean=v.reduce((a,b)=>a+b)/v.length;
+  return clamp((value(s,i,m.id,pick)-mean)/Math.max(.35,(hi-lo)/2),-1,1);     // close calls barely count
+}
+// A plan is good when it suits you, beats what he brought, and you have the gas for the pace
+function planGrade(s,i,p,q){
+  const A=M.areas,f=s.f[i],all=Object.keys(A).map(a=>fit(s,i,a)),own=(fit(s,i,p.area)-(all[0]+all[1]+all[2])/3)/22;
+  const tri=A[p.area].beats===q.area?.55:A[q.area].beats===p.area?-.55:0,behind=s.round>1&&swing(s,i)<-6;
+  const pace=p.tempo==='push'?(f.stam-62)/70+(behind?.25:0):p.tempo==='safe'?(52-f.stam)/70+(behind?-.25:0):.05;
+  return clamp(clamp(own,-.7,.7)+tri+clamp(pace,-.4,.4),-1,1);
+}
+// What decided the fight, for corner i, in win-chance points around an even 50. start = before the bell, end = with decisions and the night
+function breakdown(s,i=0){
+  const w=s.why,k=i?-1:1,L=p=>M.logit(clamp(p,2,98)),pts={overall:M.chance(w.overall*k)-50,style:M.chance(w.style*k)-50,
+    player:w.n?clamp(w.game/w.n/M.decide.great*M.weights.player,-25,25)*k:0,luck:w.luck/M.scale.luck*k};
+  const sum=(...a)=>M.chance(a.reduce((t,x)=>t+L(50+x),0));
+  return {...pts,start:sum(pts.overall,pts.style),end:sum(pts.overall,pts.style,pts.player,pts.luck)};
 }
 function chooseAI(s,i,m){
   const f=s.f[i],ahead=swing(s,i);
@@ -336,6 +376,7 @@ function chooseAI(s,i,m){
     if((o.gas||1)>1.2&&f.stam<30)v*=.4;
     if(id==='coast')v*=ahead>8?2.5:.3;if(id==='steal')v*=ahead<0?2:.7;
     if(id==='squeeze'&&f.stam<20)v*=.5;if(id==='explode'&&s.sub?.grip>70)v*=2.5;
+    v*=Math.exp(grade(s,i,m,id)*(smart?.9:.15));
     const h=o.tend?2**((M.tend(f,o.tend)-50)/M.checks.pull):1;
     return [id,smart?v**2*h**.4:v**.6*h**1.5]});
   let r=rnd(s)*w.reduce((t,x)=>t+x[1],0);
@@ -347,6 +388,7 @@ function adjust(s,i,{area,tempo}){
   const f=s.f[i],n=f.name.split(' ')[1];
   if(tempo&&tempo!==f.plan.tempo){f.plan={...f.plan,tempo};return {safe:`${n} eases off the pace.`,normal:`${n} settles into a steady pace.`,push:`${n} steps on the gas!`}[tempo]}
   if(area&&area!==f.plan.area&&f.switches>0){
+    credit(f,planGrade(s,i,{...f.plan,area},s.f[1-i].plan)-planGrade(s,i,f.plan,s.f[1-i].plan),M.decide.change);
     f.switches--;f.plan={...f.plan,area};setEdge(s);
     return {feet:`${n} wants this back on the feet.`,clinch:`${n} starts walking forward, looking to tie up.`,ground:`${n} is changing levels now, looking for the mat.`}[area]}
   return null;
@@ -464,6 +506,6 @@ function follow(s,i,at){
   for(const [k,v] of w)if((r-=v)<=0)return k;
   return w[0][0];
 }
-M.STATE=14;                                   // bump with any change to saved fight state
-Object.assign(M,{create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,follow,iq,adjust,adjustAI});
+M.STATE=15;                                   // bump with any change to saved fight state
+Object.assign(M,{create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,grade,planGrade,breakdown,follow,iq,adjust,adjustAI});
 }

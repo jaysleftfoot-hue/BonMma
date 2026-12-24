@@ -102,11 +102,16 @@ const overall = f => {
   const row=totals[key]||(totals[key]=Array.from({length:101},(_,o)=>sum(ratings(st,o)))),v=sum(f);
   return row.reduce((b,x,o)=>Math.abs(x-v)<Math.abs(row[b]-v)?o:b,0);
 };
-// WIN CURVE, set by Alex: [overall gap, win % for the better fighter with nobody steering].
-// Small gaps barely matter, then it climbs steeply. 1, 9 and 14 are his numbers, the rest joins them up.
-const winCurve = [[0,50],[1,50.5],[5,52.5],[9,55],[10,57.5],[11,61],[12,66],[13,72.5],[14,80],[15,84.5],[16,88],[18,92.5],[20,95],[25,98],[30,99.3],[40,99.9]];
+// WIN ENGINE. Four things decide a fight. Each weight is in win-chance points, starting from an even 50/50 fight:
+//   overall = a 10-point overall gap: 50% becomes 70%        style = the most one-sided matchup in styleOdds: 63%
+//   player  = great decisions all fight (Alex's number): 60%, bad ones take off about the same or more
+//   luck    = a good night, about one fight in six: 60%. Rolled fresh every fight, for either corner
+// They add up on a curve, so nobody is ever at 0 or 100, and the exchanges are still dice on top.
+// After changing overall or luck run balance.cjs curve. After changing player run balance.cjs player and set scale.player.
+const weights = {overall:20,style:13,player:10,luck:10};
+const scale = {player:.0080,luck:.37};   // measured: what one point is worth inside an exchange, and in rating points
 // How much rating edge the engine needs to produce each win rate. Measured by: node ringside/balance.cjs 300 curve
-const edgeFor = [[50, 0], [52.2, 1], [55.6, 2], [57.2, 3], [60.6, 4], [65.1, 6], [71.1, 8], [74.7, 10], [80.4, 13], [85.9, 16], [90.4, 20], [93.7, 25], [96.5, 30], [100, 40]];
+const edgeFor = [[50, 0], [52.3, 1], [54.8, 2], [57.4, 3], [60.6, 4], [64.7, 6], [68.7, 8], [73.1, 10], [80.3, 13], [84.4, 16], [89.4, 20], [93.1, 25], [96.2, 30], [100, 40]];
 // Every fight is staged at one level, so two 60s and two 99s are equally even.
 const LEVEL = 80;
 // Hidden stats count toward the overall: at equal overalls the smarter or fitter man gives up a little rating for it.
@@ -121,25 +126,26 @@ const styleOdds = {
  'Power wrestler':{Submission:45,'All-rounder':50},
  Submission:{'All-rounder':48},
 };
-const styleFade = [[0,1],[10,1],[20,.35],[30,0]];   // how much the matchup still counts at a given overall gap
 // Calibration, not design: rating points that cancel the engine's own lean for each pairing. From balance.cjs styles.
 const styleEdge = {
- "Boxer":{"Kickboxer":1.1,"Brawler":-2.2,"Wrestler":-0.2,"Power wrestler":-2.1,"Submission":1.7,"All-rounder":2.4},
- "Kickboxer":{"Boxer":-1.1,"Brawler":-3.7,"Wrestler":1.4,"Power wrestler":-2.7,"Submission":-0.4,"All-rounder":1},
- "Brawler":{"Boxer":2.2,"Kickboxer":3.7,"Wrestler":4.6,"Power wrestler":0.2,"Submission":3.2,"All-rounder":6},
- "Wrestler":{"Boxer":0.2,"Kickboxer":-1.4,"Brawler":-4.6,"Power wrestler":-2.9,"Submission":-0.2,"All-rounder":-2.5},
- "Power wrestler":{"Boxer":2.1,"Kickboxer":2.7,"Brawler":-0.2,"Wrestler":2.9,"Submission":0.3,"All-rounder":1.5},
- "Submission":{"Boxer":-1.7,"Kickboxer":0.4,"Brawler":-3.2,"Wrestler":0.2,"Power wrestler":-0.3,"All-rounder":-4},
- "All-rounder":{"Boxer":-2.4,"Kickboxer":-1,"Brawler":-6,"Wrestler":2.5,"Power wrestler":-1.5,"Submission":4},
+ "Boxer":{"Kickboxer":0.4,"Brawler":-1.8,"Wrestler":-1.9,"Power wrestler":-2.9,"Submission":-2,"All-rounder":1.4},
+ "Kickboxer":{"Boxer":-0.4,"Brawler":-4.2,"Wrestler":0.1,"Power wrestler":-3.7,"Submission":-2.6,"All-rounder":0},
+ "Brawler":{"Boxer":1.8,"Kickboxer":4.2,"Wrestler":3.4,"Power wrestler":0.9,"Submission":1.2,"All-rounder":5},
+ "Wrestler":{"Boxer":1.9,"Kickboxer":-0.1,"Brawler":-3.4,"Power wrestler":-3.3,"Submission":2,"All-rounder":0.9},
+ "Power wrestler":{"Boxer":2.9,"Kickboxer":3.7,"Brawler":-0.9,"Wrestler":3.3,"Submission":1.3,"All-rounder":2.3},
+ "Submission":{"Boxer":2,"Kickboxer":2.6,"Brawler":-1.2,"Wrestler":-2,"Power wrestler":-1.3,"All-rounder":-1.7},
+ "All-rounder":{"Boxer":-1.4,"Kickboxer":0,"Brawler":-5,"Wrestler":-0.9,"Power wrestler":-2.3,"Submission":1.7},
 };
 // Same idea per fighter: cancels what his quirks and habits add or cost, so results follow overall and style. From balance.cjs roster.
-const trim = {"vance":-1.3,"brusk":-2,"renn":5.7,"dunmo":-1.3,"quill":-0.5,"callo":2,"p-soto":-0.9,"p-mann":2.2,"p-hale":-2.2,"p-kove":-2,"p-york":-3.8,"p-ferr":2.6,"p-aldo":3.8,"p-stra":-0.2,"dom":-2.7};
+const trim = {"vance":-0.4,"brusk":-1.9,"renn":5.1,"dunmo":-0.8,"quill":-0.3,"callo":2.7,"p-soto":-0.8,"p-mann":2.8,"p-hale":-2.6,"p-kove":-1.3,"p-york":-4.4,"p-ferr":2.1,"p-aldo":2.9,"p-stra":-1.7,"dom":-2};
 const line = (t,x) => {let i=1;while(i<t.length-1&&x>t[i][0])i++;const [a,b]=t[i-1],[c,d]=t[i];return b+(d-b)*Math.max(0,Math.min(1,(x-a)/(c-a)))};
-const winChance = gap => gap<0?100-line(winCurve,-gap):line(winCurve,gap);
-// Win % for a against b with nobody steering: the overall curve, shifted by the style matchup
+const chance = L => 100/(1+Math.exp(-L)),logit = p => Math.log(p/(100-p));
+// Better overall by this much, same style, equal decisions, average night
+const winChance = gap => chance(logit(50+weights.overall)/10*gap);
 const styleWin = (a,b) => styleOdds[a]?.[b] ?? (styleOdds[b]?.[a]!=null?100-styleOdds[b][a]:50);
-const expected = (a,b) => {const L=p=>Math.log(p/(100-p)),gap=overall(a)-overall(b);
-  return 100/(1+Math.exp(-(L(winChance(gap))+L(styleWin(a.style,b.style))*line(styleFade,Math.abs(gap)))))};
+// Win % for a against b before anybody makes a decision
+const parts = (a,b) => ({overall:logit(50+weights.overall)/10*(overall(a)-overall(b)),style:logit(50+weights.style)/logit(63)*logit(styleWin(a.style,b.style))});
+const expected = (a,b) => {const p=parts(a,b);return chance(p.overall+p.style)};
 // The two sets of ratings the engine fights with. Shape and personal quirks stay; the gap follows the curve.
 function matchup(a,b,force){
   const oa=overall(a),ob=overall(b),p=expected(a,b),edge=force??Math.sign(p-50)*line(edgeFor,Math.max(p,100-p));
@@ -449,10 +455,13 @@ for(const k in versions){
   const q=v.quick||1;F[k]=Object.fromEntries(Object.entries(F[b]).map(([n,x])=>[n,x*(q>1?1.15:q)*(v.lean&&moves[n].area==='head'?1.15:1)]));
 }
 for(const last in flow.after)for(const k in versions){const v=versions[k],x=flow.after[last][v.base];if(x)flow.after[last][k]=x*(last===k||versions[last]?.base===v.base?.8:1)*(v.quick||1)}
+// Decisions build a running score per fighter. step: how fast it moves, keep: how much carries over to the next one,
+// auto: how much a call made on instinct counts, change: switching the plan mid-round
+const decide = {step:.6,keep:.7,sting:.5,great:.31,auto:.35,change:.5};
 const calls = {switches:2, gap:2, counter:.10};   // plan switches per round, exchanges between prompts, bonus for beating their call
 
 const rules = {roundSecs:300, exchange:[13,24], stallLimit:5, foulRate:.012, foulPointAt:2, foulDQAt:4};
 const judges = ['Harlow','Pike','Santoro'];
 roster.forEach((f,i)=>roster[i]=signed(f));
-globalThis.MMA = {features,specs,winCurve,edgeFor,styleEdge,trim,winChance,styleOdds,styleWin,expected,matchup,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,clinchDef,clinchOff,subNeed,knows,kits,retired,types,typeOf,signatures,target,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,parry,signature,flow,versions,rules,judges};
+globalThis.MMA = {features,specs,weights,scale,parts,chance,logit,edgeFor,styleEdge,trim,winChance,styleOdds,styleWin,expected,matchup,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,clinchDef,clinchOff,subNeed,knows,kits,retired,types,typeOf,signatures,target,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,decide,parry,signature,flow,versions,rules,judges};
 }

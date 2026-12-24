@@ -50,7 +50,7 @@ const gyms=[
   drills:['wrestling','sprawl','power','film','stamina','cardio','recover'],boost:{wrestling:1.5,sprawl:1.4,stamina:1.3},moves:['blast','hiptoss','suplex']},
  {id:'river', tier:2,name:'River City Fight Team',  city:'Manaus, Brazil',  spec:'Jiu-jitsu',         join:9000,dues:1600,level:91,sessions:4,line:'Everybody smiles. Everybody is about to take your back.',
   drills:['subs','mat','wrestling','film','stamina','cardio','recover'],boost:{subs:1.5,mat:1.4},moves:['toehold','heelhook','twister']},
- {id:'elite', tier:3,name:'BonMMA Performance Center',city:'Las Vegas, USA',spec:'Everything',        join:60000,dues:9000,level:99,sessions:5,line:'There is a machine that tells you how tired you are. It is never wrong.',
+ {id:'elite', tier:3,name:'BonMMA Performance Center',city:'Las Vegas, USA',spec:'Everything',        join:40000,dues:6000,level:99,sessions:5,line:'There is a machine that tells you how tired you are. It is never wrong.',
   drills:['striking','kicks','power','defence','combos','wrestling','sprawl','subs','mat','film','stamina','cardio','recover'],boost:{film:1.4,stamina:1.4,recover:1.6,striking:1.2,wrestling:1.2,subs:1.2},moves:['wheelkick','suplex','gogoplata','twister','uppower','overcounter','heelhook']},
 ];
 const gym=id=>gyms.find(g=>g.id===id);
@@ -202,7 +202,7 @@ function offers(c){
   return out.map(id=>({id,rank:rank(c,id),title:r===0||rank(c,id)===0,rival:isRival(c,id)}));
 }
 // Points one session adds to a rating at the current gym, before the drill's own weight
-function gain(c,k,drill){const g=gym(c.gym),room=cap(c,k,g.level)-c.stats[k];if(room<=0)return 0;return Math.min(room,(room>11?3:room>4?2:1)*(g.boost[drill]||1))}
+function gain(c,k,drill){const g=gym(c.gym),room=cap(c,k,g.level)-c.stats[k];if(room<=0)return 0;return Math.min(room,(room>11?4:room>4?3:1.5)*(g.boost[drill]||1))}
 // What a drill would do right now: {ok, why, text}
 function preview(c,k){
   const d=drills[k],g=gym(c.gym);if(!d||!g.drills.includes(k))return {ok:false,why:'Not taught here'};
@@ -265,7 +265,7 @@ function finish(save,s,corner=0,rnd=Math.random){
     c.streak=0;
     if(wasChamp){c.belt=false;c.defenses=0;move(opp,0);news.push('You lose the belt.')}
     else if(o0>r0)move(opp,r0);
-    else if(r0<c.ladder.length-1&&rank(c)<c.ladder.length-1)move('me',r0+1);
+    else if(c.skid>0&&r0<c.ladder.length-1)move('me',r0+1);          // one loss to a better man costs nothing, two in a row do
     if(s.result.method==='KO'){c.stats.chin=Math.max(40,c.stats.chin-1);news.push('A clean knockout takes something out of your chin.')}
   }else c.streak=0;
   // Weeks off heal most of the damage. The rest comes to the next camp with you.

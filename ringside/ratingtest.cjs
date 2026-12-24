@@ -49,13 +49,13 @@ assert.deepEqual([dom.sigs,dom.sigName],[[M.signatures.dom[0]],M.signatures.dom[
 {const tracks=require('./extra.json');for(const k of [...M.types.punch.basic,...M.types.punch.learned]){const b=M.moves[k].base||k;assert(tracks[b]&&tracks[b+'-body']&&M.target.hit[k],k)}
  const lean=(habit,setup=()=>{})=>{let b=0,n=0;for(let i=1;i<1500;i++){const s=M.create({...M.roster[0],tend:{body:habit}},'brusk',3,i*7919);M.startRound(s,{area:'feet',tempo:'normal'},{area:'feet',tempo:'normal'});setup(s);for(const e of M.step(s,'cross','circle'))if(e.target&&!e.flow){n++;b+=e.target==='body';if((e.kind==='hit'||e.kind==='big')&&!setup.length){const x=e.view.f[1];assert(e.target==='body'?x.body<100&&x.head===100:x.head<100&&x.body===100)}}}return b/n}
  const flat=lean(50);assert(flat>.15&&flat<.45,'neutral '+flat);assert(lean(95)>flat+.25);assert(lean(5)<flat-.1);assert(lean(50,s=>{s.f[1].body=45})>flat+.06);assert(lean(50,s=>{s.f[1].stun=2})<flat-.08)}
-// Alex's win curve, then what the engine really does with it
-for(const [g,w] of [[0,50],[1,50.5],[9,55],[14,80]])assert.equal(M.winChance(g),w)
-for(let g=0;g<40;g++)assert(M.winChance(g+1)>M.winChance(g));assert.equal(M.winChance(-9),45)
-const {all}=require('./balance.cjs'),seen=[[0,40],[9,40],[14,40],[20,30]].map(([g,n])=>{const w=all(99,99-g,n)*100;assert(Math.abs(w-M.winChance(g))<5,'gap '+g+' '+w);return g+': '+w.toFixed(0)+'%'})
+// The overall weight, then what the engine really does with it
+for(const [g,w] of [[0,50],[10,70]])assert(Math.abs(M.winChance(g)-w)<1e-9)
+for(let g=0;g<40;g++)assert(M.winChance(g+1)>M.winChance(g));assert(Math.abs(M.winChance(-10)-30)<1e-9)
+const {all}=require('./balance.cjs'),seen=[[0,40],[10,40],[20,40]].map(([g,n])=>{const w=all(99,99-g,n)*100;assert(Math.abs(w-M.winChance(g))<5,'gap '+g+' '+w);return g+': '+w.toFixed(0)+'%'})
 // styles swing close fights and fade in mismatches
 const wb=g=>rate(mk('Wrestler',90-g),mk('Boxer',90),500)
-assert(wb(0)>.56);assert(wb(8)>.45);assert(wb(20)<.12)
+assert(wb(0)>.56);assert(wb(8)>.4);assert(wb(20)<.32)
 for(const a of S)for(const b of S)assert(Math.abs(M.styleWin(a,b)+M.styleWin(b,a)-100)<1e-9)
 // staging leaves the visible ratings alone and is fair in both corners
 const [x,y]=M.matchup(M.roster[0],M.roster[1]),[y2,x2]=M.matchup(M.roster[1],M.roster[0]);for(const k of M.STATS){assert(Math.abs(x[k]-x2[k])<1e-9&&Math.abs(y[k]-y2[k])<1e-9)}

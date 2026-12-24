@@ -113,9 +113,9 @@ async function live(){
       stop=!rush&&M.wants(s,0,m);                          // only the big moments reach the player
       const c=stop?await decision(m):null;if(G.s!==s)return;
       const pick=c||M.chooseAI(s,0,m),name=m.options.find(o=>o.id===pick).name.toLowerCase();
-      M.choose(s,0,m,pick,!!c);
+      const g=M.choose(s,0,m,pick,!!c);
       if(stop&&!c){s.asks[0].all++;s.asked[0]['ask-'+m.id+(s.sub?s.sub.n:'')]=1}
-      if(c)note('Your call: '+name+'.',0);
+      if(c)note('Your call: '+name+'. '+(g>.4?'Great read.':g>-.15?'Solid.':'Risky one.'),0);
       else if(stop||!/^lock/.test(m.id))note(`${last(s.f[0])}'s instinct: ${name}.`,0);
     }
     const w=M.moment(s,1);if(w)M.choose(s,1,w,M.chooseAI(s,1,w));
@@ -147,6 +147,13 @@ function finish(){
   const w=G.s.result.winner,r=save.rec[G.s.f[0].id]=save.rec[G.s.f[0].id]||[0,0,0];r[w===0?0:w===1?1:2]++;store();
 }
 
+// Why it went that way: the four parts of the win engine
+function decided(s){
+  if(!s.why)return '';
+  const b=M.breakdown(s,0),row=(n,v,t)=>`<tr><td>${n}<small>${t}</small></td><td class="${v>1?'good':v<-1?'bad':''}">${v>0?'+':''}${Math.round(v)||0}</td></tr>`,say=(v,a,z,m)=>v>2?a:v<-2?z:m;
+  return `<table><tr><th>What decided it</th><th>Points</th></tr>${row('Overall',b.overall,say(b.overall,'You were the better fighter','They were the better fighter','Dead even'))}${row('Style',b.style,say(b.style,'The matchup suited you','The matchup suited them','No edge either way'))}${row('Your decisions',b.player,say(b.player,'You out-thought them','They out-thought you','About level'))}${row('The night',b.luck,say(b.luck,'You felt great','They felt great','Nothing unusual'))}</table>
+   <p class="c">Win chance: ${Math.round(b.start)}% at the opening bell, ${Math.round(b.end)}% with decisions and luck. The rest is a fight.</p>`;
+}
 function over(){
   const s=G.s,r=s.result,w=r.winner,mine=s.calls.filter(c=>c.who===0&&c.manual),auto=s.calls.filter(c=>c.who===0&&!c.manual),sum=(i,k)=>s.f[i].rs.reduce((a,x)=>a+x[k],0);
   $('ores').innerHTML=`<h2 style="color:${w===0?'var(--gold)':'var(--ink)'}">${w==null?'Draw':w===0?'You win':'You lose'}</h2>
@@ -155,6 +162,7 @@ function over(){
    ${s.cards[0].length?`<table><tr><th>Judge</th>${s.cards[0].map((_,i)=>`<th>R${i+1}</th>`).join('')}${r.totals?'<th>Total</th>':''}</tr>${M.judges.map((j,i)=>`<tr><td>${j}</td>${s.cards[i].map(c=>`<td>${c.join('-')}</td>`).join('')}${r.totals?`<td style="color:var(--gold)">${r.totals[i].join('-')}</td>`:''}</tr>`).join('')}</table>`:''}
    <table><tr><th>Stats</th><th style="color:var(--red)">${last(s.f[0])}</th><th style="color:var(--sky)">${last(s.f[1])}</th></tr>
    ${[['Strikes landed',i=>sum(i,'landed')+' of '+sum(i,'thrown')],['Punches parried',i=>sum(i,'parries')],['Body punches',i=>sum(i,'body')],['Longest combo',i=>Math.max(0,...s.f[i].rs.map(r=>r.combo||0))],['Knockdowns',i=>sum(i,'kd')],['Takedowns',i=>sum(i,'td')],['Sub attempts',i=>sum(i,'subs')],['Control time',i=>mmss(sum(i,'ctrl'))]].map(([n,g])=>`<tr><td>${n}</td><td>${g(0)}</td><td>${g(1)}</td></tr>`).join('')}</table>
+   ${decided(s)}
    ${auto.length?`<p class="c">Instinct calls: ${auto.filter(c=>c.good>0).length} of ${auto.length} paid off</p>`:''}
    ${mine.length?`<table><tr><th>Your calls: ${mine.filter(c=>c.good>0).length} of ${mine.length} paid off</th><th></th></tr>${mine.map(c=>`<tr><td>${esc(c.name)}<small>R${c.round} ${mmss(c.clock)}, ${esc(c.title.replace(/[.!]$/,''))}</small></td><td class="${c.good>0?'good':c.good<0?'bad':''}">${c.good>0?'Paid off':c.good<0?'Cost you':'Even'}</td></tr>`).join('')}</table>`:''}
    ${G.mode==='career'?'<button class="go" id="again" data-c="hub">Continue career</button>':'<button class="go" id="again">Next opponent</button><button id="rematch">Rematch</button>'}`;

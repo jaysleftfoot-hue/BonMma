@@ -34,7 +34,7 @@ for(const corner of [0,1])for(const res of ['win','draw','loss']){
 // every gym, drill, technique and sponsor is complete
 for(const g of C.gyms){assert(g.drills.every(k=>C.drills[k])&&g.moves.every(k=>MMA.moves[k].tech)&&g.drills.includes('recover'),g.id);assert(Object.keys(g.boost).every(k=>g.drills.includes(k)))}
 const taught=new Set(C.gyms.flatMap(g=>g.moves));for(const [k,m] of Object.entries(MMA.moves))if(m.tech&&!MMA.retired.includes(k))assert(taught.has(k),'nobody teaches '+k)
-assert.deepEqual([0,1,2,3].map(t=>Math.max(...C.gyms.filter(g=>g.tier===t).map(g=>g.join))),[0,900,9000,60000]);assert.equal(new Set(C.sponsors.map(x=>x.ad)).size,5)
+assert.deepEqual([0,1,2,3].map(t=>Math.max(...C.gyms.filter(g=>g.tier===t).map(g=>g.join))),[0,900,9000,40000]);assert.equal(new Set(C.sponsors.map(x=>x.ad)).size,5)
 // money gates the gyms, join fees are paid once, busy fighters cannot move
 {const s=C.normalize({}),k=C.start(s,{base:'vance',name:'Cash'});assert(!C.changeGym(k,'bell'));k.money=C.gymCost(k,'bell')-1;assert(!C.changeGym(k,'bell'));k.money++;assert(C.changeGym(k,'bell'));assert.equal(k.money,0);assert.equal(k.camp,4)
  k.money=5000;assert(C.changeGym(k,'rec'));assert.equal(k.money,5000);assert(C.changeGym(k,'bell'));assert.equal(k.money,5000-C.gym('bell').dues);k.money=1e6;k.bout={};assert(!C.changeGym(k,'gold'));k.bout=null
