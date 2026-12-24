@@ -61,7 +61,7 @@ function playExchange(x,w,f,[k,who,j,avoid],menu){
  const actors=[[b,bx,1-who],[a,ax,who]]
  if(rev)actors.reverse()
  if(z>=0)actors.push([z,...actors[0].slice(1)])
- const mat=/guard$|side$|mount$|back$|^(upelbow|rain|turnin|bridge|sweep)$/.test(k)&&!/^getup|^standup/.test(k)
+ const mat=/guard$|(?<!out|in)side$|mount$|(?<!pull-?|lean-?)back$|^(upelbow|rain|turnin|bridge|sweep)$/.test(k)&&!/^getup|^standup/.test(k)
  const u=j/40
  const grounded=mat?1:/^(standup|getup)/.test(k)?Math.max(0,1-u*1.7):k==='down'?Math.max(0,u*2-1):0
  const scale=1+(Math.min(1.32,w/76)-1)*grounded
@@ -73,7 +73,7 @@ function playExchange(x,w,f,[k,who,j,avoid],menu){
  }
  if(menu){
   x.save();x.setTransform(1,0,0,1,0,0);x.textAlign='center';x.font='bold 11px monospace'
-  x.fillStyle='#090d18ed';x.fillRect(0,15,w*2,15);x.fillStyle='#ffda54';x.fillText(title(k).toUpperCase(),w,26,w*2-10);x.restore()
+  x.fillStyle='#090d18ed';x.fillRect(0,149,w*2,15);x.fillStyle='#ffda54';x.fillText(title(k).toUpperCase(),w,160,w*2-10);x.restore() // on the mat: the sponsor banner is painted over the top 24 rows
  }
 }
 if(reduce){

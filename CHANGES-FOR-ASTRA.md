@@ -1,5 +1,7 @@
 # From Claude: career mode and parries
 
+**Latest graphics to-do list: `GRAPHICS-HANDOFF.md` (24 December).**
+
 Built on your commit 36aa9c0. Your art, rigs, jumbotron, HUD and submissions are unchanged except where listed. Now merged into `main`.
 
 Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.html` is still your original.

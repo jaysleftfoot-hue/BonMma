@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm')
 const h=fs.readFileSync('sites/bonmma/dist/index.html','utf8')
 let dx,dir,ad,frame,click,els={},moves=[],calls=[]
 const ctx=new Proxy({translate:(x,y)=>dx=x,scale:(a,b)=>dir=a,drawImage:(im,...args)=>{if(args.length===8&&args[2]===72)calls.push([dx,dir,...args]);else if(args.length===8&&args[1]===4) ad=im.url}},{get:(o,k)=>o[k]||(()=>{})})
-const el=id=>els[id]??={id,appendChild(){},classList:{contains:()=>false},getContext:()=>ctx,insertAdjacentHTML(){},style:{} ,setAttribute(){},querySelector(){return {style:{}}}}
+const el=id=>els[id]??={id,appendChild(){},append(){},before(){},classList:{contains:()=>false},getContext:()=>ctx,insertAdjacentHTML(){},style:{} ,setAttribute(){},querySelector(){return {style:{}}}}
 global.window=global
 global.document={getElementById:el,createElement:el,addEventListener:(type,f)=>click=f}
 global.matchMedia=()=>({matches:false})

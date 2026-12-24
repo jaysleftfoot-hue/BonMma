@@ -136,7 +136,9 @@ for(const id of ['stage','menu']){
  const b=document.createElement('button')
  b.className='expand';b.textContent='⛶  Cage'
  b.onclick=()=>{const on=app.classList.toggle('focus');b.textContent=on?'Exit cage':'⛶  Cage'}
- document.getElementById(id).appendChild(b)
+ const box=document.getElementById(id)
+ if(id==='menu'){const shot=document.createElement('div'),cv=document.getElementById('tcv');shot.className='shot';cv.before(shot);shot.append(cv,b)}
+ else box.appendChild(b)
 }
 new MutationObserver(()=>{if(document.querySelector('[data-call],#res,#bell')){app.classList.remove('focus');document.querySelectorAll('.expand').forEach(b=>b.textContent='⛶  Cage')}}).observe(document.getElementById('acts'),{childList:true})
 })()

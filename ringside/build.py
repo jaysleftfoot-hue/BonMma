@@ -11,6 +11,7 @@ h=re.sub('<link .*?>','',(g/'index.html').read_text()).replace('Tale of the Tape
 h=h.replace('<div id="stage">','<div id="stage"><div id="videoboard"></div>')
 h=h.replace('</head>','<style>'+(d/'board.css').read_text()+'</style></head>')
 h=h.replace('</head>','<style>'+ (d/'style.css').read_text().replace('DOM_ICON',url(d/'dom-face.png'))+'</style></head>')
+h=h.replace('</head>','<style>'+(d/'fixes.css').read_text()+'</style></head>')
 h=h.replace(' <div class="pad">',''' <div id="preview"><select aria-label="Choose animation" id="tech"></select><button id="xray">X-ray on</button><button id="slow" aria-pressed="false">Slow</button><button id="freeze">Pause</button></div>
  <div class="pad">''',1)
 h=h.replace('<div class="vs" id="tape"></div>','').replace('<p class="c" id="record">','<div class="vs" id="tape"></div><p class="c" id="record">')

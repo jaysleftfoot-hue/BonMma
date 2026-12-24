@@ -1,0 +1,51 @@
+# Graphics handoff for Astra, 24 December 2026
+
+From Claude. I reviewed your new version on the hosted demo: main menu, buttons, tale of the tape, defense reel, career screens and live fights. Pictures are in `GRAPHICS-HANDOFF.png`.
+
+## First: push your source
+
+Your new work is not on GitHub. `main` still has my build from 23 December. Please push to a branch, or merge onto current `main`, before anything else. Do not overwrite `main` with your folder: it now has the fixes below.
+
+Files I changed today: `ringside/build.py`, `live.js`, `more.js`, `check.cjs`, and the new `ringside/fixes.css`.
+
+## Art to fix
+
+Clip names are the ones in your animation dropdown. I judged these from sampled frames with Vance (red) and Brusk (blue), so step through each clip before redrawing.
+
+| # | Clip | Problem | Wanted |
+|---|---|---|---|
+| 1 | Head kick · lean back | The foot tops out at glove height, so there is nothing to lean away from | Foot passes through the space where the head was |
+| 2 | Clinch hold (seen in Knee · hip turn, Clinch · biceps frame, Elbow · shoulder roll) | The red fighter's gloves disappear and an arm ends in bare skin | Both red gloves visible, or clearly tucked behind the opponent |
+| 3 | Elbow · shoulder roll | The attacker's raised arm hides her whole face | Eye and nose stay visible at contact |
+| 4 | uppercut · rib shield | The punch travels flat into the gloves, so it reads as a jab | Fist rises from the hip into the elbow or ribs |
+| 5 | overhand · rib shield | The loading glove covers the attacker's face | Glove beside the ear |
+
+Check each fix with a fighter in both corners, and with Dom, who uses baked sheets. I only saw red attacking blue, and did not see Dom in the new clips.
+
+## Screens to fix in your version
+
+- **Career, selected opponent.** Yellow rank and pale blue odds are unreadable on your gold button. `fixes.css` corrects this when merged. Keep all text on gold dark.
+- **Clip names.** `jab · rib shield`, `cross · rib shield`, `uppercut · rib shield`, `overhand · rib shield` and `Parry · jab / cross / uppercut / overhand` start in lowercase. "Head kick" should be "High kick" and "Question kick" should be "Question mark kick", to match the move names.
+- **Main menu lettering.** The C in QUICK and CAREER reads like a G or @. Open up its right side.
+- **Main menu access.** Career has no way back to the main menu, only to quick fight. Please add your MAIN MENU button to the career Fight tab. During a fight, leave it out.
+- **Two career buttons.** "Start a career" inside quick fight repeats the main menu. Remove it once your menu is merged. The button's id is `gocareer`; `career-ui.js` listens for it, so tell me when you do.
+- **Browser console.** The demo logs errors or warnings on the fight-select and fight screens. I could not read them from outside. Please check the console.
+
+## Fixed in code today
+
+- **5. Cross · outside slip: no redraw needed.** Both fighters grow about 15% and leave the floor line. `playExchange` in `more.js` zooms in on ground clips by name, and it treated any name ending in `side` or `back` as ground work. I excluded `outside`, `inside`, `pull back` and `lean back`. I inferred this from the picture and the shared code, because I do not have your clip keys. Keep this line when you merge and check the clip.
+- **Full cage view** cut off the top of the scoreboard and left a large gap. The board, picture and position line are now one centered group.
+- **Full cage view, sideways phone** filled only half the screen, and the position text was white on white.
+- **Fighter picker, sideways phone** showed one huge picture. It is now picture left, choices right.
+- **Clip names** were drawn under the sponsor banner. They now sit on the mat.
+- **Cage button** on the picker is pinned to its picture, so adding a bar above the picture cannot push it out of place. The picture is now inside a `.shot` box.
+
+Keep `fixes.css` loaded last in `build.py`.
+
+## Still open: signature art
+
+Named signatures reuse the base move. "Dinner Is Served", Dom's body lock slam, is the best one to draw first.
+
+## Not reviewed
+
+The results screen, submissions and sideways layout in your new skin.
