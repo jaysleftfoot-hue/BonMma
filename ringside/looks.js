@@ -115,7 +115,7 @@ function render(C,[p,mode,part],blue,heavy){
  const pt=([x,y])=>[36+Math.round(x),58+Math.round(y)]
  const H=pt(p.h),P=pt(p.p),N=pt(p.n),flat=['bottom','flat','out'].includes(mode)
  const S=plus(N,0,flat?0:2),near='smth',far='dsmt'
- const [bulk,emblem]=build[C.cut]
+ const [bulk,emblem]=build[C.frame||C.cut] // made fighters roll their frame apart from their hair
  const gloves=blue?{r:'#163486',g:'#2375ef',l:'#68dfff'}:{r:'#8c1231',g:'#ee203b',l:'#ff7361'}
  const mark=(at,rows)=>stamp(ctx,C,at,rows)
  function tube(A,B,r,s,pal=near){
@@ -171,7 +171,9 @@ function render(C,[p,mode,part],blue,heavy){
  head(ctx,C,H,mode,H[0]>N[0]);arm(false)
  return cv
 }
-function available(f){const id=who(f.id);return id!=='dom'&&!!cast[id]&&typeof CanvasRenderingContext2D!=='undefined'}
+// A made fighter brings his own look (local/game/maker.js). Learn it the first time he shows up
+function meet(f){if(f?.look&&!cast[f.id])cast[f.id]={home:f.home,bio:f.bio,...f.look,k:'#110e20',w:'#fff4dc'};return f}
+function available(f){meet(f);const id=who(f.id);return id!=='dom'&&!!cast[id]&&typeof CanvasRenderingContext2D!=='undefined'}
 function sprite(f,corner,key,frame,role,layer){
  if(!available(f))return
  const heavy=MMA.rigs.heavy(f),move=bank.moves[key]
@@ -187,5 +189,5 @@ function sprite(f,corner,key,frame,role,layer){
  }
  return cache.get(id)
 }
-return {cast,portrait,sprite,available,wear}
+return {cast,portrait,sprite,available,wear,meet}
 })()

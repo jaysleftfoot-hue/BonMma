@@ -97,7 +97,9 @@ td:first-child,th:first-child{text-align:left}
  #career .top{display:flex;justify-content:space-between;align-items:center;gap:10px}#career .top b{font:800 26px/1 system-ui;color:var(--gold);white-space:nowrap}
  #career .g2{display:grid;grid-template-columns:1fr 1fr;gap:6px}#career .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
  #app #career button small{display:block;font-size:12px;font-weight:500;color:#e3e5ea;margin-top:2px}
- #app #career .foe{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;padding:8px 12px}
+ #app #career .foe img{width:34px;height:34px;object-fit:contain;image-rendering:pixelated}#app #career .foe em i{font-style:normal;color:#ffda54}#career td img{width:22px;height:22px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-right:6px}#career td .lock{display:inline;font-size:11px;color:var(--gold);margin-left:6px}#app #career .go2 small{color:#3a2c05}
+ #career .roll{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center}#career .roll img{width:64px;height:64px;object-fit:contain;image-rendering:pixelated}
+ #app #career .foe{display:grid;grid-template-columns:40px 34px minmax(0,1fr) auto;gap:8px;align-items:center;text-align:left;padding:8px 12px}
  #app #career button small.nums{font-size:11px;color:#ffe08a;font-variant-numeric:tabular-nums}#app #career button[aria-pressed=true] small{color:inherit}
  #career .foe b{font:800 17px system-ui;color:var(--gold)}#career .foe em{font:700 12px system-ui;color:var(--sky);text-align:right}
  #app #career button:disabled{opacity:.45}
@@ -136,5 +138,5 @@ td:first-child,th:first-child{text-align:left}
 
 <section id="over" hidden><canvas id="ocv" width="180" height="84" role="img" aria-label="The result in the cage"></canvas><div class="pad" id="ores"></div></section>
 </main>
-<script src="data.js"></script><script src="engine.js"></script><script src="career.js"></script><script src="art.js"></script><script src="sprites.js"></script><script src="ui.js"></script><script src="career-ui.js"></script>
+<script src="data.js"></script><script src="engine.js"></script><script src="maker.js"></script><script src="career.js"></script><script src="art.js"></script><script src="sprites.js"></script><script src="ui.js"></script><script src="career-ui.js"></script>
 </body></html>

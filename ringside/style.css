@@ -99,3 +99,7 @@ body{font:15px/1.24 system-ui,sans-serif;background:#08090c}
  #app #picks .spec button small{width:100%}
  #app #picks .spec button span{align-self:center}
 }
+
+/* Fighters still locked in Fight Now: a silhouette and how to open him */
+#app #picks .spec button.shut{opacity:1;background:#0c0f1690;border-style:dashed;color:#aab0bd}#picks .shut img{filter:brightness(0) opacity(.75)}#app #picks .shut small{color:#aab0bd;font-size:10.5px}#picks #locked{grid-column:1/-1;margin:2px 0 0;text-align:center;font-size:13px;color:#ffe08a}
+#app #acts .coach{margin:0;font-weight:650;color:#8ff0b0;text-align:center}

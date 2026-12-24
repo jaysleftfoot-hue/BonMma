@@ -50,6 +50,10 @@ One-two, Cross-uppercut and Jab-overhand are gone as moves. Fighters chain singl
 
 Names, keys and poses are in the Punch versions table in `CHANGES-FOR-ASTRA.md`. Start with the Shovel uppercut and Dropping overhand.
 
+## New: random fighters and coach mode
+
+Career opponents are now built from your head and body pieces. More haircuts, beards and shorts emblems are worth the most. Details are in "Made fighters, unlocks and coach mode" in `CHANGES-FOR-ASTRA.md`.
+
 ## Still open: signature art
 
 Named signatures reuse the base move. "Dinner Is Served", Dom's body lock slam, is the best one to draw first.

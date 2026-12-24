@@ -6,9 +6,62 @@ const M=globalThis.MMA,STATS=M.STATS;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),last=n=>n.split(' ').pop();
 const template=id=>M.roster.find(f=>f.id===id)||(M.dom?.fighter.id===id?M.dom.fighter:null);
 
-// Everyone on the roster, best hidden overall first. That makes Dom the champion.
-const LADDER=[...M.roster.filter(f=>f.id!=='dom'),M.dom.fighter].sort((a,b)=>M.overall(b)-M.overall(a)).map(f=>f.id);
-const START=69;                                     // a new career fighter's overall
+// FIGHT NOW. These six are open from the start, two per specialty. The rest of the roster are the bosses of career mode:
+// beat one there, in any fight, and he is unlocked for good. Dom is the champion.
+const PLUS_CHAMP=null;                              // see NEW GAME PLUS below
+const STARTERS=['p-soto','p-mann','p-kove','p-york','p-aldo','p-stra'];
+const BOSSES=[...M.roster.filter(f=>f.id!=='dom'),M.dom.fighter].filter(f=>!STARTERS.includes(f.id)&&f.id!==PLUS_CHAMP).sort((a,b)=>M.overall(b)-M.overall(a)).map(f=>f.id);
+// Every generation the division has heard of you: opponents get a little better, up to a point
+const harder=c=>Math.min(5,(c?.gen||1)-1);
+const isOpen=(save,id)=>STARTERS.includes(id)||!!save.unlocked?.includes(id);
+// THE DIVISION: bosses at fixed strengths, everybody else made up fresh for this career by maker.js.
+// c.pool holds one line per made fighter, {seed, ovr}. Targets are the overalls the made fighters start at.
+const TARGETS=[91,87,82,79,77,74,72,70],SIZE=BOSSES.length+TARGETS.length+1;
+const lastName=f=>f.name.split(' ').pop();
+function recruit(c,ovr){
+  const taken=new Set([...BOSSES.map(id=>lastName(template(id))),...Object.values(c.pool).map(p=>lastName(M.maker.make(p))),last(c.me.name)]);
+  let p,f;do{p={seed:M.maker.seed(),ovr};f=M.maker.make(p)}while(taken.has(lastName(f))||c.pool[f.id]);
+  c.pool[f.id]=p;return f.id;
+}
+function division(c){
+  c.pool={};const made=TARGETS.map(o=>{const v=Math.min(95,o+Math.round(Math.random()*2-1)+harder(c));return [recruit(c,v),v]});
+  const all=[...BOSSES.map(id=>[id,M.overall(template(id))]),...made].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  // The first career always ends at Dom. In New Game Plus the new champion sits above him
+  const champ=(c.gen||1)>1&&PLUS_CHAMP&&template(PLUS_CHAMP)?PLUS_CHAMP:'dom';
+  return [champ,...all.filter(id=>id!==champ&&id!==PLUS_CHAMP)];
+}
+// v4 had the whole roster and nobody else. Same relative rank in the new division; bosses already beaten count as unlocked.
+function newDivision(s,c){
+  const at=c.ladder.indexOf('me')/Math.max(1,c.ladder.length-1),h=c.h2h||{};
+  c.ladder=division(c);c.ladder.splice(c.belt?0:Math.max(1,Math.round(at*(SIZE-1))),0,'me');
+  for(const id of BOSSES)if(h[id]?.[0]>0&&!s.unlocked.includes(id))s.unlocked.push(id);
+  c.h2h=Object.fromEntries(Object.entries(h).filter(([id])=>BOSSES.includes(id)));c.pick=null;c.bout=null;c.face=null;c.gen=1;c.coach=null;c.limit=Math.max(LIMIT,fights(c)+12);c.v=5;
+}
+// ONE CAREER, ABOUT AN HOUR. A fight with its camp takes a little over two minutes, so LIMIT fights is the whole ride.
+// Two fights make a year. Past PRIME the body goes, and at LIMIT he retires, into the next man's corner.
+const LIMIT=26,PRIME=19,EARLY=8,HALL=12;
+const fights=c=>c.rec[0]+c.rec[1]+c.rec[2],age=c=>21+Math.floor(fights(c)/2),left=c=>Math.max(0,c.limit-fights(c)),done=c=>!c.bout&&left(c)<1;
+// NEW GAME PLUS. Beating Dom for the belt opens it for the whole save. Only then can a retired fighter coach the next one.
+// PLUS_CHAMP: the roster id of the new champion Alex is making. While it is null Dom keeps the belt there, a little tougher.
+const plusOpen=save=>!!save.unlocked?.includes('dom');
+// COACH MODE. A retired fighter goes on the wall (save.hall) and can coach any later career. What he achieved sets his level,
+// 1 to 5. He starts his man off better, drills what he was good at, teaches the moves he knew, and calls advice in fights.
+const specialty={Boxer:['striking','defence','combos'],Kickboxer:['kicks','defence','combos'],Brawler:['power','striking'],Wrestler:['wrestling','sprawl'],'Power wrestler':['wrestling','power'],Submission:['subs','mat'],'All-rounder':['combos','mat','defence']};
+const coachLevel=c=>c.titles?(c.defenses+(c.titles-1)*2>=3?5:4):c.rec[0]>=14?3:c.rec[0]>=8?2:1;
+const perks=h=>({level:h.lvl,start:h.lvl,iq:h.lvl*3,cash:h.cash,drills:specialty[h.style],boost:1+h.lvl*.1,moves:h.kit,right:.55+h.lvl*.07});
+function retire(save){
+  const c=save.career;if(!c||c.bout||fights(c)<EARLY)return null;
+  const h={name:c.me.name,nick:c.me.nick,style:c.me.style,face:c.face,base:c.base,rec:[...c.rec],titles:c.titles,defenses:c.most||0,belt:c.belt,best:Math.max(c.best||0,M.overall(me(c))),kit:[...new Set([...c.kit,...(c.sig&&M.moves[c.sig.move].tech?[c.sig.move]:[])])],
+    sig:c.sig?{...c.sig}:null,lvl:coachLevel(c),gen:c.gen||1,coach:c.coach?.name||null,cash:Math.min(6000,round(c.money*.1))};
+  save.hall=[h,...save.hall].slice(0,HALL);save.career=null;return h;
+}
+// What the coach shouts. Better coaches are right more often. pickOf grades every option; roll is 0 to 1.
+function advice(c,options,roll=Math.random()){
+  if(!c?.coach||options.length<2)return null;
+  const o=[...options].sort((a,b)=>b[1]-a[1]),p=perks(c.coach);
+  return roll<p.right?o[0][0]:o[1+Math.floor((roll-p.right)/(1-p.right)*(o.length-1))]?.[0]??o[0][0];
+}
+const START=70;                                     // a new career fighter's overall
 const SESSIONS=3,SIG_WINS=2;                       // wins that open the one signature slot
 const MOVE_SESSIONS=2;                             // camp sessions to learn a technique
 const STYLES=[['Boxer','Boxing'],['Kickboxer','Boxing'],['Brawler','Boxing'],['Wrestler','Wrestling'],['Power wrestler','Wrestling'],['Submission','Jiu-jitsu'],['All-rounder','Jiu-jitsu']];
@@ -32,7 +85,7 @@ const drills={
 // GYMS. level: how good a gym can make you, as an overall for your style. boost: drills it teaches better.
 // join is paid once, dues at the start of every camp.
 const gyms=[
- {id:'rec',   tier:0,name:'Bonnaroo Rec Center',    city:'Your hometown',   spec:'Everything, badly', join:0,dues:0,level:74,sessions:3,line:'The heavy bag is a duffel full of towels. It is free.',
+ {id:'rec',   tier:0,name:'Bonnaroo Rec Center',    city:'Your hometown',   spec:'Everything, badly', join:0,dues:0,level:76,sessions:3,line:'The heavy bag is a duffel full of towels. It is free.',
   drills:['striking','defence','wrestling','sprawl','mat','cardio','recover'],boost:{},moves:['uppercut','overhand','single']},
  {id:'bell',  tier:1,name:'Second Bell Boxing',     city:'Detroit, USA',    spec:'Boxing',            join:900,dues:180,level:83,sessions:4,line:'The coach counts everything in jabs. Lunch is forty jabs.',
   drills:['striking','power','defence','combos','cardio','recover'],boost:{striking:1.4,defence:1.3},moves:['uppercut','upquick','upshovel','overloop']},
@@ -42,15 +95,15 @@ const gyms=[
   drills:['wrestling','sprawl','power','cardio','recover'],boost:{wrestling:1.4,sprawl:1.3},moves:['overdrop','single','anklepick','slam']},
  {id:'open',  tier:1,name:'Open Mat Jiu-jitsu',     city:'Osaka, Japan',    spec:'Jiu-jitsu',         join:900,dues:180,level:83,sessions:4,line:'Above a karaoke bar. You will be choked to power ballads.',
   drills:['subs','mat','wrestling','cardio','recover'],boost:{subs:1.4,mat:1.4},moves:['armbarG','northsouth','darce']},
- {id:'gold',  tier:2,name:'Golden Era Boxing',      city:'Mexico City, MX', spec:'Boxing',            join:9000,dues:1600,level:91,sessions:4,line:'Six world champions trained here. Two of them still owe dues.',
+ {id:'gold',  tier:2,name:'Golden Era Boxing',      city:'Mexico City, MX', spec:'Boxing',            join:6000,dues:1000,level:91,sessions:4,line:'Six world champions trained here. Two of them still owe dues.',
   drills:['striking','power','defence','combos','film','stamina','cardio','recover'],boost:{striking:1.5,power:1.4,defence:1.3,combos:1.7},moves:['uppower','overcounter','upquick','upshovel']},
- {id:'tiger', tier:2,name:'Black Lotus Muay Thai',  city:'Bangkok, TH',     spec:'Kickboxing',        join:9000,dues:1600,level:91,sessions:4,line:'Training starts at five. So does the second training.',
+ {id:'tiger', tier:2,name:'Black Lotus Muay Thai',  city:'Bangkok, TH',     spec:'Kickboxing',        join:6000,dues:1000,level:91,sessions:4,line:'Training starts at five. So does the second training.',
   drills:['kicks','power','defence','combos','film','stamina','cardio','recover'],boost:{kicks:1.6,stamina:1.3},moves:['spinkick','questionkick','flyknee']},
- {id:'mount', tier:2,name:'Mountain Wrestling Camp',city:'Dagestan',        spec:'Wrestling',         join:9000,dues:1600,level:91,sessions:4,line:'You carry a teammate up the hill. Then he carries his opinion of you down.',
+ {id:'mount', tier:2,name:'Mountain Wrestling Camp',city:'Dagestan',        spec:'Wrestling',         join:6000,dues:1000,level:91,sessions:4,line:'You carry a teammate up the hill. Then he carries his opinion of you down.',
   drills:['wrestling','sprawl','power','film','stamina','cardio','recover'],boost:{wrestling:1.5,sprawl:1.4,stamina:1.3},moves:['blast','hiptoss','suplex']},
- {id:'river', tier:2,name:'River City Fight Team',  city:'Manaus, Brazil',  spec:'Jiu-jitsu',         join:9000,dues:1600,level:91,sessions:4,line:'Everybody smiles. Everybody is about to take your back.',
+ {id:'river', tier:2,name:'River City Fight Team',  city:'Manaus, Brazil',  spec:'Jiu-jitsu',         join:6000,dues:1000,level:91,sessions:4,line:'Everybody smiles. Everybody is about to take your back.',
   drills:['subs','mat','wrestling','film','stamina','cardio','recover'],boost:{subs:1.5,mat:1.4},moves:['toehold','heelhook','twister']},
- {id:'elite', tier:3,name:'BonMMA Performance Center',city:'Las Vegas, USA',spec:'Everything',        join:40000,dues:6000,level:99,sessions:5,line:'There is a machine that tells you how tired you are. It is never wrong.',
+ {id:'elite', tier:3,name:'BonMMA Performance Center',city:'Las Vegas, USA',spec:'Everything',        join:25000,dues:4000,level:99,sessions:5,line:'There is a machine that tells you how tired you are. It is never wrong.',
   drills:['striking','kicks','power','defence','combos','wrestling','sprawl','subs','mat','film','stamina','cardio','recover'],boost:{film:1.4,stamina:1.4,recover:1.6,striking:1.2,wrestling:1.2,subs:1.2},moves:['wheelkick','suplex','gogoplata','twister','uppower','overcounter','heelhook']},
 ];
 const gym=id=>gyms.find(g=>g.id===id);
@@ -137,8 +190,10 @@ function normalize(save){
   const s=save&&typeof save==='object'?save:{};
   s.rec=s.rec&&typeof s.rec==='object'?s.rec:{};
   s.unlocked=Array.isArray(s.unlocked)?[...new Set(s.unlocked.filter(x=>typeof x==='string'))]:[];
+  s.hall=(Array.isArray(s.hall)?s.hall:[]).filter(h=>h?.name&&M.styles[h.style]&&Array.isArray(h.rec)&&Array.isArray(h.kit)).slice(0,HALL);
+  for(const h of s.hall)h.kit=h.kit.filter(k=>M.moves[k]?.tech&&!M.retired.includes(k));
   const c=s.career;
-  if(!c||typeof c!=='object'||![1,2,3,4].includes(c.v)||!c.me?.name||!template(c.base)||!Array.isArray(c.ladder)||!c.ladder.includes('me'))s.career=null;
+  if(!c||typeof c!=='object'||![1,2,3,4,5].includes(c.v)||!c.me?.name||!template(c.base)||!Array.isArray(c.ladder)||!c.ladder.includes('me'))s.career=null;
   else{
     if(c.v===1)migrate(c);
     if(c.v===2)addMoney(c);
@@ -148,9 +203,14 @@ function normalize(save){
     if(!Number.isFinite(c.money))c.money=0;c.hype=clamp(+c.hype||0,0,100);
     // ratings added since this save was made start at the style's level
     {const base=M.ratings(c.me.style,START);for(const k of STATS)if(typeof c.stats[k]!=='number')c.stats[k]=base[k]}
-    c.ladder=c.ladder.filter(id=>id==='me'||fighter(id));
-    for(const id of LADDER)if(id!==c.base&&!c.ladder.includes(id))c.ladder.push(id);   // fighters added in later versions
     if(c.v===3)addSlots(c);
+    if(c.v===4)newDivision(s,c);
+    c.pool=c.pool&&typeof c.pool==='object'?c.pool:{};
+    c.ladder=[...new Set(c.ladder)].filter(id=>id==='me'||fighter(id,c));
+    for(const id in c.pool)if(!c.ladder.includes(id))delete c.pool[id];
+    for(const id of BOSSES)if(!c.ladder.includes(id))c.ladder.push(id);   // bosses added in later versions
+    while(c.ladder.length<SIZE)c.ladder.push(recruit(c,70));
+    c.open=[...s.unlocked];c.gen=c.gen||1;c.limit=Number.isFinite(c.limit)?c.limit:Math.max(LIMIT,fights(c)+12);
     for(const t of ['punch','kick'])c.equip[t]=[...new Set(c.equip?.[t]||[])].filter(k=>c.kit.includes(k)&&M.typeOf(k)===t).slice(0,M.types[t].slots);
     if(c.sig&&(!M.typeOf(c.sig.move)||!M.knows(known(c),c.sig.move)))c.sig=null;
     if(c.bout&&(!c.ladder.includes(c.bout.opp)||c.bout.s&&c.bout.s.v!==M.STATE))c.bout=null;
@@ -159,14 +219,18 @@ function normalize(save){
   return s;
 }
 const cleanName=n=>String(n||'').replace(/[^\p{L}\p{N} .'-]/gu,'').replace(/\s+/g,' ').trim().slice(0,22);
-// Any look on the roster can be worn with any style. Dom's look is locked until he is beaten.
-const playable=save=>[...M.roster.filter(f=>f.id!=='dom').map(f=>f.id),'dom'].map(id=>({id,open:id!=='dom'||M.dom.available('career',save.unlocked)}));
+// The player wears a face from the maker, or the look of any roster fighter he has unlocked. Any style with any look.
+const playable=save=>[...STARTERS,...BOSSES].map(id=>({id,open:isOpen(save,id)}));
 
-function start(save,{base,name,style,nick}){
+function start(save,{base,name,style,nick,face,coach}){
+  coach=(plusOpen(save)&&save.hall?.[coach])||null;const p=coach&&perks(coach);
+  if(Number.isFinite(face))base='p-soto';                // made face: base only fills gaps
   const t=template(base);style=style||t?.style;
   if(!t||!M.styles[style]||!playable(save).some(p=>p.id===base&&p.open))return null;
-  save.career={v:4,base,me:{name:cleanName(name)||t.name,nick:cleanName(nick)||'The Prospect',style},stats:M.ratings(style,START),wear:{head:0,body:0,legs:0},
-    ladder:[...LADDER.filter(id=>id!==base),'me'],rec:[0,0,0],streak:0,belt:false,defenses:0,titles:0,h2h:{},log:[],equip:{punch:[],kick:[]},sig:null,camp:SESSIONS,did:[],pick:null,bout:null,...fresh()};
+  const c=save.career={v:5,base,face:Number.isFinite(face)?face:null,me:{name:cleanName(name)||(Number.isFinite(face)?M.maker.make({seed:face}):t).name,nick:cleanName(nick)||'The Prospect',style},coach:coach&&JSON.parse(JSON.stringify(coach)),gen:coach?(coach.gen||1)+1:1,limit:LIMIT,most:0,best:0,stats:M.ratings(style,START+(p?p.start:0)),wear:{head:0,body:0,legs:0},
+    ladder:[],pool:{},open:[...save.unlocked],rec:[0,0,0],streak:0,belt:false,defenses:0,titles:0,h2h:{},log:[],equip:{punch:[],kick:[]},sig:null,camp:SESSIONS,did:[],pick:null,bout:null,...fresh()};
+  if(p){c.hidden.iq+=p.iq;c.money+=p.cash}
+  c.ladder=[...division(c),'me'];
   save.career.pick=offers(save.career)[0].id;
   return save.career;
 }
@@ -174,18 +238,24 @@ const rank=(c,id='me')=>c.ladder.indexOf(id);
 const rankName=n=>n===0?'Champion':'#'+n;
 // Full engine record for an opponent. The champion and defences get harder over time.
 function fighter(id,c){
-  const t=template(id);
+  const t=template(id)||(c?.pool?.[id]?M.maker.make(c.pool[id]):null);
   if(!t)return null;
-  const f={...t,ai:{...t.ai}},more=c?.belt?Math.min(6,1+c.defenses):0;
+  M.looks?.meet(t);
+  const f={...t,ai:{...t.ai}},more=(c?.belt?Math.min(6,1+c.defenses):0)+(c?.pool?.[id]?0:Math.min(3,harder(c)));
   if(more)for(const k of STATS)f[k]=clamp(f[k]+more,10,99);
   return f;
 }
+// Who the player looks like: his made face, or the roster look he picked
+const skinOf=c=>{const t=Number.isFinite(c.face)?M.maker.make({seed:c.face}):template(c.base);M.looks?.meet(t);return t};
 function me(c){
-  const t=template(c.base);
-  return {id:'me',skin:t.skin,hair:t.hair,...c.stats,name:c.me.name,nick:c.me.nick,style:c.me.style,ai:{...M.styles[c.me.style].ai},rig:{skin:t.rig?.skin||c.base},sigs:c.sig?[c.sig.move]:[],sigName:c.sig?.name,
+  const t=skinOf(c);
+  return {id:'me',skin:t.skin,hair:t.hair,...c.stats,name:c.me.name,nick:c.me.nick,style:c.me.style,ai:{...M.styles[c.me.style].ai},rig:{skin:t.rig?.skin||t.id},sigs:c.sig?[c.sig.move]:[],sigName:c.sig?.name,
     kit:[...new Set([...c.kit.filter(k=>!slotted(k)),...c.equip.punch,...c.equip.kick,...(c.sig&&M.moves[c.sig.move].tech?[c.sig.move]:[])])],hidden:{...c.hidden},
     start:Object.fromEntries(['head','body','legs'].map(z=>[z,Math.round(100-c.wear[z])]))};
 }
+// Still to be unlocked by beating him
+const prize=id=>BOSSES.includes(id)||id!=null&&id===PLUS_CHAMP;
+const locked=(c,id)=>prize(id)&&!c.open?.includes(id);
 const isRival=(c,id)=>{const h=c.h2h[id];return !!h&&(h[1]>0||h[0]+h[1]+h[2]>1)};
 // Up to three fights to choose from. A title shot needs #1, or #2 on a two-fight streak.
 function offers(c){
@@ -193,16 +263,19 @@ function offers(c){
   const put=i=>{const id=c.ladder[i];if(id&&id!=='me'&&!out.includes(id))out.push(id)};
   if(r===0)[1,2,3].forEach(put);
   else{
-    if(r===1||(r===2&&c.streak>=2))put(0);
-    for(let i=r-1;i>=1&&out.length<3;i--)put(i);
+    if(r===1||(r<=3&&c.streak>=1)||(r<=5&&c.streak>=3))put(0);
+    for(const i of c.streak>=2?[r-1,r-3,r-5]:[r-1,r-2,r-3])if(i>=1&&out.length<3)put(i);   // a streak gets you bigger names
     for(let i=r+1;out.length<3&&i<c.ladder.length;i++)put(i);
     const rival=c.ladder.find((id,i)=>i>0&&id!=='me'&&isRival(c,id)&&c.h2h[id][1]>c.h2h[id][0]&&Math.abs(i-r)<=5);
     if(rival&&!out.includes(rival))out[2]=rival;
   }
-  return out.map(id=>({id,rank:rank(c,id),title:r===0||rank(c,id)===0,rival:isRival(c,id)}));
+  // A boss you jumped past, or who slipped below you, is always one call away until you beat him
+  const missed=c.ladder.find(id=>locked(c,id)&&rank(c,id)>r&&!out.includes(id));if(missed)out.push(missed);
+  return out.map(id=>({id,rank:rank(c,id),title:r===0||rank(c,id)===0,rival:isRival(c,id),boss:locked(c,id)}));
 }
 // Points one session adds to a rating at the current gym, before the drill's own weight
-function gain(c,k,drill){const g=gym(c.gym),room=cap(c,k,g.level)-c.stats[k];if(room<=0)return 0;return Math.min(room,(room>11?4:room>4?3:1.5)*(g.boost[drill]||1))}
+const coached=(c,drill)=>c.coach&&perks(c.coach).drills.includes(drill)?perks(c.coach).boost:1;
+function gain(c,k,drill){const g=gym(c.gym),room=cap(c,k,g.level)-c.stats[k];if(room<=0)return 0;return Math.min(room,(room>11?5:room>4?4:2)*(g.boost[drill]||1)*coached(c,drill))}
 // What a drill would do right now: {ok, why, text}
 function preview(c,k){
   const d=drills[k],g=gym(c.gym);if(!d||!g.drills.includes(k))return {ok:false,why:'Not taught here'};
@@ -223,14 +296,15 @@ function train(c,k){
   c.camp--;c.did.push(k);return true;
 }
 // Techniques taught here: {id, state: known | locked | ready, done, need, why}
-const lessons=c=>gym(c.gym).moves.map(id=>{
+const lessons=c=>[...new Set([...gym(c.gym).moves,...(c.coach?.kit||[]).filter(k=>!c.kit.includes(k))])].map(id=>{
+  const his=!!c.coach?.kit.includes(id);
   const need=M.subNeed[id],short=need&&c.stats.sub<need;
-  return {id,done:c.learn[id]||0,need:MOVE_SESSIONS,state:c.kit.includes(id)?'known':short?'locked':'ready',why:short?'Needs jiu-jitsu '+need:''};
+  return {id,done:c.learn[id]||0,need:his?1:MOVE_SESSIONS,coach:his,state:c.kit.includes(id)?'known':short?'locked':'ready',why:short?'Needs jiu-jitsu '+need:''};
 });
 function learn(c,id){
   const l=lessons(c).find(l=>l.id===id);if(!l||l.state!=='ready'||c.camp<1||c.bout)return false;
   c.learn[id]=(c.learn[id]||0)+1;c.camp--;c.did.push('move');
-  if(c.learn[id]>=MOVE_SESSIONS){delete c.learn[id];c.kit.push(id);if(slotted(id)&&c.equip[M.typeOf(id)].length<M.types[M.typeOf(id)].slots)c.equip[M.typeOf(id)].push(id)}
+  if(c.learn[id]>=l.need){delete c.learn[id];c.kit.push(id);if(slotted(id)&&c.equip[M.typeOf(id)].length<M.types[M.typeOf(id)].slots)c.equip[M.typeOf(id)].push(id)}
   return true;
 }
 // How a matchup looks on paper, in words only. The overall itself stays hidden.
@@ -238,9 +312,20 @@ function outlook(c,id){const p=M.expected(me(c),fighter(id,c));return p>62?'Favo
 // Sign the fight. bout.s holds the engine state between rounds, so a closed app resumes instead of losing the fight.
 function book(c,seed){
   const o=offers(c).find(o=>o.id===c.pick);
-  if(!o||c.bout||needsContract(c))return null;
+  if(!o||c.bout||needsContract(c)||done(c))return null;
   c.bout={opp:o.id,title:o.title,rival:o.rival,purse:purse(c,o),s:null};
   return M.create(me(c),fighter(o.id,c),o.title?5:3,seed);
+}
+// New blood. A made fighter you have beaten may walk away, and a new prospect signs. Bosses never leave.
+function turnover(c,opp,res,rnd,news){
+  if(!c.pool[opp]||res!==0||rnd()>=(c.h2h[opp][0]>1?.95:.65)){          // otherwise somebody else may move on
+    const all=c.ladder.filter(id=>c.pool[id]&&id!==opp);if(rnd()>=.3||!all.length)return;opp=all[Math.floor(rnd()*all.length)];
+  }
+  const gone=fighter(opp,c),r=rank(c);c.ladder.splice(rank(c,opp),1);delete c.pool[opp];delete c.h2h[opp];
+  // Lower down it is a prospect at the bottom. Near the top a ready-made contender comes in to keep you honest.
+  const top=r<=5,at=top?Math.min(c.ladder.length,r+2+Math.floor(rnd()*3)):c.ladder.length-Math.floor(rnd()*3),ovr=top?86+Math.floor(rnd()*(c.belt?9:6)):70+Math.floor(rnd()*7);
+  const id=recruit(c,ovr);c.ladder.splice(Math.max(1,at),0,id);const f=fighter(id,c);
+  news.push(`${last(gone.name)} is leaving the division. ${f.name}, a ${f.tag.toLowerCase()} from ${f.home.split(',')[0]}, signs at ${rankName(rank(c,id))}.`);
 }
 // Apply a finished fight exactly once. A second call does nothing because the bout is gone.
 function finish(save,s,corner=0,rnd=Math.random){
@@ -258,8 +343,9 @@ function finish(save,s,corner=0,rnd=Math.random){
   if(res===0){
     c.streak++;
     if(o0<r0)move('me',o0);
+    if(!wasChamp&&!title&&rank(c)>1){const up=finished?2:1;move('me',Math.max(1,rank(c)-up));if(finished)news.push('A finish gets people talking. You jump the line.')}
     if(title&&!wasChamp){c.belt=true;c.contract=null;c.titles++;c.defenses=0;news.push('New champion!')}
-    else if(wasChamp){c.defenses++;news.push('Title defence number '+c.defenses+'.')}
+    else if(wasChamp){c.defenses++;c.most=Math.max(c.most||0,c.defenses);news.push('Title defence number '+c.defenses+'.')}
     if(rival)news.push('That one settles a score with '+last(s.f[1-corner].name)+'.');
   }else if(res===1){
     c.streak=0;
@@ -272,7 +358,9 @@ function finish(save,s,corner=0,rnd=Math.random){
   for(const z in c.wear)c.wear[z]=clamp(Math.round(c.wear[z]*.4+(100-s.f[corner][z])*.32-6+(z==='head'&&res===1&&/KO/.test(s.result.method)?6:0)),0,35);
   const had=save.unlocked;
   save.unlocked=M.dom.afterFight({mode:'career',unlocked:had,fight:s,playerCorner:corner});
-  if(save.unlocked.length>had.length)news.push('Dom is unlocked! You can now start a career as The Dinner Demolisher.');
+  if(res===0&&prize(opp)&&!save.unlocked.includes(opp))save.unlocked=[...save.unlocked,opp];
+  if(save.unlocked.length>had.length){const f=template(opp);news.push(`${f.name} is unlocked! Play as ${opp==='dom'?'The Dinner Demolisher':'him'} in Fight Now. ${STARTERS.length+save.unlocked.length} of ${STARTERS.length+BOSSES.length} fighters open.`);if(opp==='dom')news.push('New Game Plus is unlocked! When this career ends, he can coach the next one.')}
+  c.open=[...save.unlocked];
   if(opp==='dom'&&res===0)c.beatDom=true;
   for(const y of c.sponsors){
     const x=sponsor(y.id),hit=x.test(s,corner);
@@ -296,11 +384,17 @@ function finish(save,s,corner=0,rnd=Math.random){
   if(res===0&&open)news.push('Your signature slot is open. Build and name it in the Fighter tab.');
   // The rest of the division fights too: one neighbouring pair may swap, never the champion
   const i=2+Math.floor(rnd()*(c.ladder.length-2)),up=c.ladder[i-1],dn=c.ladder[i];
-  if(dn&&up!=='me'&&dn!=='me'&&rnd()<.5){c.ladder[i-1]=dn;c.ladder[i]=up;news.push(`${last(fighter(dn).name)} beat ${last(fighter(up).name)} to take ${rankName(i-1)}.`)}
+  if(dn&&up!=='me'&&dn!=='me'&&rnd()<.5){c.ladder[i-1]=dn;c.ladder[i]=up;news.push(`${last(fighter(dn,c).name)} beat ${last(fighter(up,c).name)} to take ${rankName(i-1)}.`)}
+  turnover(c,opp,res,rnd,news);
   c.log.unshift({opp:s.f[1-corner].name,res:'WLD'[res],method:s.result.method,round:s.result.round,title});c.log.length=Math.min(c.log.length,20);
   if(c.mealHeal){for(const z in c.wear)c.wear[z]=Math.max(0,c.wear[z]-5);delete c.mealHeal}
+  // Time passes. Past his prime speed, chin and cardio go first, whatever the gym says
+  c.best=Math.max(c.best||0,M.overall(me(c)));
+  {const n=fights(c);if(n>PRIME)for(const [k,v] of [['spd',1.2],['chin',.8],['car',.8]])c.stats[k]=Math.max(35,c.stats[k]-v);
+   if(n===PRIME+1)news.push(`You turn ${age(c)}. The legs are a step slower than they were.`);
+   if(left(c)===3)news.push('Three fights left before retirement. Make them count.');if(left(c)===1)news.push('One more. This is the last walk to the cage.')}
   c.extra=res===0&&rival?1:0;c.bout=null;c.did=[];c.camp=gym(c.gym).sessions+c.extra;c.pick=offers(c)[0]?.id||null;
   return {res,news,pay,total:pay.reduce((t,p)=>t+p.amt,0),from:r0,to:rank(c),title};
 }
-M.career={normalize,start,playable,STYLES,offers,fighter,me,train,preview,lessons,learn,equip,sigMoves,sigOpen,setSig,SIG_WINS,book,finish,rank,rankName,isRival,drills,gyms,gym,gymCost,changeGym,sponsors,sponsor,sponsorPay,sponsorOffers,signSponsor,dropSponsor,SPONSOR_SLOTS,SPONSOR_FIGHTS,contracts,signContract,needsContract,purse,template,gain,SESSIONS,MOVE_SESSIONS,TRAVEL,cap,outlook,cleanName};
+M.career={PLUS_CHAMP,plusOpen,LIMIT,PRIME,EARLY,fights,age,left,done,retire,perks,coachLevel,advice,coached,STARTERS,BOSSES,SIZE,isOpen,skinOf,locked,normalize,start,playable,STYLES,offers,fighter,me,train,preview,lessons,learn,equip,sigMoves,sigOpen,setSig,SIG_WINS,book,finish,rank,rankName,isRival,drills,gyms,gym,gymCost,changeGym,sponsors,sponsor,sponsorPay,sponsorOffers,signSponsor,dropSponsor,SPONSOR_SLOTS,SPONSOR_FIGHTS,contracts,signContract,needsContract,purse,template,gain,SESSIONS,MOVE_SESSIONS,TRAVEL,cap,outlook,cleanName};
 }

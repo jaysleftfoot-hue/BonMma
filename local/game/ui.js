@@ -8,21 +8,24 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const KEY='tott.v1';let save={me:'vance',rec:{}};
 try{save={...save,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
 M.career.normalize(save);
-if(!M.roster.some(f=>f.id===save.me))save.me='vance';
+const open=id=>M.career.isOpen(save,id);
+if(!M.roster.some(f=>f.id===save.me)||!open(save.me))save.me='p-soto';
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch{}};
-let G={screen:'menu',opp:'brusk',rounds:3,s:null,log:[],plan:{area:'feet',tempo:'normal'},fast:false,clock:10},busy=false,skip=null,paused=false,rush=false,ask=null,answer=null,tick=0,acts=[],view=null;
+let G={screen:'menu',opp:'p-kove',rounds:3,s:null,log:[],plan:{area:'feet',tempo:'normal'},fast:false,clock:10},busy=false,skip=null,paused=false,rush=false,ask=null,answer=null,tick=0,acts=[],view=null;
 const by=id=>M.roster.find(f=>f.id===id);
-const newOpp=()=>{const o=M.roster.filter(f=>f.id!==save.me);const i=o.findIndex(f=>f.id===G.opp);G.opp=o[(i+1)%o.length].id};
+const newOpp=()=>{const o=M.roster.filter(f=>f.id!==save.me&&open(f.id));const i=o.findIndex(f=>f.id===G.opp);G.opp=o[(i+1)%o.length].id};
 
 function show(n){G.screen=n;$('menu').hidden=n!=='menu';$('fight').hidden=n!=='fight';$('over').hidden=n!=='over';$('career').hidden=n!=='career';({menu,fight,over,career:()=>M.careerUI.draw()})[n]()}
 
 function menu(){
-  if(G.opp===save.me)newOpp();
+  if(!open(save.me))save.me='p-soto';
+  if(G.opp===save.me||!open(G.opp))newOpp();
   const a=by(save.me),b=by(G.opp);
   // One column per specialty
   const slot=G.slot==='opp'?'opp':'me';
   $('picks').innerHTML=`<div id="slots"><button id="pickme" aria-pressed="${slot==='me'}">You<small>${last(a)}</small></button><button id="pickopp" aria-pressed="${slot==='opp'}">Opponent<small>${last(b)}</small></button></div>`+
-   M.specs.map(sp=>`<div class="spec"><h3>${sp}</h3>${M.roster.filter(f=>f.spec===sp).map(f=>`<button id="p-${f.id}" data-id="${f.id}" class="${f.id===save.me?'me':f.id===G.opp?'opp':''}" aria-pressed="${f.id===(slot==='me'?save.me:G.opp)}" aria-label="${f.name}, “${f.nick}”, ${f.tag}">${M.looks?`<img alt="" src="${M.looks.portrait(f.id)}">`:''}<span>${last(f)}</span><small>${f.tag}</small></button>`).join('')}</div>`).join('');
+   M.specs.map(sp=>`<div class="spec"><h3>${sp}</h3>${M.roster.filter(f=>f.spec===sp).map(f=>!open(f.id)?`<button id="p-${f.id}" class="shut" disabled aria-label="Locked. Beat ${f.name} in career">${M.looks?`<img alt="" src="${M.looks.portrait(f.id)}">`:''}<span>${last(f)}</span><small>Beat him in career</small></button>`:`<button id="p-${f.id}" data-id="${f.id}" class="${f.id===save.me?'me':f.id===G.opp?'opp':''}" aria-pressed="${f.id===(slot==='me'?save.me:G.opp)}" aria-label="${f.name}, “${f.nick}”, ${f.tag}">${M.looks?`<img alt="" src="${M.looks.portrait(f.id)}">`:''}<span>${last(f)}</span><small>${f.tag}</small></button>`).join('')}</div>`).join('');
+  {const n=M.roster.filter(f=>open(f.id)).length;$('picks').innerHTML+=n<M.roster.length?`<p id="locked">${n} of ${M.roster.length} fighters open. Beat the others in career to unlock them.</p>`:''}
   $('tape').innerHTML=`<strong style="color:var(--red)">${a.name}</strong><span>versus</span><strong style="color:var(--sky)">${b.name}</strong><em>“${a.nick}”</em><span></span><em>“${b.nick}”</em>`+
    [['Overall',M.overall(a),M.overall(b)],...Object.entries(M.STAT_NAMES).map(([k,n])=>[n,a[k],b[k]])]
    .map(([n,x,y],i)=>`<b class="${i?'':'ovr'}${x>y?' up':''}">${x}</b><span>${n}</span><b class="${i?'':'ovr'}${y>x?' up':''}">${y}</b>`).join('');
@@ -68,7 +71,7 @@ function buttons(){
   if(s.phase==='over'){el.innerHTML='<button class="go" id="res" data-res="1">See the result</button>';return}
   if(s.phase==='fight'){
     if(ask){
-      el.innerHTML=`<h2>${esc(ask.title)}</h2>${G.clock?`<div id="tm"><u style="animation:drain ${G.clock}s linear forwards"></u></div>`:''}`+
+      el.innerHTML=`<h2>${esc(ask.title)}</h2>${tip?says('“'+ask.options.find(o=>o.id===tip).name+'!”'):''}${G.clock?`<div id="tm"><u style="animation:drain ${G.clock}s linear forwards"></u></div>`:''}`+
         `<div class="${ask.options.length>3?'four':''}" style="display:grid;gap:6px">${ask.options.map(o=>`<button class="opt4" id="o-${o.id}" data-call="${o.id}">${o.name}<small>${o.note}</small></button>`).join('')}</div>`;return}
     const [a,b]=s.f,where=p=>M.areas[p.area].name.toLowerCase(),sw=a.switches;
     el.innerHTML=`<p class="${s.edge===0?'edge':''}">You ${where(a.plan)}, ${last(b)} ${where(b.plan)}: ${s.edge===0?'you have the edge':s.edge===1?'they have the edge':'even'}</p>
@@ -77,7 +80,8 @@ function buttons(){
      <div class="three t3">${Object.entries(M.tempos).map(([k,t])=>`<button class="tempo" id="t-${k}" data-tempo="${k}" aria-pressed="${a.plan.tempo===k}">${t.name}</button>`).join('')}</div>
      <div class="three"><button id="pause">${paused?'Resume':'Pause'}</button><button id="fast" aria-pressed="${G.fast}">Fast</button><button id="horn">Skip to horn</button></div>`;return}
   const read=M.lean(s,1),fit=a=>{const v=M.fit(s,0,a);return v>5?'Your edge':v<-5?'Their edge':'Even'};
-  el.innerHTML=`<p class="opt">Where do you want round ${s.round+1}?</p>
+  const pt=planAdvice();
+  el.innerHTML=`<p class="opt">Where do you want round ${s.round+1}?</p>${pt?says(`“${{feet:'Keep it standing',clinch:'Tie him up',ground:'Take him down'}[pt.area]}, ${{safe:'and save your gas',normal:'nice and steady',push:'and go get him'}[pt.tempo]}.”`):''}
    <div class="three">${Object.entries(M.areas).map(([k,a])=>`<button class="area" id="a-${k}" data-area="${k}" aria-pressed="${P.area===k}">${a.name}<small>beats ${a.beats}</small><small>${fit(k)}</small></button>`).join('')}</div>
    <div id="read">${Object.keys(M.areas).map(k=>`<div>${last(s.f[1])} ${Math.round(read[k]*100)}%<i><u style="width:${read[k]*100}%"></u></i></div>`).join('')}</div>
    <div class="three t3">${Object.entries(M.tempos).map(([k,t])=>`<button class="tempo" id="t-${k}" data-tempo="${k}" aria-pressed="${P.tempo===k}">${t.name}</button>`).join('')}</div>
@@ -94,10 +98,23 @@ function ring(){
   add({text:call,who:s.edge??0,kind:'info'});
   rush=paused=false;ask=null;view=null;acts=[];hud();buttons();$('log').scrollTop=1e6;live();
 }
+// Career coach: a word from the corner before a round and at every decision
+let tip=null,planTip=null;
+const mine=()=>G.mode==='career'?save.career:null;
+const corner=list=>M.career.advice(mine(),list);
+function planAdvice(){
+  const s=G.s,c=mine();if(!c?.coach)return null;
+  if(planTip?.s!==s||planTip.round!==s.round){
+    const L=M.lean(s,1),v=(p)=>Object.keys(L).reduce((t,a)=>t+L[a]*M.planGrade(s,0,p,{area:a,tempo:'normal'}),0);
+    planTip={s,round:s.round,area:corner(Object.keys(M.areas).map(a=>[a,v({area:a,tempo:'normal'})])),tempo:corner(Object.keys(M.tempos).map(t=>[t,v({area:'feet',tempo:t})]))};
+  }
+  return planTip;
+}
+const says=t=>`<p class="coach">Coach ${esc(last(mine().coach))}: ${t}</p>`;
 // Put a decision in front of the player. Resolves with an option id, or null when the clock runs out.
 function decision(m){
   if(rush)return Promise.resolve(M.chooseAI(G.s,0,m));     // skipping: the fighter goes on instinct
-  ask=m;buttons();$('log').scrollTop=1e6;
+  ask=m;tip=corner(m.options.map(o=>[o.id,M.grade(G.s,0,m,o.id)]));buttons();$('log').scrollTop=1e6;
   return new Promise(r=>{const t=G.clock?setTimeout(()=>answer(null),G.clock*1000):0;answer=v=>{clearTimeout(t);ask=answer=null;r(v)}});
 }
 const note=(t,who)=>{if(t)add({text:t,who,kind:'call2',t:mmss(G.s.clock)})};

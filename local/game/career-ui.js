@@ -1,11 +1,13 @@
 // CAREER SCREENS. Reads and writes the save through MMA.career, starts fights through TOTT.begin.
 {
 const M=globalThis.MMA,C=M.career,T=globalThis.TOTT,{$,esc,cash,save,store}=T,last=f=>f.name.split(' ').pop();
+let quit=false;          // retirement asked once
 let build=null;          // the signature being put together: {type,move,name}
-let draft={base:'vance',style:'Boxer',name:'',nick:''},erase=false,news=null,tab='fight';
+const roll=()=>{const face=M.maker.seed(),f=M.maker.make({seed:face});return {base:null,face,style:f.style,name:f.name,nick:f.nick,coach:0}};
+let draft=roll(),erase=false,news=null,tab='fight';
 const record=r=>r[0]+'-'+r[1]+(r[2]?'-'+r[2]:'');
 // The career fighter wears the look he was made with
-const dress=()=>M.looks?.wear('me',save.career?save.career.base:draft.base);
+const dress=()=>M.looks?.wear('me',C.skinOf(save.career||draft).id);
 function label(){
   const c=save.career;
   $('gocareer').hidden=!M.features.career;
@@ -13,7 +15,7 @@ function label(){
 }
 function pair(){
   const c=save.career;
-  if(!c){const t=C.template(draft.base);return [{...t,id:'me',rig:{skin:t.rig?.skin||t.id}},C.template(t.id==='brusk'?'vance':'brusk')]}
+  if(!c){const t=C.skinOf(draft);return [{...t,look:null,id:'me',rig:{skin:t.rig?.skin||t.id}},C.template('dom')]}
   return [C.me(c),C.fighter(c.bout?.opp||c.pick||C.offers(c)[0].id,c)];
 }
 function scene(tick=0){M.draw($('ccv'),pair(),{pos:'range',top:null},[],tick)}
@@ -29,28 +31,54 @@ function draw(){
   scene();
 }
 const face=id=>M.looks?`<img alt="" src="${M.looks.portrait(id)}">`:'';
+const faceOf=(c,id)=>face(id==='me'?C.skinOf(c).id:C.fighter(id,c).id);   // fighter() introduces a made man to the art first
+const legacy=h=>h.titles?(h.titles>1?h.titles+'-time champion':'Former champion')+(h.defenses?`, ${h.defenses} defense${h.defenses>1?'s':''}`:''):h.rec[0]>=14?'Contender':h.rec[0]>=8?'Veteran':'Journeyman';
+const plain=k=>C.drills[k].name.toLowerCase();
+function coachCard(h){
+  const p=C.perks(h);
+  return `<div class="card on roll">${face(C.skinOf(h).id)}<div><h4>Coach ${esc(h.name)}<b>Level ${p.level}</b></h4><p class="tags">${legacy(h)}, ${record(h.rec)}, generation ${h.gen}</p></div></div>
+   <p class="dim">Starts you ${p.start} overall higher${p.cash?` with ${cash(p.cash)} from his savings`:''}. Drills ${p.drills.map(plain).join(', ')} better.${p.moves.length?` Teaches ${p.moves.map(k=>M.moves[k].name.toLowerCase()).join(', ')} in one session.`:''} Calls advice in fights, right about ${Math.round(p.right*100)}% of the time.</p>`;
+}
+// The end of the road: what he did, and who is next
+function farewell(c){
+  const lvl=C.coachLevel(c),h={...c,rec:c.rec,defenses:c.most||0};
+  return `<div class="card on"><h4>${esc(c.me.name)} retires<b>${C.age(c)}</b></h4><p>${legacy(h)}. ${record(c.rec)}. Best overall ${Math.max(c.best||0,M.overall(C.me(c)))}.</p><p class="tags">Career earnings ${cash(c.earned.purse+c.earned.sponsor)}. ${C.plusOpen(save)?` He will be a level ${lvl} coach.`:''}</p></div>
+   <p>${C.plusOpen(save)?'The gloves come off, but he is not done. Find him a fighter and he takes the corner.':'The gloves come off. His name goes on the wall, but Dom still has the belt. Beat him to unlock New Game Plus, and your retired fighters can coach.'}</p>
+   ${btn('cretire','retire','yes',C.plusOpen(save)?'Become the coach':'Start the next career',{cls:'go'})}`;
+}
 function create(){
-  const looks=C.playable(save);
-  return `<h2>Start a career</h2><p>You start at the bottom of a 15-man division with ${cash(500)}, a free gym and no sponsors.</p>
+  const looks=C.playable(save).filter(l=>l.open),me=C.skinOf(draft);
+  return `<h2>Start a career</h2><p>You start at the bottom of ${C.SIZE===18?'an':'a'} ${C.SIZE}-man division with ${cash(500)}, a free gym and no sponsors. Every career gets a new set of opponents. Beat the named fighters among them to unlock them in Fight Now.</p>
+   <div class="card on roll">${face(me.id)}<div><h4>${esc(draft.name||me.name)}</h4><p class="tags">“${esc(draft.nick||'The Prospect')}”${draft.face!=null?', '+me.home:''}</p></div></div>
+   ${btn('croll','roll','all','Random fighter<small>New face, name and style</small>',{cls:'go2'})}
+   <div class="g2">${btn('crface','roll','face','New face only')}${btn('crname','roll','name','New name only')}</div>
+   ${C.plusOpen(save)&&save.hall.length?`<div class="g2">${btn('cplus','coach',Math.max(0,draft.coach),'New Game Plus<small>Coached, tougher division</small>',{on:draft.coach>=0})}${btn('cfresh','coach',-1,'Normal career<small>On your own</small>',{on:draft.coach<0})}</div>${draft.coach<0?'':`<h3>Your coach</h3>${coachCard(save.hall[draft.coach]||save.hall[0])}${save.hall.length>1?`<div class="g3">${save.hall.map((h,i)=>btn('co-'+i,'coach',i,`${face(C.skinOf(h).id)}${esc(last(h))}<small>Level ${h.lvl}</small>`,{on:draft.coach===i})).join('')}</div>`:''}`}`:C.plusOpen(save)?'<p class="dim">New Game Plus is unlocked. Finish a career and that fighter can coach the next one.</p>':'<p class="dim">Beat Dom for the belt to unlock New Game Plus, where your retired fighters coach the next one.</p>'}
    <h3>Fighting style</h3>
    ${M.specs.map(sp=>`<p class="dim">${sp}</p><div class="g3">${C.STYLES.filter(s=>s[1]===sp).map(([s])=>btn('cy-'+s.replace(/\W/g,''),'style',s,s==='Submission'?'Submission ace':s,{on:draft.style===s})).join('')}</div>`).join('')}
-   <h3>Look</h3>
-   <div class="looks">${looks.map(l=>btn('cb-'+l.id,'base',l.id,`${face(l.id)}${l.open?last(C.template(l.id)):'Locked'}`,{on:draft.base===l.id,off:!l.open})).join('')}</div>
-   ${looks.some(l=>!l.open)?'<p class="dim">Beat Dom in career to unlock his look.</p>':''}
-   <label>Name<input id="cname" maxlength="22" autocomplete="off" autocapitalize="words" placeholder="${esc(C.template(draft.base).name)}" value="${esc(draft.name)}"></label>
+   <h3>Or wear a fighter you have unlocked</h3>
+   <div class="looks">${looks.map(l=>btn('cb-'+l.id,'base',l.id,`${face(l.id)}${last(C.template(l.id))}`,{on:draft.face==null&&draft.base===l.id})).join('')}</div>
+   <label>Name<input id="cname" maxlength="22" autocomplete="off" autocapitalize="words" placeholder="${esc(me.name)}" value="${esc(draft.name)}"></label>
    <label>Nickname<input id="cnick" maxlength="22" autocomplete="off" autocapitalize="words" placeholder="The Prospect" value="${esc(draft.nick)}"></label>
    ${btn('cstart','start','','Start career',{cls:'go'})}
    ${btn('cquick','quick','','Back to quick fight',{cls:'quiet'})}`;
 }
 const head=c=>`${news?`<div class="news" role="status">${news.map(n=>`<p>${esc(n)}</p>`).join('')}</div>`:''}
-   <div class="top"><div><h2>${esc(c.me.name)}</h2><p>${record(c.rec)}${c.streak>1?', '+c.streak+' wins in a row':''}${c.defenses?', '+c.defenses+' title defense'+(c.defenses>1?'s':''):''}</p><p class="money">${cash(c.money)}</p></div><b>${C.rankName(C.rank(c))}</b></div>`;
+   <div class="top"><div><h2>${esc(c.me.name)}</h2><p>${record(c.rec)}${c.streak>1?', '+c.streak+' wins in a row':''}${c.defenses?', '+c.defenses+' title defense'+(c.defenses>1?'s':''):''}</p><p class="dim">Age ${C.age(c)}, ${C.left(c)} fight${C.left(c)===1?'':'s'} left${c.coach?', coached by '+esc(last(c.coach)):''}</p><p class="money">${cash(c.money)}</p></div><b>${C.rankName(C.rank(c))}</b></div>`;
+// What you know about the man you picked
+function scout(f){
+  const look=M.looks?.cast[f.id]||f,read=M.TENDS.map(k=>[k,M.tend(f,k)-50]).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1])).slice(0,2).map(([k,v])=>M.habits[k][v>0?0:1]).join('. ')+'.';
+  const kit=(f.kit||[]).filter(k=>M.knows({sub:f.sub,kit:f.kit},k)).map(k=>M.moves[k].name).join(', ');
+  return `<div class="card"><h4>${esc(f.name)}<b>${M.overall(f)}</b></h4><p class="tags">“${esc(f.nick)}”, ${f.tag.toLowerCase()} from ${esc(look.home||'parts unknown')}</p><p>${esc(look.bio||'')}</p><p class="tags">${read}${kit?' Carries: '+kit+'.':''}${f.sigName?` Signature: ${esc(f.sigName)} (${M.moves[f.sigs[0]].name.toLowerCase()}).`:''}</p></div>`;
+}
 function fightTab(c){
   const of=C.offers(c),foe=C.fighter(c.bout?.opp||c.pick,c),wear=Object.entries(c.wear).filter(x=>x[1]>=1),o=of.find(o=>o.id===c.pick);
+  if(C.done(c))return head(c)+farewell(c);
   if(C.needsContract(c)&&!c.bout)return head(c)+`<h3>You hold the belt. Pick your contract.</h3>${C.contracts.map(k=>`<div class="card on"><h4>${k.name}<b>${cash(k.show+k.hype*c.hype)}</b></h4><p>${k.note}.</p><p class="tags">${k.fights} fights, plus ${cash(k.win)} for every win</p>${btn('ck-'+k.id,'contract',k.id,'Sign it',{cls:'go2'})}</div>`).join('')}`;
   const p=c.bout?.purse||C.purse(c,o),sp=c.sponsors.reduce((t,x)=>t+x.pay,0);
   return head(c)+`${c.bout?`<p>You are in a fight with ${esc(foe.name)}. It picks up at round ${(c.bout.s?.round||0)+1}.</p>`:`
    <h3>Pick your next fight</h3>
-   ${of.map(o=>{const f=C.fighter(o.id,c),h=c.h2h[o.id];return btn('cf-'+o.id,'pick',o.id,`<b>${o.rank===0?'C':'#'+o.rank}</b><span>${esc(f.name)}<small>${f.tag}${h?', you are '+record(h)+' against him':''}</small></span><em>${o.title?'Title fight<br>':o.rival?'Rival<br>':''}${C.outlook(c,o.id)}</em>`,{on:c.pick===o.id,cls:'foe'})}).join('')}`}
+   ${of.map(o=>{const f=C.fighter(o.id,c),h=c.h2h[o.id];return btn('cf-'+o.id,'pick',o.id,`<b>${o.rank===0?'C':'#'+o.rank}</b>${face(o.id)||'<span></span>'}<span>${esc(f.name)}<small>${f.tag}${h?', you are '+record(h)+' against him':f.record?', '+f.record.join('-'):''}</small></span><em>${o.boss?'<i>Unlocks him</i><br>':''}${o.title?'Title fight<br>':o.rival?'Rival<br>':''}${C.outlook(c,o.id)}</em>`,{on:c.pick===o.id,cls:'foe'})}).join('')}`}
+   ${scout(foe)}
    <div class="card"><h4>${p.name}${c.contract?`<b>${c.contract.left} left</b>`:''}</h4><div class="purse"><span>To show up</span><b>${cash(p.show)}</b><span>To win</span><b>+${cash(p.win)}</b><span>To finish him</span><b>+${cash(p.finish)}</b><span>Sponsors</span><b class="money">+${cash(sp)}</b></div></div>
    ${!c.bout&&c.camp?`<p>You still have ${c.camp} training session${c.camp>1?'s':''} in the Gym tab.</p>`:''}
    ${!c.bout&&c.sponsors.length<C.SPONSOR_SLOTS&&C.sponsorOffers(c).length?'<p>You have an open sponsor slot in the Money tab.</p>':''}
@@ -62,10 +90,10 @@ function gymTab(c){
   const g=C.gym(c.gym),busy=!!c.bout;
   return head(c)+`<div class="card on"><h4>${g.name}<b>${g.dues?cash(g.dues)+' a camp':'Free'}</b></h4><p>${g.line}</p><p class="tags">${g.city}. ${g.spec}. Can take you to about ${g.level} overall.</p></div>
    <h3>Training camp: ${c.camp} session${c.camp===1?'':'s'} left</h3>
-   <div class="g2">${g.drills.map(k=>{const d=C.drills[k],p=C.preview(c,k),n=c.did.filter(x=>x===k).length;return btn('cd-'+k,'train',k,`${d.name}${n?' x'+n:''}<small>${d.note}</small><small>${p.ok?p.text+(g.boost[k]?', specialty':''):p.why}</small>`,{off:busy||c.camp<1||!p.ok})}).join('')}</div>
+   <div class="g2">${g.drills.map(k=>{const d=C.drills[k],p=C.preview(c,k),n=c.did.filter(x=>x===k).length;return btn('cd-'+k,'train',k,`${d.name}${n?' x'+n:''}<small>${d.note}</small><small>${p.ok?p.text+(g.boost[k]?', specialty':'')+(C.coached(c,k)>1?', coach':''):p.why}</small>`,{off:busy||c.camp<1||!p.ok})}).join('')}</div>
    <h3>Techniques taught here</h3>
-   <p class="dim">Two sessions each. Yours for life once learned. Fill your slots in the Fighter tab.</p>
-   <div class="g2">${C.lessons(c).map(l=>btn('cl-'+l.id,'learn',l.id,`${M.moves[l.id].name}${['punch','kick'].includes(M.typeOf(l.id))?tell(l.id):''}<small>${l.state==='known'?'Learned':l.state==='locked'?l.why:l.done?`${l.done} of ${l.need} sessions done`:{strike:M.moves[l.id].area==='head'?'Strike to the head':M.moves[l.id].area==='legs'?'Kick to the legs':'Strike to the body',grapple:'Takedown',sub:'Submission'}[M.moves[l.id].kind]}</small>`,{off:busy||l.state!=='ready'||c.camp<1})).join('')}</div>
+   <p class="dim">Two sessions each${c.coach?', one if your coach knew it':''}. Yours for life once learned. Fill your slots in the Fighter tab.</p>
+   <div class="g2">${C.lessons(c).map(l=>btn('cl-'+l.id,'learn',l.id,`${M.moves[l.id].name}${l.coach?' (coach)':''}${['punch','kick'].includes(M.typeOf(l.id))?tell(l.id):''}<small>${l.state==='known'?'Learned':l.state==='locked'?l.why:l.done?`${l.done} of ${l.need} sessions done`:{strike:M.moves[l.id].area==='head'?'Strike to the head':M.moves[l.id].area==='legs'?'Kick to the legs':'Strike to the body',grapple:'Takedown',sub:'Submission'}[M.moves[l.id].kind]}</small>`,{off:busy||l.state!=='ready'||c.camp<1})).join('')}</div>
    <h3>Other gyms</h3>
    ${C.gyms.filter(x=>x.id!==c.gym).map(x=>{const own=c.joined.includes(x.id),cost=C.gymCost(c,x.id),can=c.money>=cost;return `<div class="card"><h4>${x.name}<b>${['Free','Local','Pro','Elite'][x.tier]}</b></h4><p>${x.line}</p><p class="tags">${x.city}. ${x.spec}. ${x.sessions} sessions a camp, up to about ${x.level} overall.</p><p class="tags">Teaches ${x.moves.map(k=>M.moves[k].name.toLowerCase()+(c.kit.includes(k)?' (known)':'')).join(', ')}.</p>
      ${btn('cg-'+x.id,'gym',x.id,`${own?'Move back':'Join'}${cost?' for '+cash(cost):''}<small>${x.join&&!own?cash(x.join)+' to join, then '+cash(x.dues)+' a camp':x.dues?cash(x.dues)+' a camp':'Always free'}</small>`,{off:busy||!can})}${can?'':`<p class="tags">You need ${cash(cost-c.money)} more.</p>`}</div>`}).join('')}`;
@@ -113,14 +141,15 @@ function meTab(c){
    <h3>Ratings</h3>
    <div class="st">${rows.map(([n,v])=>`<span>${n}</span><i><u style="width:${v}%"></u></i><span>${Math.floor(v)}</span>`).join('')}</div>
    <h3>Rankings</h3>
-   <table>${c.ladder.map((id,i)=>`<tr${id==='me'?' style="color:var(--gold)"':''}><td>${C.rankName(i)}</td><td style="text-align:left">${id==='me'?esc(c.me.name):esc(C.fighter(id,c).name)}</td><td>${c.h2h[id]?record(c.h2h[id]):''}</td></tr>`).join('')}</table>
+   <table>${c.ladder.map((id,i)=>`<tr${id==='me'?' style="color:var(--gold)"':''}><td>${C.rankName(i)}</td><td style="text-align:left">${faceOf(c,id)}${id==='me'?esc(c.me.name):esc(C.fighter(id,c).name)}${C.locked(c,id)?' <small class="lock">Unlock</small>':''}</td><td>${c.h2h[id]?record(c.h2h[id]):''}</td></tr>`).join('')}</table>
    ${c.log.length?`<h3>Fight history</h3><table>${c.log.map(l=>`<tr><td style="color:${l.res==='W'?'var(--gold)':l.res==='L'?'var(--red)':'#fff'}">${{W:'Win',L:'Loss',D:'Draw'}[l.res]}</td><td style="text-align:left">${esc(l.opp)}${l.title?', title fight':''}</td><td>${esc(l.method)}, R${l.round}</td></tr>`).join('')}</table>`:''}
+   ${C.fights(c)>=C.EARLY&&!c.bout?btn('cretire','retire',quit?'yes':'ask',quit?'Tap again to retire for good':C.plusOpen(save)?'Retire and coach the next one':'Retire early',{cls:quit?'warn':''}):''}
    ${btn('cerase','erase','',erase?'Tap again to erase this career':'Start over',{cls:erase?'warn':'quiet'})}`;
 }
 
 function act(a,v){
   const c=save.career,top=()=>{$('career').scrollTop=0};
-  if(a!=='erase')erase=false;
+  if(a!=='erase')erase=false;if(a!=='retire')quit=false;
   if(a==='open'){news=null;tab='fight';T.show('career');top();return}
   if(a==='hub'){
     const r=T.G.report;
@@ -128,9 +157,10 @@ function act(a,v){
     T.G.report=null;tab='fight';T.show('career');top();return}
   if(a==='quick'){T.show('menu');return}
   if(a==='tab'){tab=v;news=null;build=null;draw();top();return}
-  if(a==='base')draft.base=v;
-  if(a==='style')draft.style=v;
-  if(a==='start'){if(!C.start(save,draft))return;tab='fight';news=['Welcome to the division.','Sign a sponsor in the Money tab, train in the Gym tab, then pick a fight.'];store();draw();top();return}
+  if(a==='base'){draft.base=v;draft.face=null}
+  if(a==='roll'){const n=roll();if(v==='all')draft={...n,coach:draft.coach};if(v==='face'){draft.face=n.face;draft.base=null}if(v==='name'){draft.name=n.name;draft.nick=n.nick}}
+  if(a==='style')draft.style=v;if(a==='coach')draft.coach=+v;
+  if(a==='start'){if(!C.start(save,draft))return;tab='fight';news=['Welcome to the division.',...(save.career.coach?[`Coach ${last(save.career.coach)} is in your corner. The division remembers him, so nobody will take you lightly.`]:[]),'Sign a sponsor in the Money tab, train in the Gym tab, then pick a fight.'];store();draw();top();return}
   if(c){
     if(a==='pick'&&!c.bout)c.pick=v;
     if(a==='train')C.train(c,v);
@@ -146,7 +176,8 @@ function act(a,v){
       if(v==='open')build=c.sig?{type:M.typeOf(c.sig.move),move:c.sig.move,name:c.sig.name}:{type:'punch',move:null,name:''};
       else{if(v==='save'&&C.setSig(c,build.move,build.name))news=[`${c.sig.name} is your signature.`];build=null}
     }
-    if(a==='erase'){if(erase){save.career=null;erase=false;news=null;top()}else erase=true}
+    if(a==='retire'){if(v!=='yes'){quit=true}else if(C.retire(save)){quit=false;draft=roll();tab='fight';news=null;store();draw();top();return}}
+    if(a==='erase'){if(erase){save.career=null;draft=roll();erase=false;news=null;top()}else erase=true}
     if(a==='fight'){
       const seed=(Math.random()*2**31)|0;let s=c.bout?.s?JSON.parse(JSON.stringify(c.bout.s)):null;
       if(!s){if(c.bout){c.pick=c.bout.opp;c.bout=null}s=C.book(c,seed)}

@@ -76,6 +76,14 @@ The uppercut and overhand now have three specialist versions each, in `versions`
 
 Draw `upshovel` and `overdrop` first. They look the least like the clips they borrow.
 
+## Made fighters, unlocks and coach mode (24 December)
+
+- **`local/game/maker.js`** builds random fighters from your pieces in `looks.js`: 11 skin ramps, 18 hair colors, 20 shorts, 14 cuts, 8 beards, 3 accessories. **Anything you add to `cuts` or `jaw` in `looks.js` can go straight into the mix:** tell me the key, or add it to `cuts` or `beards` at the top of `maker.js`.
+- A made fighter carries `look` on his record. `MMA.looks.meet(f)` registers it. His frame (shoulders and shorts emblem) is rolled apart from his hair through `look.frame`.
+- **Most wanted art:** more haircuts, beards and shorts emblems, since each one multiplies the variety. Then a coach portrait (older face, towel or cap over the same head), a retirement scene, and an "unlocked" card for a beaten boss.
+- Locked fighters in Fight Now show your portrait as a silhouette (`.shut` at the end of `style.css`).
+- When you merge your main menu, keep both routes: Fight Now only offers open fighters.
+
 ## Your files I changed
 
 - `ringside/build.py` and `more.js`: the page no longer packs the recolored sheets for renn, dunmo, callo and quill, because `looks.js` draws them live. The files stay in the repo. This took the page from 16 MB to under 9 MB.
