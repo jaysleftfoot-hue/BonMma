@@ -8,6 +8,15 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 
 **Current focus (from Alex): career mode.** It is on and playable. See `CAREER-PLAN.md`.
 
+## Round clock (from Alex, 24 December, 17:30)
+
+**A round is one real minute of action, with the clock ticking from 5:00 to 0:00.** Decisions and pauses freeze it. `M.ROUND_REAL` in `ui.js` sets the length.
+
+- `M.pace` shares each exchange's time between its clips, using the waits in your `motionTiming`. You can still tune those freely: the round stays a minute. Clips play at 0.72 to 1.3 times your timing.
+- Leftover time on the feet shows your `circle` track. Knockout timing is unchanged.
+- `hud.js` draws the digits in `fightClock`, inside `#hudclock`, so they tick without redrawing the panel. Please keep that id.
+- `ringside/clocktest.cjs` checks it.
+
 ## Your v28 is merged (24 December, 17:30)
 
 Everything in PR #2 is in `main` apart from one item: tabbed Quick Fight, compact fight controls, strike blending, `motionTiming`, shorter submission banner.

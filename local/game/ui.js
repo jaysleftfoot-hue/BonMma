@@ -8,6 +8,15 @@ M.motionTiming=(e,next)=>{
  const linked=e.flow||next?.flow||next?.parry||e.parry||e.kind==='def';
  return {wait:e.kind==='big'?690:linked?365:490,clip:e.kind==='big'?900:linked?690:820,blend:130};
 };
+// ROUND CLOCK. A five-minute round plays in ROUND_REAL milliseconds of action. The player's decisions and pauses are not counted.
+// Each exchange gets the real time its game seconds are worth, plus or minus whatever the round is ahead or behind.
+M.ROUND_REAL=60000;
+M.pace=(clock,spent,waits)=>{
+ const budget=(300-clock)/300*M.ROUND_REAL-spent,sum=waits.reduce((a,b)=>a+b,0);
+ if(!sum)return {speed:1,rest:Math.max(0,budget)};
+ const speed=Math.max(.72,Math.min(1.3,budget/sum));       // never rushed past reading, never slow motion
+ return {speed,rest:Math.max(0,budget-sum*speed)};
+};
 const $=i=>document.getElementById(i),last=f=>f.name.split(' ').pop();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const cash=n=>(n<0?'-':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');
@@ -123,7 +132,7 @@ function menu(){
 
 const names={range:'On the feet',clinch:'In the clinch',guard:'guard',side:'side control',mount:'full mount',back:'back control'};
 function hud(){
-  const s=G.s,v=view||{...s,f:s.f};
+  const s=G.s,v={...(view||s)};if(shown!=null)v.clock=Math.ceil(shown);
   for(const i of [0,1]){const f=v.f[i];$('v'+i).innerHTML=`<b>${last(s.f[i])}${f.stun?' (hurt)':''}</b>`+[['head','Head'],['body','Body'],['legs','Legs'],['stam','Gas']]
     .map(([k,n])=>`<p class="${k==='stam'?'st':f[k]<35?'low':''}">${n}<i><u style="width:${f[k]}%"></u></i></p>`).join('')}
   $('clock').innerHTML=`${mmss(v.clock)}<small>Rd ${v.round||1} of ${s.rounds}</small>`;
@@ -159,9 +168,26 @@ function buttons(){
    <p class="opt" style="color:var(--dim)">${M.tempos[P.tempo].note}</p>
    <button class="go" id="bell">Start round ${s.round+1}</button>`;
 }
-function fight(){view=null;acts=[];hud();buttons();logAll();if(G.s.phase==='fight')live()}
+function fight(){view=null;shown=null;acts=[];hud();buttons();logAll();if(G.s.phase==='fight')live()}
 
 const wait=ms=>rush?Promise.resolve():new Promise(r=>{const t=setTimeout(done,ms);function done(){clearTimeout(t);skip=null;r()}skip=done});
+// What the clock on screen reads, and the action time this round has used
+let shown=null,spent=0;
+// Let ms of action play. Pausing holds it. drain is how many game seconds come off the clock meanwhile
+const play=(ms,drain=0)=>rush?Promise.resolve():new Promise(r=>{
+  let left=ms,then=performance.now(),t;
+  const beat=()=>{
+    const now=performance.now(),dt=Math.min(250,now-then);then=now;
+    if(!paused){
+      const part=Math.min(1,dt/Math.max(1,left));left-=dt;spent+=dt;
+      if(drain&&shown!=null){const cut=drain*part;drain-=cut;const was=Math.ceil(shown);shown-=cut;if(Math.ceil(shown)!==was)tickClock()}
+    }
+    if(left<=0)done();else t=setTimeout(beat,Math.min(40,left));
+  };
+  function done(){clearTimeout(t);skip=null;r()}
+  skip=done;t=setTimeout(beat,Math.min(40,ms));
+});
+function tickClock(){const el=$('hudclock');if(el)el.innerHTML=fightClock(Math.ceil(shown))}
 const unpaused=async()=>{while(paused&&!rush)await new Promise(r=>setTimeout(r,120))};
 async function ring(){
   if(busy)return;busy=true;const current=G.s,plan={...G.plan};const bell=$('bell');if(bell)bell.disabled=true;
@@ -169,7 +195,7 @@ async function ring(){
   const s=G.s,p=M.planAI(s,1),call=M.startRound(s,plan,p);
   add({text:`Round ${s.round}. ${last(s.f[1])} comes out ${M.tempos[p.tempo].name.toLowerCase()}, and wants it ${{feet:'on the feet',clinch:'in the clinch',ground:'on the ground'}[p.area]}.`,who:1,kind:'call'});
   add({text:call,who:s.edge??0,kind:'info'});
-  rush=paused=false;ask=null;view=null;acts=[];hud();buttons();$('log').scrollTop=1e6;live();
+  rush=paused=false;shown=null;ask=null;view=null;acts=[];hud();buttons();$('log').scrollTop=1e6;live();
 }
 // Career coach: a word from the corner before a round and at every decision
 let tip=null,planTip=null;
@@ -194,7 +220,8 @@ const note=(t,who)=>{if(t)add({text:t,who,kind:'call2',t:mmss(G.s.clock)})};
 // The live loop: one exchange at a time until the horn or a finish
 async function live(){
   if(busy)return;busy=true;const s=G.s;
-  await wait(1500);
+  await wait(1200);
+  shown=rush?null:s.clock;spent=(300-s.clock)/300*M.ROUND_REAL;
   while(s.phase==='fight'){
     await unpaused();if(G.s!==s)return;
     let events;
@@ -224,10 +251,16 @@ async function live(){
     buttons();if(stop)$('log').scrollTop=1e6;
     events=M.step(s,M.think(s,0),M.think(s,1));
     }
+    // Share this exchange's real time between its moments
+    const silent=(e,prev)=>['info','bell'].includes(e.kind)||e.kind==='big'&&!e.pose&&!e.view.sub&&!/is DOWN!/.test(e.text)&&prev?.pos===e.view.pos;
+    const waits=events.map((e,i)=>silent(e,i?events[i-1].view:view)||e.kind==='end'?0:M.knockoutBeat?.(e,events[i+1],s.result)?M.koDuration.impact:M.motionTiming(e,events[i+1]).wait);
+    const done=s.phase==='over',{speed,rest}=done?{speed:1,rest:0}:M.pace(s.clock,spent,waits),total=waits.reduce((a,b)=>a+b*speed,0)+rest,drop=(shown??s.clock)-s.clock;
+    const share=ms=>total?drop*ms/total:0;
     for(const [index,e] of events.entries()){
       await unpaused();if(G.s!==s)return;
       const motion=M.motionTiming(e,events[index+1]);
-      if(['info','bell'].includes(e.kind)||e.kind==='big'&&!e.pose&&!e.view.sub&&!/is DOWN!/.test(e.text)&&view?.pos===e.view.pos){view=e.view;hud();add({text:e.text,who:e.who,kind:e.kind,t:mmss(view.clock)});continue;}
+      motion.clip*=Math.min(1,speed);
+      if(silent(e,view)){view=e.view;hud();add({text:e.text,who:e.who,kind:e.kind,t:mmss(view.clock)});continue;}
       view=e.view;acts=[];
       if(e.pose)acts[e.who]=e.pose;
       if(['hit','big'].includes(e.kind)&&view.top==null&&e.pose)acts[1-e.who]='hurt';
@@ -235,12 +268,20 @@ async function live(){
       const koBeat=M.knockoutBeat?.(e,events[index+1],s.result);
       if(acts.event){acts.event.koBeat=koBeat;acts.event.motion=motion}
       hud();add({text:e.text,who:e.who,kind:e.kind,t:mmss(e.view.clock)});
-      const ms=koBeat?M.koDuration[koBeat]:e.kind==='end'?1800:motion.wait;
-      await wait(ms);
+      if(e.kind==='end'){if(shown!=null){shown=s.clock;tickClock()}await play(koBeat?M.koDuration[koBeat]:1800)}
+      else await play(waits[index]*speed,share(waits[index]*speed));
       if(G.s!==s)return;
     }
+    if(rest>30&&!rush){
+      // Time left over: on the feet one of them circles, on the mat they hold position
+      if(rest>650&&s.pos==='range'&&!s.f.some(f=>f.stun)&&s.phase==='fight'){
+        acts=[];acts.event={action:'circle',who:s.n%2,kind:'move',pos:'range',top:null,text:'',motion:{clip:rest,blend:130}};hud();
+      }
+      await play(rest,share(rest));if(G.s!==s)return;
+    }
+    if(shown!=null&&!done){shown=rush?null:s.clock;hud()}
   }
-  busy=rush=false;ask=null;
+  busy=rush=false;ask=null;shown=null;
   const n=i=>{const r=s.f[i].rs[s.f[i].rs.length-1];return `${last(s.f[i])} landed ${r.landed}${r.td?`, ${r.td} takedown${r.td>1?'s':''}`:''}${r.kd?`, ${r.kd} knockdown${r.kd>1?'s':''}`:''}`};
   if(s.phase==='plan')keep();
   if(s.phase==='plan')add({text:`${n(0)}. ${n(1)}.`,who:0,kind:'info'});

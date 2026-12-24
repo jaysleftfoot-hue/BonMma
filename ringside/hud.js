@@ -1,17 +1,11 @@
 // Pure SVG renderer. Coordinates are shared by both corners, with text kept upright.
-function fightPanel(fighters,view,rounds,previous){
- const red='#ff6269',blue='#62c7ff',gold='#ffda56',white='#f8f9ff'
- const escape=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
- const clamp=n=>Math.max(0,Math.min(100,Math.round(n)||0))
- const rect=(x,y,w,h,color,attr='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color}" ${attr}/>`
- const type=(str,x,y,size,color,anchor='middle',weight=700)=>`<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${color}" font-size="${+(size*1.5).toFixed(1)}">${escape(str)}</text>`
- const clock=Math.max(0,Math.floor(view.clock)),time=Math.floor(clock/60)+':'+String(clock%60).padStart(2,'0')
- const round=view.round||1
- let svg=rect(0,0,400,86,'#10141e'),desc=[time+' remaining, round '+round+' of '+rounds]
+// Only the digits, so the round clock can tick without redrawing the panel
+function fightClock(value){
+ const clock=Math.max(0,Math.floor(value)),time=Math.floor(clock/60)+':'+String(clock%60).padStart(2,'0'),white='#f8f9ff'
+ const rect=(x,y,w,h,color)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color}" />`
+ let svg=''
  // Chunky timer digits drawn as pixels, independent of the platform font.
  const digits=['0e11131519110e','040c040404040e','0e11010204081f','1e01010e01011e','02060a121f0202','1f10101e01011e','0e10101e11110e','1f010204080808','0e11110e11110e','0e11110f01010e']
- svg+='<path d="M150 0H250L240 21V72L248 86H152L160 72V21Z" fill="#060910"/>'
- svg+=type('RD '+round+' / '+rounds,200,19,12,'#ffdf79')
  let x=172
  for(const c of time){
   const col=clock<=10?'#ff8075':white
@@ -21,6 +15,20 @@ function fightPanel(fighters,view,rounds,previous){
   })
   x+=17
  }
+ return svg
+}
+function fightPanel(fighters,view,rounds,previous){
+ const red='#ff6269',blue='#62c7ff',gold='#ffda56',white='#f8f9ff'
+ const escape=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+ const clamp=n=>Math.max(0,Math.min(100,Math.round(n)||0))
+ const rect=(x,y,w,h,color,attr='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color}" ${attr}/>`
+ const type=(str,x,y,size,color,anchor='middle',weight=700)=>`<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${color}" font-size="${+(size*1.5).toFixed(1)}">${escape(str)}</text>`
+ const clock=Math.max(0,Math.floor(view.clock)),time=Math.floor(clock/60)+':'+String(clock%60).padStart(2,'0')
+ const round=view.round||1
+ let svg=rect(0,0,400,86,'#10141e'),desc=[time+' remaining, round '+round+' of '+rounds]
+ svg+='<path d="M150 0H250L240 21V72L248 86H152L160 72V21Z" fill="#060910"/>'
+ svg+=type('RD '+round+' / '+rounds,200,19,12,'#ffdf79')
+ svg+='<g id="hudclock">'+fightClock(clock)+'</g>'
  for(let i=0;i<rounds;i++)svg+=rect(200-rounds*5+i*10+1,66,8,4,i+1===round?gold:i+1<round?'#adb5c7':'#3c4354')
  for(let side=0;side<2;side++){
   const f=view.f[side],color=side?blue:red,m=x=>side?400-x:x
