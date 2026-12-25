@@ -51,6 +51,7 @@ def script(m):
  if n=='sprites.js':
   s=s.replace("off={guard:-1,side:5,mount:7,back:0}","off={guard:1,side:6,mount:8,back:0}").replace("w/2-d*6,76,d","w/2-(v.pos==='back'?d*6:0),76,-d").replace("v.pos==='side'?77:74","76")
   s=s.replace("acts[T]==='top'","['top','topPunch'].includes(acts[T])")
+ if n=='intro.js':s='MMA.voice='+(d/'voice'/'voice.json').read_text()+';\n'+s
  if n=='ui.js':
   s=s.replace("view=e.view;acts=[];", """view=e.view;acts=[];
       if(['grapple','sub'].includes(M.moves[e.action]?.kind)&&['miss','move','big'].includes(e.kind))acts.grab={action:e.action,who:e.who,landed:e.kind!=='miss'};

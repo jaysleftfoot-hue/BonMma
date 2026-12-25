@@ -1,6 +1,7 @@
 // FIGHT INTRO: Bon calls both corners before the first round, with Cheese the cat on his shoulder.
 // Everything you hear is made here with Web Audio: square waves, a triangle bass, noise, and a small formant voice.
-// There are no sound files. Setting: save.intro is 'sound', 'silent' or 'off'.
+// Bon's words and every name in the game are recorded clips in ringside/voice/voice.json, crunched to 8-bit here. A name
+// somebody types is not in there, so the small synthesizer voice says that one. Setting: save.intro is 'sound', 'silent' or 'off'.
 {
 const M=globalThis.MMA,T=globalThis.TOTT,$=i=>document.getElementById(i);
 
@@ -62,12 +63,12 @@ let ac=null,bus=null,hiss=null;
 const TUNE={mix:.8,steps:20,q:[7,11,13],amp:[1,.8,.5],rate:1,out:1.45};
 function crush(steps){const n=4096,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.round(x*steps)/steps}return c}
 function rig(ctx){
-  const out=ctx.createGain(),limit=ctx.createDynamicsCompressor(),echo=ctx.createDelay(1),back=ctx.createGain(),wet=ctx.createGain();
-  out.gain.value=.8;limit.threshold.value=-10;limit.ratio.value=8;limit.attack.value=.002;echo.delayTime.value=.19;back.gain.value=.28;wet.gain.value=.22;
-  out.connect(limit);out.connect(echo);echo.connect(back);back.connect(echo);echo.connect(wet);wet.connect(limit);const last=ctx.createGain();last.gain.value=.72;limit.connect(last);last.connect(ctx.destination);
+  const out=ctx.createGain(),main=ctx.createGain(),limit=ctx.createDynamicsCompressor(),echo=ctx.createDelay(1),back=ctx.createGain(),wet=ctx.createGain();
+  main.gain.value=.8;limit.threshold.value=-10;limit.ratio.value=8;limit.attack.value=.002;echo.delayTime.value=.19;back.gain.value=.28;wet.gain.value=.22;
+  out.connect(main);main.connect(limit);out.connect(echo);echo.connect(back);back.connect(echo);echo.connect(wet);wet.connect(main);const last=ctx.createGain();last.gain.value=.72;limit.connect(last);last.connect(ctx.destination);
   const len=ctx.sampleRate*2|0,b=ctx.createBuffer(1,len,ctx.sampleRate),d=b.getChannelData(0);let hold=0;
   for(let i=0;i<len;i++){if(i%3===0)hold=Math.random()*2-1;d[i]=hold}                     // sample-and-hold noise, like the old chips
-  return {ctx,out,noise:b};
+  return {ctx,out,main,noise:b,clips:new Map()};
 }
 const tone=(k,type,f,t,d,g)=>{const o=k.ctx.createOscillator(),a=k.ctx.createGain();o.type=type;o.frequency.value=f;a.gain.setValueAtTime(g,t);a.gain.setValueAtTime(g*.7,t+d*.5);a.gain.linearRampToValueAtTime(0,t+d);o.connect(a);a.connect(k.out);o.start(t);o.stop(t+d+.02)};
 function noise(k,f,t,d,g,type='bandpass',q=.8,swell=0){
@@ -118,17 +119,53 @@ function speak(k,line,t,mood=1){
   level(0,t+line.length-.04,.02);for(const o of [saw,sub,vib]){o.start(t);o.stop(t+line.length+.25)}
 }
 
+// ---- RECORDED VOICE ------------------------------------------------------------------------------------------------
+const VOICE=()=>M.voice||{};
+// The 8-bit part: hold each sample down to 8 kHz and keep only 32 levels, with finer steps for quiet sounds
+function chip(ctx,b){
+  const a=b.getChannelData(0),hold=Math.max(1,Math.round(b.sampleRate/8000));let top=.001,from=0,to=a.length;
+  for(let i=0;i<a.length;i++)top=Math.max(top,Math.abs(a[i]));
+  while(from<to&&Math.abs(a[from])<top*.03)from++;while(to>from&&Math.abs(a[to-1])<top*.02)to--;
+  from=Math.max(0,from-(b.sampleRate*.012|0));
+  const o=ctx.createBuffer(1,Math.max(1,to-from),b.sampleRate),d=o.getChannelData(0),env=[];
+  for(let i=0;i<d.length;i+=hold){let v=0,n=0;for(let j=i;j<i+hold&&j<d.length;j++){v+=a[from+j];n++}
+    v/=n*top;const c=Math.sign(v)*(Math.round(Math.abs(v)**.6*16)/16)**(1/.6);for(let j=i;j<i+n;j++)d[j]=c;
+    const e=i/b.sampleRate/.045|0;env[e]=Math.max(env[e]||0,Math.abs(v))}
+  return {buffer:o,env};
+}
+function load(k,keys){return Promise.all(keys.map(key=>new Promise(ok=>{
+  const v=VOICE()[key];if(!v||k.clips.has(key))return ok();
+  const raw=atob(v[0]),u=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)u[i]=raw.charCodeAt(i);
+  try{k.ctx.decodeAudioData(u.buffer,b=>{k.clips.set(key,chip(k.ctx,b));ok()},()=>ok())}catch{ok()}
+})))}
+function playClip(k,key,t){
+  const c=k.clips.get(key);if(!c)return false;
+  const s=k.ctx.createBufferSource(),f=k.ctx.createBiquadFilter(),g=k.ctx.createGain(),send=k.ctx.createGain();s.buffer=c.buffer;f.type='lowpass';f.frequency.value=6500;g.gain.value=1.15;send.gain.value=.25;
+  s.connect(f);f.connect(g);g.connect(k.main);g.connect(send);send.connect(k.out);s.start(t);return true;
+}
+// A line is a row of clips. Anything not recorded is planned for the synthesizer instead
+function line(parts){
+  let t=0;const segs=[],words=[];
+  for(const [key,text,held] of parts){
+    const v=VOICE()[key],back=plan(text+(held?'!!':'')),d=v?v[1]:back.length,ws=text.split(/\s+/),all=text.replace(/\s/g,'').length;let at=0;
+    segs.push({key:v?key:null,at:t,d,back});for(const w of ws){words.push({text:w,at:t+d*at/all});at+=w.length}
+    t+=d+.05;
+  }
+  return {segs,words,length:t};
+}
+function sayLine(k,l,t,mood){for(const s of l.segs)if(!(s.key&&playClip(k,s.key,t+s.at)))speak(k,s.back,t+s.at,mood)}
+
 // ---- SCRIPT ------------------------------------------------------------------------------------------------------
 function script(s){
-  const L=[{say:'Ladies and gentlemen!!',mood:1},{say:'I’m Bon, and this is Cheese!',mood:1.05,meow:true}];
-  if(s.rounds===5)L.push({say:'Five rounds, for the BonMMA title!',mood:1.05});
+  const L=[{key:'ladies',say:'Ladies and gentlemen!',mood:1},{key:'cheese',say:'I’m Bon, and this is Cheese!',mood:1.05,meow:true}];
+  if(s.rounds===5)L.push({key:'title',say:'Five rounds, for the BonMMA title!',mood:1.05});
   for(const i of [1,0]){
     const f=s.f[i],home=M.looks?.cast?.[f.id]?.home||f.home,parts=f.name.split(' '),end=parts.length>1?parts.pop():'',first=parts.join(' ');
-    L.push({say:`In the ${i?'blue':'red'} corner,`,who:i,note:[f.tag,home&&'from '+home].filter(Boolean).join(' '),mood:1});
-    L.push(end?{who:i,call:true,mood:1.16,say:`${first} ${f.nick} ${end}!!`,first,nick:f.nick,last:end}:{who:i,call:true,mood:1.16,say:`${f.nick} ${first}!!`,first:'',nick:f.nick,last:first});
+    L.push({key:i?'blue':'red',say:`In the ${i?'blue':'red'} corner,`,who:i,note:[f.tag,home&&'from '+home].filter(Boolean).join(' '),mood:1});
+    L.push(end?{who:i,call:true,mood:1.16,parts:[['f:'+first,first],['n:'+f.nick,f.nick],['l:'+end,end,1]],first,nick:f.nick,last:end}:{who:i,call:true,mood:1.16,parts:[['n:'+f.nick,f.nick],['l:'+first,first,1]],first:'',nick:f.nick,last:first});
   }
-  L.push({say:'Lock! the! cage!!',mood:1.22,close:true,meow:true});
-  return L.map(x=>({...x,line:plan(x.say)}));
+  L.push({key:'lock',say:'Lock the cage!',mood:1.22,close:true,meow:true});
+  return L.map(x=>({...x,line:line(x.parts||[[x.key,x.say]])}));
 }
 
 // ---- PICTURE -----------------------------------------------------------------------------------------------------
@@ -191,33 +228,33 @@ M.intro=function(s){
   app.appendChild(el);const cv=el.querySelector('canvas'),x=cv.getContext('2d'),box=el.querySelector('#callout'),sb=el.querySelector('#introsound');
   const label=()=>{sb.textContent=muted?'Sound off':'Sound on';sb.setAttribute('aria-pressed',!muted)};label();
   // Sound can only start from a tap, and this runs inside the tap on Fight
-  const wake=()=>{try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A()}ac.resume?.();if(!k){k=rig(ac);k.out.gain.value=muted?0:.8}}catch{k=null}};
+  const wake=()=>{try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A()}ac.resume?.();if(!k){k=rig(ac);k.main.gain.value=muted?0:.8}}catch{k=null}};
   wake();
   const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
   return new Promise(resolve=>{
     let over=false,n=-1,start=0,wait=1750,prev=performance.now(),clock=0;
-    const quiet=()=>{if(k){const o=k.out;o.gain.cancelScheduledValues(ac.currentTime);o.gain.setTargetAtTime(0,ac.currentTime,.03);setTimeout(()=>o.disconnect(),250);k=null}};
+    const quiet=()=>{if(k){const o=k.main;o.gain.cancelScheduledValues(ac.currentTime);o.gain.setTargetAtTime(0,ac.currentTime,.03);setTimeout(()=>o.disconnect(),250);k=null}};
     const hush=()=>{if(document.hidden)done()};
     const done=()=>{if(over)return;over=true;stop=null;document.removeEventListener('visibilitychange',hush);quiet();el.remove();resolve()};
     stop=done;document.addEventListener('visibilitychange',hush);
-    el.onclick=e=>{e.stopPropagation();if(e.target.closest('#introsound')){muted=!muted;M.introSetting(muted?'silent':'sound');wake();if(k)k.out.gain.setTargetAtTime(muted?0:.8,ac.currentTime,.02);label()}else if(e.target.closest('#introskip'))done()};
+    el.onclick=e=>{e.stopPropagation();if(e.target.closest('#introsound')){muted=!muted;M.introSetting(muted?'silent':'sound');wake();if(k)k.main.gain.setTargetAtTime(muted?0:.8,ac.currentTime,.02);label()}else if(e.target.closest('#introskip'))done()};
     const at=()=>ac?ac.currentTime+.04:0;
-    if(k){fanfare(k,at());crowd(k,at(),2.6,.09)}
+    if(k){load(k,cues.flatMap(c=>c.line.segs.map(v=>v.key)).filter(Boolean));fanfare(k,at());crowd(k,at(),2.6,.09)}
     const say=q=>{
       const words=q.line.words,all=q.call?`${q.first?`<b>${esc(q.first)}</b>`:''}<i>“${esc(q.nick)}”</i><strong>${esc(q.last)}!</strong>`:q.note?`<b>${esc(q.say)}</b><p>${esc(q.note)}</p>`:`<strong class="${q.close?'':'soft'}">${words.map(w=>`<span>${esc(w.text)}</span>`).join(' ')}</strong>`;
       box.className=q.who==null?'':q.who?'blue':'red';box.innerHTML=all;
       // Words land as he says them
       const parts=q.call?[...box.children]:q.note?[...box.children]:[...box.querySelectorAll('span')];
-      const lastAt=words.at(-1).at,nickAt=q.first?words[q.first.split(' ').length]?.at||0:0;
+      const segs=q.line.segs,lastAt=segs.at(-1).at,nickAt=q.first?segs[1].at:0;
       q.times=q.call?(q.first?[0,nickAt,lastAt]:[0,lastAt]):q.note?[0,.75]:words.map(w=>w.at);q.parts=parts;if(!still)parts.forEach(p=>p.style.visibility='hidden');
-      if(k){speak(k,q.line,at()+.05,q.mood);if(q.call){crowd(k,at()+lastAt,2.6,.2);sting(k,at()+q.line.length+.05,q.who===0)}if(q.meow)meow(k,at()+q.line.length+(q.close?.75:.1));if(q.close){sting(k,at()+q.line.length,true);bell(k,at()+q.line.length+.25)}if(n===0)crowd(k,at()+q.line.length-.6,1.8,.12)}
+      if(k){sayLine(k,q.line,at(),q.mood);if(q.call){crowd(k,at()+lastAt+.7,2.6,.16);sting(k,at()+q.line.length+.05,q.who===0)}if(q.meow)meow(k,at()+q.line.length+(q.close?.75:.1));if(q.close){sting(k,at()+q.line.length,true);bell(k,at()+q.line.length+.25)}if(n===0)crowd(k,at()+q.line.length-.6,1.8,.12)}
     };
     function frame(now){
       if(over)return;const dt=Math.min(100,now-prev);prev=now;clock+=dt;
       if(clock-start>=wait){n++;start=clock;if(n>=cues.length)return done();const q=cues[n];say(q);wait=q.line.length*1000+(q.call?1050:q.close?1500:q.meow?820:q.note?620:330)}
       const q=cues[n]||{},t=(clock-start)/1000;
       if(q.parts)q.parts.forEach((p,i)=>{if(t>=q.times[i])p.style.visibility=''});
-      const note=q.line?.notes.find(v=>t>=v.t&&t<v.t+v.d),open=note&&singable(note.p)?(note.hold||Math.floor(t*9)%2?2:1):0;
+      const seg=q.line?.segs.find(v=>t>=v.at&&t<v.at+v.d),env=seg&&k?.clips.get(seg.key)?.env[(t-seg.at)/.045|0],open=!seg?0:env==null?Math.floor(t*9)%3:env>.42?2:env>.12?1:0;
       const w=Math.min(180,Math.max(100,Math.round(82*(cv.clientWidth||112)/(cv.clientHeight||82))));if(cv.width!==w*2){cv.width=w*2;cv.height=164}
       const mew=q.meow?t-q.line.length-(q.close?.75:.1):-1,cat=mew>0&&mew<.62?(q.close?2:1):q.close&&mew>=.62?2:0;
       scene(x,w,s,n<0?{}:q,n<0?0:clock-start,open,still,cat);
@@ -226,5 +263,5 @@ M.intro=function(s){
     requestAnimationFrame(frame);el.querySelector('#introskip').focus({preventScroll:true});
   });
 };
-M.introArt={TUNE,announcer,scene,plan,sounds,script,rig,fanfare,crowd,sting,bell,speak,meow};
+M.introArt={TUNE,announcer,scene,plan,sounds,script,rig,fanfare,crowd,sting,bell,speak,meow,line,load,chip,sayLine};
 }

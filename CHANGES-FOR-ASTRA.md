@@ -19,7 +19,7 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 **A ring announcer introduces both corners in Quick Fight.** This is a test, so career does not have it yet. It is `local/game/intro.js`, called after `begin()`.
 
 - **The announcers are Bon and Cheese** (from Alex). Bon has short dark hair, a full beard, freckles, and a purple show jacket over a black V-neck. Cheese is a fluffy cream cat who rides on his shoulder and meows. Please polish them in `BON`, `CHEESE` and `announcer(pose, open, cat)`. They are drawn from a photo of a real person and his cat, so keep it friendly. The photo is not in the repo.
-- **All sound is made in code** with Web Audio: fanfare, crowd, bell and an 8-bit voice that can say any name. No audio files. Fix a name's pronunciation in `KNOWN`.
+- **Bon's voice is recorded:** six lines and every first name, nickname and last name, in `ringside/voice/voice.json` (Kokoro, Apache 2.0). `intro.js` turns the clips 8-bit as they play. **If you add or rename a fighter, run `ringside/voice/make_voice.py`.** Pronunciations are in `SAY` in that file. `introtest.cjs` fails if a name is missing. Music, crowd, bell and meow are still made in code.
 - **Setting:** Rules tab, Fight intro: sound, silent or off (`save.intro`).
 - `M.introFighter` in `more.js` draws one fighter alone. `ringside/introtest.cjs` checks the script and every name.
 
