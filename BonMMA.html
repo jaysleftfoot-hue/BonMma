@@ -4110,14 +4110,14 @@ function line(parts,whole){
   let t=0;const segs=[],words=[],W=whole&&VOICE()['w:'+whole];
   if(W){
     const at=[0,...W[2],W[1]];parts.forEach(([,text,held],i)=>{const ws=text.split(/\s+/),a=at[i],b=at[i+1];ws.forEach((w,j)=>words.push({text:w,at:a+(b-a)*.8*j/ws.length}))});
-    return {segs:[{key:'w:'+whole,at:0,d:W[1],back:plan(parts.map(p=>p[1]).join(' '))}],words,length:W[1]+.05};
+    return {segs:[{key:'w:'+whole,at:0,d:W[1],back:plan(parts.map(p=>p[1]).join(' '))}],words,length:W[1]+.05,starts:[0,...W[2]]};
   }
   for(const [key,text,held] of parts){
     const v=VOICE()[key],back=plan(text+(held?'!!':'')),d=v?v[1]:back.length,ws=text.split(/\s+/),all=text.replace(/\s/g,'').length;let at=0;
     segs.push({key:v?key:null,at:t,d,back});for(const w of ws){words.push({text:w,at:t+d*at/all});at+=w.length}
     t+=d+.05;
   }
-  return {segs,words,length:t};
+  return {segs,words,length:t,starts:segs.map(s=>s.at)};
 }
 function sayLine(k,l,t,mood){for(const s of l.segs)if(!(s.key&&playClip(k,s.key,t+s.at)))speak(k,s.back,t+s.at,mood)}
 
@@ -4242,7 +4242,7 @@ function play(s,write,name,result){
       box.className=q.who==null?'':q.who?'blue':'red';box.innerHTML=all;
       // Words land as he says them
       const parts=q.call?[...box.children]:q.note?[...box.children]:[...box.querySelectorAll('span')];
-      const segs=q.line.segs,lastAt=segs.at(-1).at,nickAt=q.first?segs[1].at:0;
+      const segs=q.line.segs,lastAt=q.line.starts.at(-1),nickAt=q.first?q.line.starts[1]:0;
       q.times=q.call?(q.first?[0,nickAt,lastAt,q.line.length]:[0,lastAt,q.line.length]):q.note?[0,.75]:words.map(w=>w.at);q.parts=parts;if(!still)parts.forEach(p=>p.style.visibility='hidden');
       if(k){sayLine(k,q.line,at(),q.mood);if(q.call){crowd(k,at()+lastAt+.7,2.6,.16);if(!q.finale)sting(k,at()+q.line.length+.05,q.who===0)}if(q.meow)meow(k,at()+q.line.length+(q.close?.75:.1));if(q.roll)drums(k,at()+q.line.length-.1,1.1);if(q.finale){fanfare(k,at()+q.line.length+.1);crowd(k,at()+q.line.length,4,.2)}if(q.close){sting(k,at()+q.line.length,true);bell(k,at()+q.line.length+.25)}if(n===0)crowd(k,at()+q.line.length-.6,1.8,.12)}
     };
@@ -4622,7 +4622,7 @@ function html(){
   <h3>Career</h3>${c?`<p>${T.esc(M.billed(c.me))}, ${C.rankName(r)}, ${T.cash(c.money)}, overall ${M.overall(C.me(c))}${busy?'. Finish the open fight first to change rank.':''}</p>
   <div class="g2">${btn('cash','Add $10,000')}${btn('rate','All ratings +5')}${btn('heal','Heal and refill camp')}${btn('boss','First boss calls me out',null,busy)}${btn('one','Move to #1',null,busy||r===1)}${btn('belt','Give me the belt',null,busy||c.belt)}${btn('goto','Open career')}</div>`:`${btn('newcareer','Start a test career')}`}
   <h3>Save</h3><div class="g2">${btn('restore','Restore my real save',null,!read(BACK))}${btn('wipe',D.wipe?'Tap again to erase':'Erase everything')}</div>
-  <p>Build ${'d37f145'||'local'}. Saves use ${Math.round(((read('tott.v1')||'').length+(read(BACK)||'').length)/102.4)/10} KB.</p>`;
+  <p>Build ${'759db26'||'local'}. Saves use ${Math.round(((read('tott.v1')||'').length+(read(BACK)||'').length)/102.4)/10} KB.</p>`;
 }
 function draw(){const el=$('dev');if(!el)return;const y=el.scrollTop;el.innerHTML=html();el.scrollTop=y}
 function open(){if($('dev'))return;D.note='';D.wipe=false;const el=document.createElement('section');el.id='dev';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dev menu');$('app').appendChild(el);draw();

@@ -15,5 +15,7 @@ for(const k of ['ladies','cheese','title','boss','blue','red','lock','f:Dom','l:
 for(const method of ['KO','TKO','Submission','DQ','Unanimous decision','Split decision','Majority decision','Split draw'])for(const t of [null,'new','still','plain'])for(const w of /draw/.test(method)?[null]:[0,1]){
  const s=M.create(M.roster[0].id,M.roster[3].id,t?5:3,4);s.result={winner:w,method,detail:'Cross',round:2,time:94}
  const q=A.verdict(s,t);assert(q.at(-1).finale&&q.at(-1).cody);for(const c of q)for(const g of c.line.segs)assert(g.key,method+' '+c.say);assert.equal(q.filter(c=>c.call).length,w==null?0:1);if(w!=null)assert.equal(q.at(-1).last,s.f[w].name.split(' ').pop())}
+// every part of a called name has its own moment, whether it is one take or three clips. A missing one froze the intro once
+for(const f of [...M.roster,require('./dom.js').fighter,M.maker.make({seed:5})]){const s=M.create(f,'vance',3,4),c=A.script(s).filter(q=>q.call)[1],t=c.line.starts;assert.equal(t.length,3,f.name);assert(t[0]===0&&t[1]>.2&&t[2]>t[1]+.2&&t[2]<c.line.length-.2,f.name+t);assert.equal(c.line.segs.length,f.made?3:1,f.name)}
 A.announcer(0,0);A.announcer(1,1);A.announcer(2,2)
 console.log('Intro verified.',n,'words pronounced, longest intro',longest.toFixed(1),'seconds')
