@@ -51,7 +51,7 @@ function meter(n,blue=false){
 function duel(name,x,y,max=100,fmt=String){
  return `<div class="duel"><strong class="${x>y?'ahead':''}">${fmt(x)}</strong>${meter(x*100/max)}<label>${name}</label>${meter(y*100/max,true)}<strong class="${y>x?'ahead':''}">${fmt(y)}</strong></div>`
 }
-const skills=[['Striking','psp','ppw','ksp','kpw','def'],['Takedowns','wre','tdd'],['Ground','gof','gdf','sub'],['Conditioning','chin','car']]
+const skills=[['Striking','psp','ppw','ksp','kpw','def'],['Takedowns','tsp','tpw','tdd'],['Ground','gof','gdf','sub'],['Conditioning','chin','car']]
 function tale(a,b){
  return tvTitle('Tale of the tape')+corners([a,b],[a,b].map(f=>esc(f.tag||f.style||'')))+
  `<div class="totals"><strong>${M.overall(a)}</strong><label>Overall</label><strong>${M.overall(b)}</strong></div>`+

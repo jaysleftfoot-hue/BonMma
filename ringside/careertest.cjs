@@ -59,6 +59,7 @@ assert.deepEqual([0,1,2,3].map(t=>Math.max(...C.gyms.filter(g=>g.tier===t).map(g
 // a career from before punch and kick had their own ratings keeps what it trained
 {const s=C.normalize({}),k=C.start(s,{base:'p-mann',name:'Before'}),b={...k.stats},t=k.stats;for(const z of ['psp','ppw','ksp','kpw'])delete t[z];Object.assign(t,{str:70+5.2+7+8,pow:70+5.2-2+10,spd:70+5.2+3+4});const n=C.normalize(clone(s)).career.stats;
  assert(!('str' in n)&&!('pow' in n)&&!('spd' in n));assert(Math.abs(n.psp-b.psp-6)<1.1&&Math.abs(n.ppw-b.ppw-10)<1.1&&n.ksp>b.ksp&&n.kpw>b.kpw,JSON.stringify([b,n]));assert.equal(n.def,b.def);stable(C.normalize(clone(s)))}
+{const s=C.normalize({}),k=C.start(s,{base:'brusk',name:'Shots',style:'Wrestler'})||C.start(s,{base:'p-mann',name:'Shots',style:'Wrestler'}),b={...k.stats},t=k.stats;delete t.tsp;delete t.tpw;t.wre=70-2.6+8+6;const n=C.normalize(clone(s)).career.stats;assert(!('wre' in n)&&Math.abs(n.tsp-b.tsp-6)<1.2&&Math.abs(n.tpw-b.tpw-6)<1.2,JSON.stringify([b,n]))}
 // preset combos in a save become single punches, slots and signature included
 {const s=C.normalize({}),k=C.start(s,{base:'p-mann',name:'Combo'});k.kit=['onetwo','jabover'];k.equip.punch=['onetwo','jabover'];k.sig={move:'onetwo',name:'Half Time'};k.learn={crossupper:1};const n=C.normalize(clone(s)).career;assert.deepEqual([n.kit,n.equip.punch,n.sig,n.learn],[['uppercut','overhand'],['uppercut','overhand'],{move:'cross',name:'Half Time'},{}])}
 // combination work trains fight IQ and hands together, and never lowers a high IQ

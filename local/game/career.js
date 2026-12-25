@@ -50,7 +50,7 @@ const fights=c=>c.rec[0]+c.rec[1]+c.rec[2],age=c=>21+Math.floor(fights(c)/2),lef
 const plusOpen=save=>!!save.unlocked?.includes('dom');
 // COACH MODE. A retired fighter goes on the wall (save.hall) and can coach any later career. What he achieved sets his level,
 // 1 to 5. He starts his man off better, drills what he was good at, teaches the moves he knew, and calls advice in fights.
-const specialty={Boxer:['striking','defence','combos'],Kickboxer:['kicks','defence','combos'],Brawler:['power','striking'],Wrestler:['wrestling','sprawl'],'Power wrestler':['wrestling','power'],Submission:['subs','mat'],'All-rounder':['combos','mat','defence']};
+const specialty={Boxer:['striking','defence','combos'],Kickboxer:['kicks','defence','combos'],Brawler:['power','striking'],Wrestler:['wrestling','sprawl'],'Power wrestler':['wrestling','sled','power'],Submission:['subs','mat'],'All-rounder':['combos','mat','defence']};
 const coachLevel=c=>c.titles?(c.defenses+(c.titles-1)*2>=3?5:4):c.rec[0]>=14?3:c.rec[0]>=8?2:1;
 const perks=h=>({level:h.lvl,start:h.lvl,iq:h.lvl*3,cash:h.cash,drills:specialty[h.style],boost:1+h.lvl*.1,moves:h.kit,right:.55+h.lvl*.07});
 function retire(save){
@@ -76,7 +76,8 @@ const drills={
  power:    {name:'Heavy bag',      note:'Punch and kick power',up:{ppw:1,kpw:.6}},
  defence:  {name:'Head movement',  note:'Feet defense, hands', up:{def:1,psp:.3}},
  kicks:    {name:'Pads and shins', note:'Kick speed and power',up:{ksp:1,kpw:.7}},
- wrestling:{name:'Takedowns',      note:'Takedowns, ground offense',up:{wre:1,gof:.6}},
+ wrestling:{name:'Shot entries',   note:'Shot speed, ground offense',up:{tsp:1,tpw:.4,gof:.6}},
+ sled:     {name:'Sled drives',    note:'Shot power, takedown def.',up:{tpw:1,tdd:.3}},
  sprawl:   {name:'Sprawls',        note:'TD defense, ground defense',up:{tdd:1,gdf:.6}},
  combos:   {name:'Combinations',   note:'Fight IQ, punch speed',up:{psp:.6},iq:3},
  subs:     {name:'Submissions',    note:'Jiu-jitsu',           up:{sub:1,gof:.3}},
@@ -96,7 +97,7 @@ const gyms=[
  {id:'shin',  tier:1,name:'Shin Street Kickboxing', city:'Rotterdam, NL',   spec:'Kickboxing',        join:900,dues:180,level:83,sessions:4,line:'Nobody here has felt their legs since 2019.',
   drills:['kicks','power','defence','cardio','recover'],boost:{kicks:1.5},moves:['teep','flyknee','upquick']},
  {id:'barn',  tier:1,name:'The Barn Wrestling Club',city:'Iowa, USA',       spec:'Wrestling',         join:900,dues:180,level:83,sessions:4,line:'It is an actual barn. The goat is undefeated.',
-  drills:['wrestling','sprawl','power','cardio','recover'],boost:{wrestling:1.4,sprawl:1.3},moves:['overdrop','single','anklepick','slam']},
+  drills:['wrestling','sled','sprawl','power','cardio','recover'],boost:{wrestling:1.4,sled:1.3,sprawl:1.3},moves:['overdrop','single','anklepick','slam']},
  {id:'open',  tier:1,name:'Open Mat Jiu-jitsu',     city:'Osaka, Japan',    spec:'Jiu-jitsu',         join:900,dues:180,level:83,sessions:4,line:'Above a karaoke bar. You will be choked to power ballads.',
   drills:['subs','mat','wrestling','cardio','recover'],boost:{subs:1.4,mat:1.4},moves:['armbarG','northsouth','darce']},
  {id:'crab',  tier:1,name:'Crabs MMA Tutoring',     city:'Kentucky, USA',   spec:'Fight IQ, power, defense',join:900,dues:180,level:83,sessions:4,line:'Homework is due Monday. Late work gets the right hand.',
@@ -106,11 +107,11 @@ const gyms=[
  {id:'tiger', tier:2,name:'Black Lotus Muay Thai',  city:'Bangkok, TH',     spec:'Kickboxing',        join:6000,dues:1000,level:91,sessions:4,line:'Training starts at five. So does the second training.',
   drills:['kicks','power','defence','combos','film','stamina','cardio','recover'],boost:{kicks:1.6,stamina:1.3},moves:['spinkick','questionkick','flyknee']},
  {id:'mount', tier:2,name:'Mountain Wrestling Camp',city:'Dagestan',        spec:'Wrestling',         join:6000,dues:1000,level:91,sessions:4,line:'You carry a teammate up the hill. Then he carries his opinion of you down.',
-  drills:['wrestling','sprawl','power','film','stamina','cardio','recover'],boost:{wrestling:1.5,sprawl:1.4,stamina:1.3},moves:['blast','hiptoss','suplex']},
+  drills:['wrestling','sled','sprawl','power','film','stamina','cardio','recover'],boost:{wrestling:1.5,sled:1.5,sprawl:1.4,stamina:1.3},moves:['blast','hiptoss','suplex']},
  {id:'river', tier:2,name:'River City Fight Team',  city:'Manaus, Brazil',  spec:'Jiu-jitsu',         join:6000,dues:1000,level:91,sessions:4,line:'Everybody smiles. Everybody is about to take your back.',
   drills:['subs','mat','wrestling','film','stamina','cardio','recover'],boost:{subs:1.5,mat:1.4},moves:['toehold','heelhook','twister']},
  {id:'elite', tier:3,name:'BonMMA Performance Center',city:'Las Vegas, USA',spec:'Everything',        join:25000,dues:4000,level:99,sessions:5,line:'There is a machine that tells you how tired you are. It is never wrong.',
-  drills:['striking','kicks','power','defence','combos','wrestling','sprawl','subs','mat','film','stamina','cardio','recover'],boost:{film:1.4,stamina:1.4,recover:1.6,striking:1.2,wrestling:1.2,subs:1.2},moves:['wheelkick','suplex','gogoplata','twister','uppower','overcounter','heelhook']},
+  drills:['striking','kicks','power','defence','combos','wrestling','sled','sprawl','subs','mat','film','stamina','cardio','recover'],boost:{film:1.4,stamina:1.4,recover:1.6,striking:1.2,wrestling:1.2,subs:1.2},moves:['wheelkick','suplex','gogoplata','twister','uppower','overcounter','heelhook']},
 ];
 const gym=id=>gyms.find(g=>g.id===id);
 // SPONSORS. The five banners over the cage. They pay per fight, scaled by hype, plus a bonus when the fight sells their thing.
@@ -170,10 +171,16 @@ function splitStriking(c){
   for(const [k,g] of [['psp',(a+d)/2],['ppw',b],['ksp',(a+d)/2],['kpw',b]])if(typeof t[k]!=='number')t[k]=clamp(base[k]+g,10,cap(c,k));
   delete t.str;delete t.pow;delete t.spd;
 }
+// The same for the old single Takedowns rating
+const OLDW={Boxer:-34,Kickboxer:-33,Brawler:-22,Wrestler:8,'Power wrestler':6,Submission:3,'All-rounder':-5};
+function splitShots(c){
+  const t=c.stats,st=c.me.style,base=M.ratings(st,START),g=Math.max(0,t.wre-(START+M.styles[st].lift+OLDW[st]));
+  for(const k of ['tsp','tpw'])if(typeof t[k]!=='number')t[k]=clamp(base[k]+g,10,cap(c,k));delete t.wre;
+}
 function migrate(c){
   const t=template(c.base),now=M.ratings(t.style,START);c.me.style=t.style;
   const was=c.stats||{},gain=['str','pow','wre','sub','def','chin','car','spd'].map((k,i)=>clamp((was[k]||0)-(OLD[c.base][i]-9),-5,40));
-  ['psp','ppw','wre','sub','def','chin','car','ksp'].forEach((k,i)=>{now[k]=clamp(now[k]+gain[i],10,cap(c,k))});now.kpw=clamp(now.kpw+gain[1],10,cap(c,'kpw'));
+  ['psp','ppw','tsp','sub','def','chin','car','ksp'].forEach((k,i)=>{now[k]=clamp(now[k]+gain[i],10,cap(c,k))});for(const [k,i] of [['kpw',1],['tpw',2]])now[k]=clamp(now[k]+gain[i],10,cap(c,k));
   c.stats=now;c.v=2;
 }
 const fresh=()=>({money:500,hype:0,gym:'rec',joined:['rec'],kit:[],learn:{},sponsors:[],contract:null,hidden:{iq:45,agg:50,fat:62},earned:{purse:0,sponsor:0},skid:0,beatDom:false,extra:0});
@@ -216,7 +223,7 @@ function normalize(save){
      for(const t of ['punch','kick'])if(c.equip?.[t])c.equip[t]=c.equip[t].map(k=>swap[k]||k);if(sig[c.sig?.move])c.sig.move=sig[c.sig.move];c.kit=[...new Set((c.kit||[]).map(k=>swap[k]||k))].filter(k=>M.moves[k]?.tech);for(const k in c.learn||{})if(swap[k])delete c.learn[k]}
     if(!Number.isFinite(c.money))c.money=0;c.hype=clamp(+c.hype||0,0,100);
     // ratings added since this save was made start at the style's level
-    if(typeof c.stats.str==='number')splitStriking(c);
+    if(typeof c.stats.str==='number')splitStriking(c);if(typeof c.stats.wre==='number')splitShots(c);
     {const base=M.ratings(c.me.style,START);for(const k of STATS)if(typeof c.stats[k]!=='number')c.stats[k]=base[k]}
     if(c.v===3)addSlots(c);
     if(c.v===4)newDivision(s,c);

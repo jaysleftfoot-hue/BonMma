@@ -10,7 +10,7 @@ const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,tdAttempts:0,subs:0,ctr
 function create(aId,bId,rounds=3,seed=Date.now()|0){
   // Takes a roster id or a whole fighter (career). start holds damage carried into the fight.
   const mk=x=>{const f=typeof x==='string'?M.roster.find(f=>f.id===x):x,z=f.start||{};return {...f,head:z.head??100,body:z.body??100,legs:z.legs??100,stam:100,stun:0,counter:0,shot:0,shy:0,game:0,streak:0,focus:0,fouls:0,rs:[],plan:null,order:null,switches:0}};
-  const pair=[mk(aId),mk(bId)];pair.forEach(f=>{f.bjj=f.sub;f.raw=Object.fromEntries(M.STATS.map(k=>[k,f[k]??f.wre]))});M.matchup(...pair,M.forceEdge).forEach((r,i)=>Object.assign(pair[i],r));   // see winCurve in data.js
+  const pair=[mk(aId),mk(bId)];pair.forEach(f=>{f.bjj=f.sub;f.raw=Object.fromEntries(M.STATS.map(k=>[k,f[k]??60]))});M.matchup(...pair,M.forceEdge).forEach((r,i)=>Object.assign(pair[i],r));   // see winCurve in data.js
   // LUCK: one roll per fight for who feels good tonight. Bell shaped, in rating points, + helps corner 0
   const why=M.parts(...pair.map((f,i)=>i?mk(bId):mk(aId)));why.luck=0;why.game=0;why.n=0;const st={seed};
   why.luck=(rnd(st)+rnd(st)+rnd(st)-1.5)*2*M.weights.luck*M.scale.luck;      // weights.luck is 0 now: no good or bad nights
@@ -42,10 +42,9 @@ const ESCAPES=new Set(['getup','reguard','bridge','turnin']);
 function skills(s,k,m,a,d){
   const G=m.kind==='grapple';
   if(m.kind==='sub')return [a.sub-4,d.sub*.5+d.gdf*.5,240];
-  if(m.td&&s.pos==='range')return [a.wre,d.tdd,240];
-  if(m.td||k==='tieup')return [M.clinchOff(a,true),M.clinchDef(d,true),240];
+  if(k==='tieup')return [M.clinchOff(a,true),M.clinchDef(d,true),240];
   if(k==='breakoff')return [M.clinchDef(a,true),M.clinchOff(d,true),260];
-  if(G&&ESCAPES.has(k))return [a.gdf,d.gof*.5+d.wre*.5,260];      // getting out is defence against his control
+  if(G&&ESCAPES.has(k))return [a.gdf,d.gof*.5+M.mix(d,'wre')*.5,260];      // getting out is defence against his control
   if(G)return [a.gof,d.gdf,260];
   return [a.gof,d.gdf,220];
 }
@@ -63,8 +62,16 @@ function headStart(s,i,k,m){
   const sp=hold?speedOf(a,m)*.5+M.clinchOff(a,false)*.5:speedOf(a,m),df=hold?M.clinchDef(d,false):d.def;
   return (reaction(df,d)-M.strike.react)+(flight(m,k,80)-flight(m,k,sp,a));
 }
-// A head start turned into a chance: the timing error is bell shaped with a width of strike.slip
-const arrive=(acc,sec)=>1/(1+Math.exp(-(Math.log(acc/(1-acc))+1.7*sec/M.strike.slip)));
+// A head start turned into a chance: the timing error is bell shaped with a width of slip
+const curve=(acc,x)=>1/(1+Math.exp(-(Math.log(acc/(1-acc))+x))),arrive=(acc,sec,slip=M.strike.slip)=>curve(acc,1.7*sec/slip);
+// SHOT PHYSICS, see drive in data.js. The race to the hips
+const dive=(k,speed,f)=>{const [reach,v]=M.drive.way[k]||M.drive.way.takedown;return reach/(v*quick(speed,M.strike.swing)*(f?fresh(f):1))};
+function shotStart(s,i,k){
+  const a=s.f[i],d=s.f[1-i],hold=s.pos==='clinch',sp=hold?a.tsp*.5+M.clinchOff(a,true)*.5:a.tsp,df=hold?d.tdd*.5+M.clinchDef(d,true)*.5:d.tdd;
+  return (reaction(df,d)-M.strike.react)+(dive(k,80)-dive(k,sp,a));
+}
+// The shove, in rating points: how hard he drives, and how much the hips under the other man hold
+const shove=f=>(blend(f,{tpw:1})*M.drive.mix+blend(f,{tsp:1})*(1-M.drive.mix))*fresh(f),hips=(f,w)=>blend(f,w)*fresh(f)*(1-M.drive.legs*(1-f.legs/100));
 // How hard: the limb's weight behind it, times how fast it moves
 const impact=(f,m)=>Math.max(.2,(1-M.strike.mass+M.strike.mass*powerOf(f,m)/80)*Math.sqrt(quick(speedOf(f,m),M.strike.swing)));
 // Chance to land before the opponent's defensive choice is known
@@ -73,6 +80,7 @@ function odds(s,i,k){
   if(m.acc==null)return null;
   const up=m.kind==='strike'&&s.top==null;let p;
   if(up){const sec=headStart(s,i,k,m);p=arrive(m.acc,sec*(m.pierce&&sec<0?1-m.pierce:1))+a.focus}
+  else if(m.td)p=arrive(m.acc,shotStart(s,i,k),M.drive.slip)+a.focus;
   else{const [x,y,scale]=skills(s,k,m,a,d);p=m.acc+(x-y)/scale*(m.pierce&&x<y?1-m.pierce:1)+(a.stam-d.stam)/450+a.focus}
   if(a.stun)p-=.12; if(d.stun)p+=.14;
   if(m.kind==='strike'||m.kind==='grapple')p-=(100-a.legs)/900;
@@ -150,7 +158,7 @@ function step(s,mv0,mv1){
     for(const i of [0,1])if(df[i]){const f=s.f[i];f.stam=clamp(f.stam+df[i].rec*f.car/75*(f.order?.matRepeat?.4:1),0,100);if(df[i].cost)tire(i,df[i].cost);
       if(df[i].parry){cur(f).tries++;say(df[i].say,i,'def',df[i].pose,{parry:'attempt'})}else say(df[i].say,i,'def',df[i].pose)}
     // Who gets there first: wind-up and flight of what each man chose, his own speed, and how eager he is
-    const lands=i=>{const f=s.f[i],m=M.moves[mv[i]];return .1+(m.cost||4)*.008+(m.kind==='strike'?flight(m,mv[i],speedOf(f,m),f):.16/quick(m.td?f.wre:M.mix(f,'spd'),.5))
+    const lands=i=>{const f=s.f[i],m=M.moves[mv[i]];return .1+(m.cost||4)*.008+(m.kind==='strike'?flight(m,mv[i],speedOf(f,m),f):m.td?dive(mv[i],f.tsp,f):.16/quick(M.mix(f,'spd'),.5))
       -(M.hidden(f,'agg')-50)*.0006+(f.stun?.05:0)+rnd(s)*M.strike.first};
     const order=lands(0)<=lands(1)?[0,1]:[1,0];
     for(const i of order){
@@ -188,8 +196,8 @@ function step(s,mv0,mv1){
         if(m.td)cur(a).tdAttempts++;
         if(!ok){if(m.td)a.shy=M.shots.shy;say(pick(s,m.miss),i,'miss',m.pose);continue}
         if(m.td){                        // in on the legs. Now the other man gets to answer
-          busy=true;s.shot={by:i,id:mv[i],call:[null,null]};s.shot.call[i]=answerShot(s,i);s.shot.call[1-i]=answerShot(s,1-i);
-          say(sig(a,mv[i])+pick(s,M.shots.in[s.pos]),i,'move',m.pose,{stage:'in'});continue;
+          busy=true;s.shot={by:i,id:mv[i],call:[null,null],deep:1-slip/p};s.shot.call[i]=answerShot(s,i);s.shot.call[1-i]=answerShot(s,1-i);
+          say(sig(a,mv[i])+pick(s,M.shots.in[s.pos])+(s.shot.deep>.78?' '+pick(s,M.drive.say.deep):s.shot.deep<.22?' '+pick(s,M.drive.say[s.pos==='clinch'?'loose':'shallow']):''),i,'move',m.pose,{stage:'in',deep:+s.shot.deep.toFixed(2)});continue;
         }
         busy=true;const [pos,w]=m.to;s.pos=pos;s.top=w==='me'?i:w==='you'?1-i:null;
         if(m.slam){const x=m.slam*(.7+rnd(s)*.6)*(.5+M.mix(a,'pow')/160);d.body=clamp(d.body-x,1,100);cur(a).dmg+=x;cur(a).slams++}
@@ -208,20 +216,22 @@ function step(s,mv0,mv1){
     const i=T.by,a=s.f[i],d=s.f[1-i],m=M.moves[T.id],[A,D]=[T.call[i],T.call[1-i]],atk=M.shots.attack[A],def=M.shots.defend[D],from=s.pos;
     for(const k of [i,1-i])credit(s.f[k],shotGrade(s,k,T.call[k]),T.manual&&!k?1:M.decide.auto);
     const p=shotOdds(s,A,D),x=i;s.shot=null;s.stall=0;tire(i,atk.cost);tire(1-i,def.cost);
-    const stop=from==='clinch'?'trip':'takedown',edge=(blend(d,{tdd:1})-blend(a,{wre:1}));
-    if(rnd(s)<p){
-      if(D==='roll'&&rnd(s)<clamp(.30+(blend(d,{gdf:1})-blend(a,{gof:1}))/120,.08,.7)){s.pos='guard';s.top=1-i;say(pick(s,M.shots.scramble),x,'big',null,{action:T.id,stage:'finish'});return}
+    const stop=from==='clinch'?'trip':'takedown',edge=hips(d,{tdd:1})-shove(a);
+    // One struggle. won: 0 he ran straight through him, 1 he only just got there. lost: the same for the man defending
+    const roll=rnd(s),won=roll/p,lost=1-(roll-p)/(1-p),power=(.5+blend(a,{tpw:1})/160);
+    if(roll<p){
+      if(D==='roll'&&1-won<clamp(.30+(blend(d,{gdf:1})-blend(a,{gof:1}))/120,.08,.7)){s.pos='guard';s.top=1-i;say(pick(s,M.shots.scramble),x,'big',null,{action:T.id,stage:'finish'});return}
       s.pos=A==='lift'?'side':m.to[0];s.top=i;cur(a).td++;a.shy=0;
       const slam=Math.max(m.slam||0,atk.slam||0);
-      if(slam){const h=slam*(.7+rnd(s)*.6)*(.5+M.mix(a,'pow')/160);d.body=clamp(d.body-h,1,100);cur(a).dmg+=h;cur(a).slams++}
-      say(sig(a,T.id)+(A==='lift'&&!m.slam?'{a} lifts {d} up and DUMPS him!':pick(s,m.hit)),x,'move',m.pose,{action:T.id,stage:'finish'});return;
+      if(slam){const h=slam*(1.35-.7*won)*power;d.body=clamp(d.body-h,1,100);cur(a).dmg+=h;cur(a).slams++}
+      say(sig(a,T.id)+(A==='lift'&&!m.slam?'{a} lifts {d} up and DUMPS him!':pick(s,m.hit)),x,'move',m.pose,{action:T.id,stage:'finish',force:+(power*(1.3-.6*won)).toFixed(2)});return;
     }
     a.shy=M.shots.shy;tire(i,3);
     if(D==='neck'){s.pos='guard';s.top=i;s.sub={n:++s.locks,by:1-i,id:'guillotine',grip:34+Math.round(rnd(s)*14)};cur(d).subs++;say(pick(s,M.shots.stop.neck),x,'big',null,{action:T.id,stage:'finish'});return}
-    if(D==='sprawl'&&from==='range'&&rnd(s)<clamp(.07+edge/160,0,.35)){s.pos='back';s.top=1-i;say(pick(s,M.shots.spin),x,'big',null,{action:stop,stage:'stop'});return}
+    if(D==='sprawl'&&from==='range'&&lost<clamp(.07+edge/160,0,.35)){s.pos='back';s.top=1-i;say(pick(s,M.shots.spin),x,'big',null,{action:stop,stage:'stop'});return}
     if(D==='whizzer')s.pos='clinch';else if(from==='clinch')s.pos='range';
     if(D==='knee'){say('{d} stops the shot!',x,'miss',null,{action:stop,stage:'stop'});cur(d).thrown++;s.pos='clinch';
-      hurt(1-i,{...M.moves.knee,area:'head',dmg:12,ko:.15,hit:['{a} meets the shot with a KNEE!','Knee up the middle from {a}! {d} ran right into it!'],extra:{action:'knee'}},null,1);return}
+      hurt(1-i,{...M.moves.knee,area:'head',dmg:12,ko:.15,clean:clamp(lost,0,1),hit:['{a} meets the shot with a KNEE!','Knee up the middle from {a}! {d} ran right into it!'],extra:{action:'knee'}},null,1);return}
     say(pick(s,M.shots.stop[D]),x,'miss',null,{action:stop,stage:'stop'});
   }
 
@@ -370,9 +380,10 @@ function setEdge(s){const [p,q]=s.f.map(f=>f.plan.area);s.edge=M.areas[p].beats=
 // great takedown defense is hard to put down whatever his overall is
 const blend=(f,w)=>Object.entries(w).reduce((t,[k,x])=>t+x*(M.mix(f,k)+(f.raw?M.mix(f.raw,k):M.mix(f,k)))/2,0);
 const shotWays=(s,i)=>s.shot.by===i?Object.keys(M.shots.attack):Object.keys(M.shots.defend).filter(k=>k!=='neck'||M.moves.guillotine&&M.knows(s.f[i],'guillotine'));
-function shotOdds(s,A,D){
+function shotOdds(s,A,D){                                         // finish chance once he is on the hips
   const S=M.shots,i=s.shot.by,a=s.f[i],d=s.f[1-i];
-  return clamp(S.base+S.attack[A].add+S.defend[D].add+S.edge[A][D]+(blend(a,{wre:1})-blend(d,S.defend[D].skill))/S.scale+(a.stam-d.stam)/380+(d.stun?.16:0)-(a.stun?.12:0)-(100-a.legs)/900
+  const read=clamp(S.base+S.attack[A].add+S.defend[D].add+S.edge[A][D]+((s.shot.deep??.5)-.5)*M.drive.deep,.05,.95);
+  return clamp(curve(read,(shove(a)-hips(d,S.defend[D].skill))*M.drive.grip)+(d.stun?.16:0)-(a.stun?.12:0)-(100-a.legs)/900
     +(a.sigs?.includes(s.shot.id)?M.signature.land:0)+(a.game-d.game)*M.weights.player*M.scale.player+planMod(s,i,s.shot.id,M.moves[s.shot.id])*.6,.04,.95);
 }
 // What the fighter does on his own. The shooter goes first, so a clear-headed defender can read him
@@ -392,7 +403,7 @@ function shotGrade(s,i,pick){
 function shotPrompt(s){
   if(!s.shot||(s.asks[0].shots||0)>=M.shots.asks)return null;
   const at=s.shot.by===0,T=at?M.shots.attack:M.shots.defend,o=(at?M.shots.defend:M.shots.attack)[s.shot.call[1]],n=s.f[1].name.split(' ').pop();
-  return {mat:true,shot:true,title:at?'You are in on the takedown!':n+(s.pos==='clinch'?' has your hips!':' is in on your legs!'),cue:o.cue,
+  return {mat:true,shot:true,title:at?(s.shot.deep>.7?'You are deep on the hips!':s.shot.deep<.3?(s.pos==='clinch'?'Your grip is loose!':'You only have one leg!'):'You are in on the takedown!'):n+(s.shot.deep>.7?' is deep on your hips!':s.shot.deep<.3?(s.pos==='clinch'?' has a loose grip!':' only has one leg!'):s.pos==='clinch'?' has your hips!':' is in on your legs!'),cue:o.cue,
     options:shotWays(s,0).map(id=>({id,name:T[id].name,kind:'grapple',hint:T[id].hint,net:-Math.round(gasCost(s,s.f[0],T[id].cost,1))}))};
 }
 function shotCall(s,pick){s.asks[0].shots=(s.asks[0].shots||0)+1;if(pick&&shotWays(s,0).includes(pick)){s.shot.call[0]=pick;s.shot.manual=true}}
@@ -552,7 +563,7 @@ function think(s,i){
     if(m.kind==='defend')v=.28+(tired?.7:0)+(f.stun?.9:0)+(f.head<30?.25:0),v*=T.rest*(O.rest??1)*(m.parry?(f.def/80)**2*2.6:1);
     else{
       v=odds(s,i,k)*(m.kind==='strike'?m.dmg/8*impact(f,m):m.kind==='sub'?1.5:1)*Math.sqrt(f.ai[m.kind]||1)*(pull[k]||1);
-      if(m.kind==='strike')v*=(s.top==null?1.6:1.35)/strikes;else if(m.td)v*=.5/downs;else if(k==='tieup')v*=.75;
+      if(m.kind==='strike')v*=(s.top==null?1.6:1.35)/strikes;else if(m.td)v*=.5/downs*clamp(1+(shove(f)-hips(d,{tdd:1}))/90,.45,1.6);      // no point getting there if he cannot finishelse if(k==='tieup')v*=.75;
       if(m.slam)v*=1+m.slam/12;
       if(tired)v*=8/(m.cost+6)*.8;
       if(m.area&&d[m.area]<35)v*=1.6;
@@ -606,7 +617,7 @@ function follow(s,i,at){
   for(const [k,v] of w)if((r-=v)<=0)return k;
   return w[0][0];
 }
-M.STATE=18;                                   // bump with any change to saved fight state
+M.STATE=19;                                   // bump with any change to saved fight state
 function gasCost(s,f,c,mult){
   return c*(s.top==null ? .35 : s.sub ? 1 : .70)*M.tempos[f.plan.tempo].gas*mult*(1.5-f.car/125)*leak(s,f)*(1+(100-f.body)/220);
 }
@@ -638,6 +649,6 @@ function matStep(s,key,rival){
   return events;
 }
 Object.assign(M,{matPrompt,matStep,shotPrompt,shotCall,shotOdds,shotWays,answerShot});
-Object.assign(M,{flight,reaction,headStart,impact,create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,grade,planGrade,breakdown,follow,iq,adjust,adjustAI});
+Object.assign(M,{dive,shove,hips,flight,reaction,headStart,impact,create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,grade,planGrade,breakdown,follow,iq,adjust,adjustAI});
 }
 

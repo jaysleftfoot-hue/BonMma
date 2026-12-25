@@ -8,6 +8,15 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 
 **Current focus (from Alex): career mode.** It is on and playable. See `CAREER-PLAN.md`.
 
+## Shot speed and Shot power (from Alex, 24 December, 23:15)
+
+**Two new ratings replace Takedowns: Shot speed and Shot power** (`tsp tpw` instead of `wre`). Takedown def. stays. A fighter has 13 ratings now. Old career saves convert themselves.
+
+- `drive` in `local/game/data.js` is the model. First a race to the hips, Shot speed against reaction. How early he arrives is how deep he is. Then a shove, Shot power against the hips. Tired men and kicked legs hold less.
+- One result decides the finish, the slam damage, the reversal and the counter knee.
+- Events: `deep` (0 to 1) on `stage:'in'`, `force` (about 1) on `stage:'finish'`. The body physics lands harder with more force. **Useful for art:** a bigger mat shake above 1.2.
+- New drill **Sled drives** (Shot power) at the two wrestling gyms and the elite gym. Takedowns is now called Shot entries. `M.mix(f,'wre')` still gives one rough number.
+
 ## Punch and kick ratings, physics decides strikes (from Alex, 24 December, 22:05)
 
 **New ratings: Punch speed, Punch power, Kick speed, Kick power.** They replace Feet offense, Power and Speed (`psp ppw ksp kpw` instead of `str pow spd`). A fighter has 12 ratings now. **Please use these if you add a fighter or a stat screen.** Old career saves convert themselves.

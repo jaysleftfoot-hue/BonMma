@@ -64,7 +64,7 @@ function bodies(x,w,f,key,j,rows,y,o={}){
  if(down){const D=W.ab[him];if(!W.jolt){W.jolt=true;PH.hit(D,'head',W.ab[me].dir,-.1,1.3);PH.drop(D)}else if(D.limp&&W.age>.62)PH.wake(D,.12)}
  else if(ko&&e.koBeat!=='impact'&&W.out==null){W.out=him;PH.hit(W.ab[him],'head',W.ab[me].dir,.1,1.6);PH.drop(W.ab[him])}
  // Landing from a takedown
- if(e&&(e.stage==='finish'||!e.stage&&mv.td)&&e.kind!=='miss'&&!W.jolt&&W.age>.42){W.jolt=true;const D=W.ab[state.v.top==null?him:1-state.v.top];if(D.pts){PH.hit(D,'body',(W.ab[1-D.side].dir)*.4,1,mv.slam||/DUMPS|SLAM/i.test(e.text)?1.5:.7);sweat(W,PH.spot(D,'body'),0,-1,.5)}}
+ if(e&&(e.stage==='finish'||!e.stage&&mv.td)&&e.kind!=='miss'&&!W.jolt&&W.age>.42){W.jolt=true;const D=W.ab[state.v.top==null?him:1-state.v.top];if(D.pts){PH.hit(D,'body',(W.ab[1-D.side].dir)*.4,1,(mv.slam||/DUMPS|SLAM/i.test(e.text)?1.5:.7)*(e.force||1));sweat(W,PH.spot(D,'body'),0,-1,.5)}}
  for(const b of W.ab)if(b.limp&&W.out!==b.side&&!down)PH.wake(b,.15)
  PH.step(W.ab,dt)
  for(const s of W.sparks){s.t-=dt;s.vy+=300*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.y>-.5){s.y=-.5;s.vx*=.4;s.vy=0}}

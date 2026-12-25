@@ -5,8 +5,13 @@ const M=MMA,by=id=>M.roster.find(f=>f.id===id),plan={area:'ground',tempo:'normal
 const inOn=(a,b,seed)=>{const s=M.create(a,b,3,seed);M.startRound(s,plan,{area:'feet',tempo:'normal'});s.shot={by:0,id:'takedown',call:[null,null]};s.shot.call[0]=M.answerShot(s,0);s.shot.call[1]=M.answerShot(s,1);return s}
 // 1. the ratings decide it
 const rate=(a,b,n=700)=>{let w=0;for(let k=0;k<n;k++){const s=inOn(a,b,k*7919+1);M.step(s);if(s.top===0)w++}return w/n}
-const man=(o)=>({...by('vance'),id:'x',...o}),W=man({wre:92}),easy=rate(W,man({tdd:50})),even=rate(W,man({tdd:85})),hard=rate(W,man({tdd:99})),weak=rate(man({wre:45}),man({tdd:95}))
+const man=(o)=>({...by('vance'),id:'x',...o}),W=man({tsp:92,tpw:92}),easy=rate(W,man({tdd:50})),even=rate(W,man({tdd:85})),hard=rate(W,man({tdd:99})),weak=rate(man({tsp:45,tpw:45}),man({tdd:95}))
 assert(easy>even+.12&&even>hard+.04&&hard>weak+.15,[easy,even,hard,weak].join(' '))
+// 1b. speed gets him there and power finishes it. Each does its own job
+const entry=(o,x={},n=2500)=>{let k=0;for(let i=0;i<n;i++){const s=M.create(man(o),man({}),3,i*7919+1);M.startRound(s,plan,{area:'feet',tempo:'normal'});for(const f of s.f)for(const z of M.STATS)f[z]=f.raw[z]=80;Object.assign(s.f[0],o);Object.assign(s.f[1],x);M.step(s,'takedown','circle');k+=!!s.shot}return k/n}
+const shot=(o={},x={},deep=.5)=>{const s=inOn('p-hale','callo',5);for(const f of s.f){f.raw=Object.fromEntries(M.STATS.map(z=>[z,80]));Object.assign(f,f.raw);f.sigs=[];f.game=0}for(const [f,q] of [[s.f[0],o],[s.f[1],x]]){Object.assign(f,q);for(const z in q)if(z in f.raw)f.raw[z]=q[z]}s.shot.deep=deep;return M.shotOdds(s,'drive','sprawl')}
+const e0=entry({});assert(entry({tsp:99})>e0+.06&&entry({tsp:50})<e0-.08,'speed');assert(Math.abs(entry({tpw:99})-e0)<.02,'power does not get him there');assert(entry({},{tdd:99})<e0-.03&&entry({},{stam:15})>e0+.02,'reaction')
+const o0=shot();assert(shot({tpw:99})>o0+.1&&shot({tpw:50})<o0-.12);assert(shot({tpw:99})-o0>shot({tsp:99})-o0+.04,'the finish is mostly power');assert(shot({},{tdd:99})<o0-.1);assert(shot({},{legs:20})>o0+.05,'kicked legs hold less');assert(shot({stam:15})<o0-.05&&shot({},{stam:15})>o0+.05);assert(shot({},{},.95)>shot({},{},.05)+.12,'depth')
 // 2. every answer is best against something, and the right read is worth a lot
 let right=0,wrong=0,seen=new Set(),n=0,back=0,sub=0
 for(let k=0;k<1500;k++){

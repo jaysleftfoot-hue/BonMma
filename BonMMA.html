@@ -303,20 +303,21 @@ td:first-child,th:first-child{text-align:left}
 // lift = small correction so equal overalls win equally often across the whole roster (from ringside/balance.cjs).
 // Set career to false to hide career mode.
 const features = {career:true};
-const STATS = ['psp','ppw','ksp','kpw','def','chin','car','tdd','wre','sub','gof','gdf'];
+const STATS = ['psp','ppw','ksp','kpw','def','chin','car','tdd','tsp','tpw','sub','gof','gdf'];
 // STRIKING is four numbers: how fast and how hard the hands and the feet are. Together with the other man's Feet defense they
 // decide every strike on the feet. See STRIKE PHYSICS below.
+// TAKEDOWNS work the same way: Shot speed gets a man to the hips, Shot power finishes it, Takedown def. is reaction and hips in one.
 // Offence and defence are split by where the fight is. Clinch defence is never listed: see clinchDef.
-const STAT_NAMES = {psp:'Punch speed',ppw:'Punch power',ksp:'Kick speed',kpw:'Kick power',def:'Feet defense',gof:'Ground offense',gdf:'Ground defense',wre:'Takedowns',tdd:'Takedown def.',sub:'Jiu-jitsu',chin:'Chin',car:'Cardio'};
+const STAT_NAMES = {psp:'Punch speed',ppw:'Punch power',ksp:'Kick speed',kpw:'Kick power',def:'Feet defense',gof:'Ground offense',gdf:'Ground defense',tsp:'Shot speed',tpw:'Shot power',tdd:'Takedown def.',sub:'Jiu-jitsu',chin:'Chin',car:'Cardio'};
 const styles = {
- //                         psp ppw ksp kpw def chn car tdd wre sub gof gdf
- 'Boxer':          {shape:[  6,  2,-12,-14,  5, -4, -3,-10,-34,-40,-32,-22], use:[.26,.18,.04,.04,.18,.06,.08,.12,.02,.02,.01,.05], lift:5.2, ai:{strike:1.5,grapple:.5,sub:.6}},
- 'Kickboxer':      {shape:[  3, -5, 10,  7,  3, -7, -2,-12,-33,-36,-33,-24], use:[.13,.09,.17,.15,.15,.05,.09,.13,.02,.02,.01,.05], lift:2.3, ai:{strike:1.5,grapple:.4,sub:.6}},
- 'Brawler':        {shape:[ -2, 15,-12,  2, -8, 13, -6, -8,-22,-34,-13,-27], use:[.14,.27,.04,.08,.08,.18,.07,.10,.03,.01,.04,.03], lift:7.8, ai:{strike:1.7,grapple:.5,sub:.4}},
- 'Wrestler':       {shape:[-14, -5,-21,-14,-10,  2,  5,  6,  8,-13,  3,  4], use:[.07,.07,.02,.03,.07,.09,.14,.16,.28,.07,.13,.07], lift:-2.6, ai:{strike:.8,grapple:1.7,sub:.8}},
- 'Power wrestler': {shape:[-14,  8,-22, -7,-12,  5, -6,  4,  6,-15,  9, -3], use:[.07,.17,.02,.03,.06,.12,.08,.14,.25,.06,.13,.05], lift:3.2, ai:{strike:1.1,grapple:1.5,sub:.85}},
- 'Submission':     {shape:[-12,-22, -9,-17, -5, -1,  7, -4,  3, 18,  4, 10], use:[.05,.04,.05,.03,.08,.06,.13,.08,.20,.28,.10,.12], lift:-15.2, ai:{strike:.7,grapple:1.4,sub:1.9}},
- 'All-rounder':    {shape:[ -4, -6, -4, -6, -4, -4, -1, -4, -5, -7, -4, -4], use:[.09,.09,.08,.08,.12,.08,.12,.12,.12,.10,.08,.08], lift:-0.8, ai:{strike:1,grapple:1,sub:1}},
+ //                         psp ppw ksp kpw def chn car tdd tsp tpw sub gof gdf
+ 'Boxer':          {shape:[  6,  2,-12,-14,  5, -4, -3,-10,-30,-38,-40,-32,-22], use:[.26,.18,.04,.04,.18,.06,.08,.12,.01,.01,.02,.01,.05], lift:5.2, ai:{strike:1.5,grapple:.5,sub:.6}},
+ 'Kickboxer':      {shape:[  3, -5, 10,  7,  3, -7, -2,-12,-27,-39,-36,-33,-24], use:[.13,.09,.17,.15,.15,.05,.09,.13,.01,.01,.02,.01,.05], lift:2.3, ai:{strike:1.5,grapple:.4,sub:.6}},
+ 'Brawler':        {shape:[ -2, 15,-12,  2, -8, 13, -6, -8,-32,-14,-34,-13,-27], use:[.14,.27,.04,.08,.08,.18,.07,.1,.015,.015,.01,.04,.03], lift:7.8, ai:{strike:1.7,grapple:.5,sub:.4}},
+ 'Wrestler':       {shape:[-14, -5,-21,-14,-10,  2,  5,  6, 10,  6,-13,  3,  4], use:[.07,.07,.02,.03,.07,.09,.14,.16,.14,.14,.07,.13,.07], lift:-2.6, ai:{strike:.8,grapple:1.7,sub:.8}},
+ 'Power wrestler': {shape:[-14,  8,-22, -7,-12,  5, -6,  4,  0, 11,-15,  9, -3], use:[.07,.17,.02,.03,.06,.12,.08,.14,.125,.125,.06,.13,.05], lift:3.2, ai:{strike:1.1,grapple:1.5,sub:.85}},
+ 'Submission':     {shape:[-12,-22, -9,-17, -5, -1,  7, -4,  6,  0, 18,  4, 10], use:[.05,.04,.05,.03,.08,.06,.13,.08,.1,.1,.28,.1,.12], lift:-15.2, ai:{strike:.7,grapple:1.4,sub:1.9}},
+ 'All-rounder':    {shape:[ -4, -6, -4, -6, -4, -4, -1, -4, -4, -6, -7, -4, -4], use:[.09,.09,.08,.08,.12,.08,.12,.12,.06,.06,.1,.08,.08], lift:-0.8, ai:{strike:1,grapple:1,sub:1}},
 };
 // TENDENCIES, 0 to 100, 50 is neutral. What a fighter likes to do, whether or not he is good at it.
 // They steer every automatic choice. twist them per fighter with tend:{...}; anything left out comes from the style.
@@ -354,14 +355,14 @@ const rnd1 = v => Math.max(10,Math.min(99,Math.round(v)));
 const ratings = (style,ovr,twist={}) => Object.fromEntries(STATS.map((k,i)=>[k,rnd1(ovr+styles[style].lift+styles[style].shape[i]+(twist[k]||0))]));
 // Rough reads used by plans, the clinch and slams, where no single limb is involved: his better weapon counts most.
 const lead=(x,y)=>Math.max(x,y)*.7+Math.min(x,y)*.3;
-const mix = (f,k) => k==='str'?lead(f.psp*.6+f.ppw*.4,f.ksp*.6+f.kpw*.4):k==='pow'?lead(f.ppw,f.kpw):k==='spd'?lead(f.psp,f.ksp):f[k];
+const mix = (f,k) => k==='str'?lead(f.psp*.6+f.ppw*.4,f.ksp*.6+f.kpw*.4):k==='pow'?lead(f.ppw,f.kpw):k==='spd'?lead(f.psp,f.ksp):k==='wre'?(f.tsp+f.tpw)/2:f[k];
 // HIDDEN CLINCH DEFENCE. Half stand-up, half grappling, so it is checked against both defences.
 // Knees and elbows lean on feet defence, trips and tie-ups on ground defence. The weaker side counts extra:
 // somebody who can only defend in one place gets found out on the fence.
 const clinchDef = (f,grappling) => {const w=grappling?.35:.6;return (f.def*w+f.gdf*(1-w))*.8+Math.min(f.def,f.gdf)*.2};
 // HIDDEN CLINCH OFFENCE, the same idea: knees and elbows lean on feet offence, trips and tie-ups on ground offence and takedowns.
 // The better side counts extra, because a fighter leads with what he is good at.
-const clinchOff = (f,grappling) => {const g=(f.gof+f.wre)/2,w=grappling?.2:.65;const st=mix(f,'str');return (st*w+g*(1-w))*.85+Math.max(st,g)*.15};
+const clinchOff = (f,grappling) => {const g=(f.gof+mix(f,'wre'))/2,w=grappling?.2:.65;const st=mix(f,'str');return (st*w+g*(1-w))*.85+Math.max(st,g)*.15};
 // JIU-JITSU (sub) is its own number, apart from ground offence and defence. Wrestlers can own the ground and still not
 // know these. A fighter only attempts, and only shows the animation for, techniques his rating has reached.
 const subNeed = {rnc:0,kimura:0,americana:50,guillotine:55,armtriangle:60,armbarT:65,triangle:70,ankle:75,kneebar:80,omoplata:86,
@@ -402,7 +403,7 @@ const retired = ['hook','body','bodykick','liver','backfist','superman','calfkic
 // Finds the overall whose ratings carry the same weighted total, so a rating stuck at 99 does not drag it down.
 const totals = {};
 const overall = f => {
-  const st=styles[f.style]?f.style:'All-rounder',y=styles[st],sum=r=>STATS.reduce((n,k,i)=>n+y.use[i]*(r[k]??r.wre),0),key=st+y.lift;
+  const st=styles[f.style]?f.style:'All-rounder',y=styles[st],sum=r=>STATS.reduce((n,k,i)=>n+y.use[i]*(r[k]??60),0),key=st+y.lift;
   const row=totals[key]||(totals[key]=Array.from({length:101},(_,o)=>sum(ratings(st,o)))),v=sum(f);
   return row.reduce((b,x,o)=>Math.abs(x-v)<Math.abs(row[b]-v)?o:b,0);
 };
@@ -433,16 +434,16 @@ const styleOdds = {
 };
 // Calibration, not design: rating points that cancel the engine's own lean for each pairing. From balance.cjs styles.
 const styleEdge = {
- "Boxer":{"Kickboxer":0.5,"Brawler":-2.5,"Wrestler":9.3,"Power wrestler":0.8,"Submission":8.2,"All-rounder":10.9},
- "Kickboxer":{"Boxer":-0.5,"Brawler":-2.8,"Wrestler":9.9,"Power wrestler":0.9,"Submission":-2,"All-rounder":8.6},
- "Brawler":{"Boxer":2.5,"Kickboxer":2.8,"Wrestler":15.3,"Power wrestler":8.6,"Submission":9.4,"All-rounder":12.1},
- "Wrestler":{"Boxer":-9.3,"Kickboxer":-9.9,"Brawler":-15.3,"Power wrestler":-7.3,"Submission":-7.2,"All-rounder":-3.4},
- "Power wrestler":{"Boxer":-0.8,"Kickboxer":-0.9,"Brawler":-8.6,"Wrestler":7.3,"Submission":3.5,"All-rounder":3.9},
- "Submission":{"Boxer":-8.2,"Kickboxer":2,"Brawler":-9.4,"Wrestler":7.2,"Power wrestler":-3.5,"All-rounder":-8.2},
- "All-rounder":{"Boxer":-10.9,"Kickboxer":-8.6,"Brawler":-12.1,"Wrestler":3.4,"Power wrestler":-3.9,"Submission":8.2},
+ "Boxer":{"Kickboxer":0.8,"Brawler":-3.7,"Wrestler":9,"Power wrestler":0.4,"Submission":9.1,"All-rounder":10.8},
+ "Kickboxer":{"Boxer":-0.8,"Brawler":-3.4,"Wrestler":9.4,"Power wrestler":0.9,"Submission":-1,"All-rounder":8.8},
+ "Brawler":{"Boxer":3.7,"Kickboxer":3.4,"Wrestler":15.3,"Power wrestler":8.8,"Submission":11.2,"All-rounder":13},
+ "Wrestler":{"Boxer":-9,"Kickboxer":-9.4,"Brawler":-15.3,"Power wrestler":-7.8,"Submission":4.3,"All-rounder":-3.7},
+ "Power wrestler":{"Boxer":-0.4,"Kickboxer":-0.9,"Brawler":-8.8,"Wrestler":7.8,"Submission":11.1,"All-rounder":3.8},
+ "Submission":{"Boxer":-9.1,"Kickboxer":1,"Brawler":-11.2,"Wrestler":-4.3,"Power wrestler":-11.1,"All-rounder":-10.7},
+ "All-rounder":{"Boxer":-10.8,"Kickboxer":-8.8,"Brawler":-13,"Wrestler":3.7,"Power wrestler":-3.8,"Submission":10.7},
 };
 // Same idea per fighter: cancels what his quirks and habits add or cost, so results follow overall and style. From balance.cjs roster.
-const trim = {"vance":-3.6,"brusk":-6.8,"renn":7,"dunmo":-4.7,"quill":-3.4,"callo":-2.2,"p-soto":-3.8,"p-mann":-0.2,"p-hale":-6.3,"p-kove":-6.7,"p-york":-6.2,"p-ferr":12.7,"p-aldo":17.4,"p-stra":12,"dom":-6.1,"crab":-3.1};
+const trim = {"vance":-4.5,"brusk":-8.7,"renn":7.3,"dunmo":-5.8,"quill":-4.7,"callo":-2.7,"p-soto":-5.2,"p-mann":-1,"p-hale":-7.6,"p-kove":-7.7,"p-york":-5.7,"p-ferr":12.7,"p-aldo":18.4,"p-stra":13.7,"dom":-7.6,"crab":-5};
 const line = (t,x) => {let i=1;while(i<t.length-1&&x>t[i][0])i++;const [a,b]=t[i-1],[c,d]=t[i];return b+(d-b)*Math.max(0,Math.min(1,(x-a)/(c-a)))};
 const chance = L => 100/(1+Math.exp(-L)),logit = p => Math.log(p/(100-p));
 // Better overall by this much, same style, equal decisions, average night
@@ -457,7 +458,7 @@ function matchup(a,b,force){
   const rel=HIDDEN.reduce((t,k)=>t+worth[k]*(hidden(a,k)-hidden(b,k)),0)+((styleEdge[a.style]||{})[b.style]||0)+(trim[a.id]||0)-(trim[b.id]||0);
   return [[a,oa,1],[b,ob,-1]].map(([f,o,side])=>{
     const y=styles[f.style]||styles['All-rounder'],own=ratings(styles[f.style]?f.style:'All-rounder',o);
-    return Object.fromEntries(STATS.map((k,i)=>[k,Math.max(5,LEVEL+y.lift+y.shape[i]+((f[k]??f.wre)-own[k])+side*(edge-rel)/2)]));
+    return Object.fromEntries(STATS.map((k,i)=>[k,Math.max(5,LEVEL+y.lift+y.shape[i]+((f[k]??60)-own[k])+side*(edge-rel)/2)]));
   });
 }
 const make = ({ovr,twist,career,...f}) => ({...f,...(career?{career:ratings(f.style,career,twist)}:{}),...ratings(f.style,ovr,twist),ai:{...styles[f.style].ai}});
@@ -475,20 +476,20 @@ const twists = {
 const specs = ['Boxing','Wrestling','Jiu-jitsu'];
 const roster = [
  {id:'vance', name:'Marrow Vance', nick:'The Lever',    spec:'Boxing',    tag:'Out-boxer',      style:'Boxer',          ovr:88, twist:{tdd:7}, skin:'#c98a5e',hair:'#2a1a12'},
- {id:'brusk', name:'Ilya Brusk',   nick:'Anvil',        spec:'Wrestling', tag:'Grinder',        style:'Wrestler',       ovr:90, twist:{wre:3}, skin:'#f0bf95',hair:'#c9a24a'},
- {id:'renn',  name:'Kaito Renn',   nick:'Quiet Hands',  spec:'Jiu-jitsu', tag:'Submission ace', style:'Submission',     ovr:89, twist:{tdd:-10,wre:3}, skin:'#e3ad7c',hair:'#15131c'},
+ {id:'brusk', name:'Ilya Brusk',   nick:'Anvil',        spec:'Wrestling', tag:'Grinder',        style:'Wrestler',       ovr:90, twist:{tsp:1,tpw:5}, skin:'#f0bf95',hair:'#c9a24a'},
+ {id:'renn',  name:'Kaito Renn',   nick:'Quiet Hands',  spec:'Jiu-jitsu', tag:'Submission ace', style:'Submission',     ovr:89, twist:{tdd:-10,tsp:5,tpw:1}, skin:'#e3ad7c',hair:'#15131c'},
  {id:'dunmo', name:'Osei Dunmore', nick:'Low Tide',     spec:'Boxing',    tag:'Kickboxer',      style:'Kickboxer',      ovr:92, twist:{tdd:-6}, skin:'#7a4a30',hair:'#120c0a'},
  {id:'quill', name:'Rafa Quill',   nick:'Last Call',    spec:'Boxing',    tag:'Brawler',        style:'Brawler',        ovr:83, twist:{tdd:-14}, skin:'#d59a6c',hair:'#8c2f1b'},
- {id:'callo', name:'Teo Calloway', nick:'Blueprint',    spec:'Jiu-jitsu', tag:'Complete game',  style:'All-rounder',    ovr:93, twist:{sub:9,gdf:3,wre:-6,tdd:4}, skin:'#a86b45',hair:'#33241c'},
+ {id:'callo', name:'Teo Calloway', nick:'Blueprint',    spec:'Jiu-jitsu', tag:'Complete game',  style:'All-rounder',    ovr:93, twist:{sub:9,gdf:3,tsp:-4,tpw:-8,tdd:4}, skin:'#a86b45',hair:'#33241c'},
  {id:'p-soto',name:'Nico Soto',    nick:'Half Step',    spec:'Boxing',    tag:'Counter puncher',style:'Boxer',          ovr:77, twist:{def:4,psp:4,ppw:-7,tdd:11}, rig:{skin:'dunmo'}, skin:'#7a4a30',hair:'#120c0a'},
  {id:'p-mann',name:'Lew Mannix',   nick:'First Shift',  spec:'Boxing',    tag:'Body puncher',   style:'Boxer',          ovr:70, twist:{ppw:7,psp:-7,chin:3,tdd:-8}, rig:{skin:'vance'}, skin:'#c98a5e',hair:'#2a1a12'},
- {id:'p-hale',name:'Murad Gasanov',     nick:'Overtime',     spec:'Wrestling', tag:'Chain wrestler', style:'Wrestler',       ovr:84, twist:{car:5,wre:7,sub:-14,ppw:-4,tdd:-6}, rig:{skin:'quill'}, skin:'#d59a6c',hair:'#8c2f1b'},
+ {id:'p-hale',name:'Murad Gasanov',     nick:'Overtime',     spec:'Wrestling', tag:'Chain wrestler', style:'Wrestler',       ovr:84, twist:{car:5,tsp:9,tpw:4,sub:-14,ppw:-4,tdd:-6}, rig:{skin:'quill'}, skin:'#d59a6c',hair:'#8c2f1b'},
  {id:'p-kove',name:'Isa Radzhabov',  nick:'Fence Post',   spec:'Wrestling', tag:'Clinch fighter', style:'Power wrestler', ovr:78, twist:{psp:6,ksp:3,gof:-5,ppw:-3,tdd:6}, rig:{skin:'callo'}, skin:'#a86b45',hair:'#33241c'},
- {id:'p-york',name:'Garth Yorke',  nick:'Barn Door',    spec:'Wrestling', tag:'Slammer',        style:'Power wrestler', ovr:71, twist:{ppw:5,kpw:4,psp:-6,wre:4,tdd:-14}, rig:{skin:'brusk'}, skin:'#f0bf95',hair:'#c9a24a'},
- {id:'p-ferr',name:'Lucas Ferraz',  nick:'Spider',       spec:'Jiu-jitsu', tag:'Guard player',   style:'Submission',     ovr:82, twist:{wre:-10,tdd:-10,sub:4,gdf:5}, rig:{skin:'callo'}, skin:'#a86b45',hair:'#33241c'},
- {id:'p-aldo',name:'Davi Moura',   nick:'The Clerk',    spec:'Jiu-jitsu', tag:'Patient grappler',style:'Submission',    ovr:76, twist:{def:5,car:3,ppw:-5,kpw:-4,wre:-10,tdd:5}, rig:{skin:'renn'}, skin:'#e3ad7c',hair:'#15131c'},
- {id:'p-stra',name:'Milo Strand',  nick:'Fast Forward', spec:'Jiu-jitsu', tag:'Scrambler',      style:'Submission',     ovr:68, twist:{wre:9,ksp:8,kpw:6,psp:3,gdf:-6,tdd:-8}, rig:{skin:'vance'}, skin:'#c98a5e',hair:'#2a1a12'},
- {id:'crab',  name:'Jacob Crabtree',nick:'Crab',         spec:'Boxing',    tag:'Heavy hitter',   style:'Boxer',          ovr:94, twist:{ppw:6,psp:-13,ksp:-8,tdd:8,gdf:18,wre:-22,gof:-38,sub:-28}, career:74, rig:{skin:'vance'}, skin:'#f0bfa0',hair:'#2d1e19'},
+ {id:'p-york',name:'Garth Yorke',  nick:'Barn Door',    spec:'Wrestling', tag:'Slammer',        style:'Power wrestler', ovr:71, twist:{ppw:5,kpw:4,psp:-6,tsp:-4,tpw:10,tdd:-14}, rig:{skin:'brusk'}, skin:'#f0bf95',hair:'#c9a24a'},
+ {id:'p-ferr',name:'Lucas Ferraz',  nick:'Spider',       spec:'Jiu-jitsu', tag:'Guard player',   style:'Submission',     ovr:82, twist:{tsp:-8,tpw:-12,tdd:-10,sub:4,gdf:5}, rig:{skin:'callo'}, skin:'#a86b45',hair:'#33241c'},
+ {id:'p-aldo',name:'Davi Moura',   nick:'The Clerk',    spec:'Jiu-jitsu', tag:'Patient grappler',style:'Submission',    ovr:76, twist:{def:5,car:3,ppw:-5,kpw:-4,tsp:-13,tpw:-6,tdd:5}, rig:{skin:'renn'}, skin:'#e3ad7c',hair:'#15131c'},
+ {id:'p-stra',name:'Milo Strand',  nick:'Fast Forward', spec:'Jiu-jitsu', tag:'Scrambler',      style:'Submission',     ovr:68, twist:{tsp:15,tpw:3,ksp:8,kpw:6,psp:3,gdf:-6,tdd:-8}, rig:{skin:'vance'}, skin:'#c98a5e',hair:'#2a1a12'},
+ {id:'crab',  name:'Jacob Crabtree',nick:'Crab',         spec:'Boxing',    tag:'Heavy hitter',   style:'Boxer',          ovr:94, twist:{ppw:6,psp:-13,ksp:-8,tdd:8,gdf:18,tsp:-26,tpw:-16,gof:-38,sub:-28}, career:74, rig:{skin:'vance'}, skin:'#f0bfa0',hair:'#2d1e19'},
 ].map(make).map(f=>({...f,tend:twists[f.id],hidden:hiddenBy[f.id],kit:kits[f.id]}));
 
 // MOVES. from: roles where it is legal. Roles: range, clinch, and guard/side/mount/back + Top/Bot.
@@ -718,8 +719,15 @@ const parry = {
 // TAKEDOWNS ARE A FIGHT. A shot that gets in only reaches the legs or the hips. Then both men answer at once:
 // the shooter picks a finish, the defender picks a way out, and Takedowns against Takedown defense decides the rest.
 //   edge = what each answer does to the finish chance     base = even ratings, even answers     scale = rating points per +100%
+// SHOT PHYSICS, the same idea as STRIKE PHYSICS. First a race: he has to cover way[0] metres at way[1] metres a second before the
+// other man's hips are gone. How early he gets there is how deep he is. Then a shove: Shot power against the hips. Tired men push less
+// and sit lower, and legs that have been kicked hold less. One result decides the finish, the slam, the reversal and the knee.
+//   deep: what being all the way in is worth   grip: how much one rating point of push or hips moves it   legs: hips lost with dead legs
+const drive = {slip:.027,deep:.24,grip:.068,legs:.17,mix:.75,
+ way:{takedown:[1.1,6],single:[.9,6],blast:[1.35,7],anklepick:[.7,5.4],trip:[.45,4],suplex:[.45,3.6],slam:[.45,3.8],hiptoss:[.45,4]},
+ say:{deep:['Deep on the hips!','He is all the way in!','That was lightning.'],shallow:['Only one leg, though.','He is hanging on by an ankle.','{d} saw it coming.'],loose:['The grip is loose, though.','{d} has a hand inside already.']}};
 const shots = {
- entry:.14, base:.46, scale:62, shy:3, asks:4, secs:[2,4],
+ entry:.04, base:.35, shy:3, asks:4, secs:[2,4],
  edge:{drive:{sprawl:-.15,whizzer:.15,knee:.06,neck:-.10,roll:.02},corner:{sprawl:.15,whizzer:-.15,knee:-.02,neck:.10,roll:.02},lift:{sprawl:.03,whizzer:-.04,knee:-.18,neck:.08,roll:.12}},
  attack:{
   drive: {name:'Drive through',hint:'Beats a whizzer',cost:3,add:0,cue:'They’re driving through your hips',w:1.2},
@@ -778,7 +786,7 @@ const flow = {
 //   lean   = goes to the body more, bodyOut = harder there, drain = takes more gas out of him
 //   punish = {land,out} right after a parry or a miss    shot = easier takedown after it lands, for the next two exchanges
 const versions = {
- upquick:    {base:'uppercut',name:'Lead uppercut',    note:'Fast and cheap. Links combos',        acc:.47,dmg:9, cost:4,ko:.05,quick:1.3,
+ upquick:    {base:'uppercut',name:'Lead uppercut',    note:'Fast and cheap. Links combos',        acc:.47,dmg:8.4, cost:4,ko:.05,quick:1.3,
   hit:['{a} pops the lead uppercut, quick as you like!','Short lead uppercut from {a}. {d} never saw it start.'],miss:['The lead uppercut brushes the glove.','{d} pulls back from the lead uppercut.']},
  uppower:    {base:'uppercut',name:'Power uppercut',   note:'Biggest knockout punch. Hard to land',acc:.31,dmg:18,cost:9,ko:.25,quick:.75,
   hit:['{a} sits down and RIPS the uppercut from the floor!','Power uppercut! {d} almost left the mat!'],miss:['{a} loads up the big uppercut and hits air.','{d} sees the big uppercut coming a mile off.']},
@@ -807,7 +815,7 @@ const rules = {roundSecs:300, exchange:[4,8], matExchange:[8,12], shotExchange:[
 const judges = ['Harlow','Pike','Santoro'];
 roster.forEach((f,i)=>roster[i]=signed(f));
 for(const k in moves)if(moves[k].kind===S)moves[k].limb=kickSet.has(k)?'kick':'punch';
-globalThis.MMA = {strike,mix,shots,features,specs,weights,scale,parts,chance,logit,edgeFor,styleEdge,trim,winChance,styleOdds,styleWin,expected,matchup,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,clinchDef,clinchOff,subNeed,knows,kits,retired,types,typeOf,signatures,target,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,decide,parry,signature,flow,versions,rules,judges};
+globalThis.MMA = {drive,strike,mix,shots,features,specs,weights,scale,parts,chance,logit,edgeFor,styleEdge,trim,winChance,styleOdds,styleWin,expected,matchup,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,clinchDef,clinchOff,subNeed,knows,kits,retired,types,typeOf,signatures,target,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,decide,parry,signature,flow,versions,rules,judges};
 }
 
 
@@ -815,7 +823,7 @@ globalThis.MMA = {strike,mix,shots,features,specs,weights,scale,parts,chance,log
 const DomGuest=(()=>{
  const fighter={id:'dom',name:'Dom Marioni',nick:'The Dinner Demolisher',style:'Power wrestler',spec:'Wrestling',tag:'Power wrestler',
   // MMA.ratings('Power wrestler', 95). Change both together, see styles in local/game/data.js
-  psp:84,ppw:99,ksp:76,kpw:91,def:86,chin:99,car:92,tdd:99,wre:99,sub:83,gof:99,gdf:95,
+  psp:84,ppw:99,ksp:76,kpw:91,def:86,chin:99,car:92,tdd:99,tsp:98,tpw:99,sub:83,gof:99,gdf:95,
   skin:'#f0a780',hair:'#281d22',ai:{strike:1.1,grapple:1.5,sub:.85},tend:{clinch:78,power:82},kit:['uppower','overdrop','suplex','blast','slam'],sigs:['slam'],sigName:'Dinner Is Served',hidden:{iq:68,agg:76,fat:62}}
  function available(mode,unlocked=[]){return mode==='demo'||unlocked.includes('dom')}
  function afterFight({mode,unlocked=[],fight,playerCorner}){
@@ -883,7 +891,7 @@ const blankRound=()=>({dmg:0,landed:0,thrown:0,kd:0,td:0,tdAttempts:0,subs:0,ctr
 function create(aId,bId,rounds=3,seed=Date.now()|0){
   // Takes a roster id or a whole fighter (career). start holds damage carried into the fight.
   const mk=x=>{const f=typeof x==='string'?M.roster.find(f=>f.id===x):x,z=f.start||{};return {...f,head:z.head??100,body:z.body??100,legs:z.legs??100,stam:100,stun:0,counter:0,shot:0,shy:0,game:0,streak:0,focus:0,fouls:0,rs:[],plan:null,order:null,switches:0}};
-  const pair=[mk(aId),mk(bId)];pair.forEach(f=>{f.bjj=f.sub;f.raw=Object.fromEntries(M.STATS.map(k=>[k,f[k]??f.wre]))});M.matchup(...pair,M.forceEdge).forEach((r,i)=>Object.assign(pair[i],r));   // see winCurve in data.js
+  const pair=[mk(aId),mk(bId)];pair.forEach(f=>{f.bjj=f.sub;f.raw=Object.fromEntries(M.STATS.map(k=>[k,f[k]??60]))});M.matchup(...pair,M.forceEdge).forEach((r,i)=>Object.assign(pair[i],r));   // see winCurve in data.js
   // LUCK: one roll per fight for who feels good tonight. Bell shaped, in rating points, + helps corner 0
   const why=M.parts(...pair.map((f,i)=>i?mk(bId):mk(aId)));why.luck=0;why.game=0;why.n=0;const st={seed};
   why.luck=(rnd(st)+rnd(st)+rnd(st)-1.5)*2*M.weights.luck*M.scale.luck;      // weights.luck is 0 now: no good or bad nights
@@ -915,10 +923,9 @@ const ESCAPES=new Set(['getup','reguard','bridge','turnin']);
 function skills(s,k,m,a,d){
   const G=m.kind==='grapple';
   if(m.kind==='sub')return [a.sub-4,d.sub*.5+d.gdf*.5,240];
-  if(m.td&&s.pos==='range')return [a.wre,d.tdd,240];
-  if(m.td||k==='tieup')return [M.clinchOff(a,true),M.clinchDef(d,true),240];
+  if(k==='tieup')return [M.clinchOff(a,true),M.clinchDef(d,true),240];
   if(k==='breakoff')return [M.clinchDef(a,true),M.clinchOff(d,true),260];
-  if(G&&ESCAPES.has(k))return [a.gdf,d.gof*.5+d.wre*.5,260];      // getting out is defence against his control
+  if(G&&ESCAPES.has(k))return [a.gdf,d.gof*.5+M.mix(d,'wre')*.5,260];      // getting out is defence against his control
   if(G)return [a.gof,d.gdf,260];
   return [a.gof,d.gdf,220];
 }
@@ -936,8 +943,16 @@ function headStart(s,i,k,m){
   const sp=hold?speedOf(a,m)*.5+M.clinchOff(a,false)*.5:speedOf(a,m),df=hold?M.clinchDef(d,false):d.def;
   return (reaction(df,d)-M.strike.react)+(flight(m,k,80)-flight(m,k,sp,a));
 }
-// A head start turned into a chance: the timing error is bell shaped with a width of strike.slip
-const arrive=(acc,sec)=>1/(1+Math.exp(-(Math.log(acc/(1-acc))+1.7*sec/M.strike.slip)));
+// A head start turned into a chance: the timing error is bell shaped with a width of slip
+const curve=(acc,x)=>1/(1+Math.exp(-(Math.log(acc/(1-acc))+x))),arrive=(acc,sec,slip=M.strike.slip)=>curve(acc,1.7*sec/slip);
+// SHOT PHYSICS, see drive in data.js. The race to the hips
+const dive=(k,speed,f)=>{const [reach,v]=M.drive.way[k]||M.drive.way.takedown;return reach/(v*quick(speed,M.strike.swing)*(f?fresh(f):1))};
+function shotStart(s,i,k){
+  const a=s.f[i],d=s.f[1-i],hold=s.pos==='clinch',sp=hold?a.tsp*.5+M.clinchOff(a,true)*.5:a.tsp,df=hold?d.tdd*.5+M.clinchDef(d,true)*.5:d.tdd;
+  return (reaction(df,d)-M.strike.react)+(dive(k,80)-dive(k,sp,a));
+}
+// The shove, in rating points: how hard he drives, and how much the hips under the other man hold
+const shove=f=>(blend(f,{tpw:1})*M.drive.mix+blend(f,{tsp:1})*(1-M.drive.mix))*fresh(f),hips=(f,w)=>blend(f,w)*fresh(f)*(1-M.drive.legs*(1-f.legs/100));
 // How hard: the limb's weight behind it, times how fast it moves
 const impact=(f,m)=>Math.max(.2,(1-M.strike.mass+M.strike.mass*powerOf(f,m)/80)*Math.sqrt(quick(speedOf(f,m),M.strike.swing)));
 // Chance to land before the opponent's defensive choice is known
@@ -946,6 +961,7 @@ function odds(s,i,k){
   if(m.acc==null)return null;
   const up=m.kind==='strike'&&s.top==null;let p;
   if(up){const sec=headStart(s,i,k,m);p=arrive(m.acc,sec*(m.pierce&&sec<0?1-m.pierce:1))+a.focus}
+  else if(m.td)p=arrive(m.acc,shotStart(s,i,k),M.drive.slip)+a.focus;
   else{const [x,y,scale]=skills(s,k,m,a,d);p=m.acc+(x-y)/scale*(m.pierce&&x<y?1-m.pierce:1)+(a.stam-d.stam)/450+a.focus}
   if(a.stun)p-=.12; if(d.stun)p+=.14;
   if(m.kind==='strike'||m.kind==='grapple')p-=(100-a.legs)/900;
@@ -1023,7 +1039,7 @@ function step(s,mv0,mv1){
     for(const i of [0,1])if(df[i]){const f=s.f[i];f.stam=clamp(f.stam+df[i].rec*f.car/75*(f.order?.matRepeat?.4:1),0,100);if(df[i].cost)tire(i,df[i].cost);
       if(df[i].parry){cur(f).tries++;say(df[i].say,i,'def',df[i].pose,{parry:'attempt'})}else say(df[i].say,i,'def',df[i].pose)}
     // Who gets there first: wind-up and flight of what each man chose, his own speed, and how eager he is
-    const lands=i=>{const f=s.f[i],m=M.moves[mv[i]];return .1+(m.cost||4)*.008+(m.kind==='strike'?flight(m,mv[i],speedOf(f,m),f):.16/quick(m.td?f.wre:M.mix(f,'spd'),.5))
+    const lands=i=>{const f=s.f[i],m=M.moves[mv[i]];return .1+(m.cost||4)*.008+(m.kind==='strike'?flight(m,mv[i],speedOf(f,m),f):m.td?dive(mv[i],f.tsp,f):.16/quick(M.mix(f,'spd'),.5))
       -(M.hidden(f,'agg')-50)*.0006+(f.stun?.05:0)+rnd(s)*M.strike.first};
     const order=lands(0)<=lands(1)?[0,1]:[1,0];
     for(const i of order){
@@ -1061,8 +1077,8 @@ function step(s,mv0,mv1){
         if(m.td)cur(a).tdAttempts++;
         if(!ok){if(m.td)a.shy=M.shots.shy;say(pick(s,m.miss),i,'miss',m.pose);continue}
         if(m.td){                        // in on the legs. Now the other man gets to answer
-          busy=true;s.shot={by:i,id:mv[i],call:[null,null]};s.shot.call[i]=answerShot(s,i);s.shot.call[1-i]=answerShot(s,1-i);
-          say(sig(a,mv[i])+pick(s,M.shots.in[s.pos]),i,'move',m.pose,{stage:'in'});continue;
+          busy=true;s.shot={by:i,id:mv[i],call:[null,null],deep:1-slip/p};s.shot.call[i]=answerShot(s,i);s.shot.call[1-i]=answerShot(s,1-i);
+          say(sig(a,mv[i])+pick(s,M.shots.in[s.pos])+(s.shot.deep>.78?' '+pick(s,M.drive.say.deep):s.shot.deep<.22?' '+pick(s,M.drive.say[s.pos==='clinch'?'loose':'shallow']):''),i,'move',m.pose,{stage:'in',deep:+s.shot.deep.toFixed(2)});continue;
         }
         busy=true;const [pos,w]=m.to;s.pos=pos;s.top=w==='me'?i:w==='you'?1-i:null;
         if(m.slam){const x=m.slam*(.7+rnd(s)*.6)*(.5+M.mix(a,'pow')/160);d.body=clamp(d.body-x,1,100);cur(a).dmg+=x;cur(a).slams++}
@@ -1081,20 +1097,22 @@ function step(s,mv0,mv1){
     const i=T.by,a=s.f[i],d=s.f[1-i],m=M.moves[T.id],[A,D]=[T.call[i],T.call[1-i]],atk=M.shots.attack[A],def=M.shots.defend[D],from=s.pos;
     for(const k of [i,1-i])credit(s.f[k],shotGrade(s,k,T.call[k]),T.manual&&!k?1:M.decide.auto);
     const p=shotOdds(s,A,D),x=i;s.shot=null;s.stall=0;tire(i,atk.cost);tire(1-i,def.cost);
-    const stop=from==='clinch'?'trip':'takedown',edge=(blend(d,{tdd:1})-blend(a,{wre:1}));
-    if(rnd(s)<p){
-      if(D==='roll'&&rnd(s)<clamp(.30+(blend(d,{gdf:1})-blend(a,{gof:1}))/120,.08,.7)){s.pos='guard';s.top=1-i;say(pick(s,M.shots.scramble),x,'big',null,{action:T.id,stage:'finish'});return}
+    const stop=from==='clinch'?'trip':'takedown',edge=hips(d,{tdd:1})-shove(a);
+    // One struggle. won: 0 he ran straight through him, 1 he only just got there. lost: the same for the man defending
+    const roll=rnd(s),won=roll/p,lost=1-(roll-p)/(1-p),power=(.5+blend(a,{tpw:1})/160);
+    if(roll<p){
+      if(D==='roll'&&1-won<clamp(.30+(blend(d,{gdf:1})-blend(a,{gof:1}))/120,.08,.7)){s.pos='guard';s.top=1-i;say(pick(s,M.shots.scramble),x,'big',null,{action:T.id,stage:'finish'});return}
       s.pos=A==='lift'?'side':m.to[0];s.top=i;cur(a).td++;a.shy=0;
       const slam=Math.max(m.slam||0,atk.slam||0);
-      if(slam){const h=slam*(.7+rnd(s)*.6)*(.5+M.mix(a,'pow')/160);d.body=clamp(d.body-h,1,100);cur(a).dmg+=h;cur(a).slams++}
-      say(sig(a,T.id)+(A==='lift'&&!m.slam?'{a} lifts {d} up and DUMPS him!':pick(s,m.hit)),x,'move',m.pose,{action:T.id,stage:'finish'});return;
+      if(slam){const h=slam*(1.35-.7*won)*power;d.body=clamp(d.body-h,1,100);cur(a).dmg+=h;cur(a).slams++}
+      say(sig(a,T.id)+(A==='lift'&&!m.slam?'{a} lifts {d} up and DUMPS him!':pick(s,m.hit)),x,'move',m.pose,{action:T.id,stage:'finish',force:+(power*(1.3-.6*won)).toFixed(2)});return;
     }
     a.shy=M.shots.shy;tire(i,3);
     if(D==='neck'){s.pos='guard';s.top=i;s.sub={n:++s.locks,by:1-i,id:'guillotine',grip:34+Math.round(rnd(s)*14)};cur(d).subs++;say(pick(s,M.shots.stop.neck),x,'big',null,{action:T.id,stage:'finish'});return}
-    if(D==='sprawl'&&from==='range'&&rnd(s)<clamp(.07+edge/160,0,.35)){s.pos='back';s.top=1-i;say(pick(s,M.shots.spin),x,'big',null,{action:stop,stage:'stop'});return}
+    if(D==='sprawl'&&from==='range'&&lost<clamp(.07+edge/160,0,.35)){s.pos='back';s.top=1-i;say(pick(s,M.shots.spin),x,'big',null,{action:stop,stage:'stop'});return}
     if(D==='whizzer')s.pos='clinch';else if(from==='clinch')s.pos='range';
     if(D==='knee'){say('{d} stops the shot!',x,'miss',null,{action:stop,stage:'stop'});cur(d).thrown++;s.pos='clinch';
-      hurt(1-i,{...M.moves.knee,area:'head',dmg:12,ko:.15,hit:['{a} meets the shot with a KNEE!','Knee up the middle from {a}! {d} ran right into it!'],extra:{action:'knee'}},null,1);return}
+      hurt(1-i,{...M.moves.knee,area:'head',dmg:12,ko:.15,clean:clamp(lost,0,1),hit:['{a} meets the shot with a KNEE!','Knee up the middle from {a}! {d} ran right into it!'],extra:{action:'knee'}},null,1);return}
     say(pick(s,M.shots.stop[D]),x,'miss',null,{action:stop,stage:'stop'});
   }
 
@@ -1243,9 +1261,10 @@ function setEdge(s){const [p,q]=s.f.map(f=>f.plan.area);s.edge=M.areas[p].beats=
 // great takedown defense is hard to put down whatever his overall is
 const blend=(f,w)=>Object.entries(w).reduce((t,[k,x])=>t+x*(M.mix(f,k)+(f.raw?M.mix(f.raw,k):M.mix(f,k)))/2,0);
 const shotWays=(s,i)=>s.shot.by===i?Object.keys(M.shots.attack):Object.keys(M.shots.defend).filter(k=>k!=='neck'||M.moves.guillotine&&M.knows(s.f[i],'guillotine'));
-function shotOdds(s,A,D){
+function shotOdds(s,A,D){                                         // finish chance once he is on the hips
   const S=M.shots,i=s.shot.by,a=s.f[i],d=s.f[1-i];
-  return clamp(S.base+S.attack[A].add+S.defend[D].add+S.edge[A][D]+(blend(a,{wre:1})-blend(d,S.defend[D].skill))/S.scale+(a.stam-d.stam)/380+(d.stun?.16:0)-(a.stun?.12:0)-(100-a.legs)/900
+  const read=clamp(S.base+S.attack[A].add+S.defend[D].add+S.edge[A][D]+((s.shot.deep??.5)-.5)*M.drive.deep,.05,.95);
+  return clamp(curve(read,(shove(a)-hips(d,S.defend[D].skill))*M.drive.grip)+(d.stun?.16:0)-(a.stun?.12:0)-(100-a.legs)/900
     +(a.sigs?.includes(s.shot.id)?M.signature.land:0)+(a.game-d.game)*M.weights.player*M.scale.player+planMod(s,i,s.shot.id,M.moves[s.shot.id])*.6,.04,.95);
 }
 // What the fighter does on his own. The shooter goes first, so a clear-headed defender can read him
@@ -1265,7 +1284,7 @@ function shotGrade(s,i,pick){
 function shotPrompt(s){
   if(!s.shot||(s.asks[0].shots||0)>=M.shots.asks)return null;
   const at=s.shot.by===0,T=at?M.shots.attack:M.shots.defend,o=(at?M.shots.defend:M.shots.attack)[s.shot.call[1]],n=s.f[1].name.split(' ').pop();
-  return {mat:true,shot:true,title:at?'You are in on the takedown!':n+(s.pos==='clinch'?' has your hips!':' is in on your legs!'),cue:o.cue,
+  return {mat:true,shot:true,title:at?(s.shot.deep>.7?'You are deep on the hips!':s.shot.deep<.3?(s.pos==='clinch'?'Your grip is loose!':'You only have one leg!'):'You are in on the takedown!'):n+(s.shot.deep>.7?' is deep on your hips!':s.shot.deep<.3?(s.pos==='clinch'?' has a loose grip!':' only has one leg!'):s.pos==='clinch'?' has your hips!':' is in on your legs!'),cue:o.cue,
     options:shotWays(s,0).map(id=>({id,name:T[id].name,kind:'grapple',hint:T[id].hint,net:-Math.round(gasCost(s,s.f[0],T[id].cost,1))}))};
 }
 function shotCall(s,pick){s.asks[0].shots=(s.asks[0].shots||0)+1;if(pick&&shotWays(s,0).includes(pick)){s.shot.call[0]=pick;s.shot.manual=true}}
@@ -1425,7 +1444,7 @@ function think(s,i){
     if(m.kind==='defend')v=.28+(tired?.7:0)+(f.stun?.9:0)+(f.head<30?.25:0),v*=T.rest*(O.rest??1)*(m.parry?(f.def/80)**2*2.6:1);
     else{
       v=odds(s,i,k)*(m.kind==='strike'?m.dmg/8*impact(f,m):m.kind==='sub'?1.5:1)*Math.sqrt(f.ai[m.kind]||1)*(pull[k]||1);
-      if(m.kind==='strike')v*=(s.top==null?1.6:1.35)/strikes;else if(m.td)v*=.5/downs;else if(k==='tieup')v*=.75;
+      if(m.kind==='strike')v*=(s.top==null?1.6:1.35)/strikes;else if(m.td)v*=.5/downs*clamp(1+(shove(f)-hips(d,{tdd:1}))/90,.45,1.6);      // no point getting there if he cannot finishelse if(k==='tieup')v*=.75;
       if(m.slam)v*=1+m.slam/12;
       if(tired)v*=8/(m.cost+6)*.8;
       if(m.area&&d[m.area]<35)v*=1.6;
@@ -1479,7 +1498,7 @@ function follow(s,i,at){
   for(const [k,v] of w)if((r-=v)<=0)return k;
   return w[0][0];
 }
-M.STATE=18;                                   // bump with any change to saved fight state
+M.STATE=19;                                   // bump with any change to saved fight state
 function gasCost(s,f,c,mult){
   return c*(s.top==null ? .35 : s.sub ? 1 : .70)*M.tempos[f.plan.tempo].gas*mult*(1.5-f.car/125)*leak(s,f)*(1+(100-f.body)/220);
 }
@@ -1511,7 +1530,7 @@ function matStep(s,key,rival){
   return events;
 }
 Object.assign(M,{matPrompt,matStep,shotPrompt,shotCall,shotOdds,shotWays,answerShot});
-Object.assign(M,{flight,reaction,headStart,impact,create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,grade,planGrade,breakdown,follow,iq,adjust,adjustAI});
+Object.assign(M,{dive,shove,hips,flight,reaction,headStart,impact,create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,grade,planGrade,breakdown,follow,iq,adjust,adjustAI});
 }
 
 </script><script>// MAKER: builds a complete random fighter from a seed. No DOM, no Math.random: the same seed and overall always give
@@ -1623,7 +1642,7 @@ const fights=c=>c.rec[0]+c.rec[1]+c.rec[2],age=c=>21+Math.floor(fights(c)/2),lef
 const plusOpen=save=>!!save.unlocked?.includes('dom');
 // COACH MODE. A retired fighter goes on the wall (save.hall) and can coach any later career. What he achieved sets his level,
 // 1 to 5. He starts his man off better, drills what he was good at, teaches the moves he knew, and calls advice in fights.
-const specialty={Boxer:['striking','defence','combos'],Kickboxer:['kicks','defence','combos'],Brawler:['power','striking'],Wrestler:['wrestling','sprawl'],'Power wrestler':['wrestling','power'],Submission:['subs','mat'],'All-rounder':['combos','mat','defence']};
+const specialty={Boxer:['striking','defence','combos'],Kickboxer:['kicks','defence','combos'],Brawler:['power','striking'],Wrestler:['wrestling','sprawl'],'Power wrestler':['wrestling','sled','power'],Submission:['subs','mat'],'All-rounder':['combos','mat','defence']};
 const coachLevel=c=>c.titles?(c.defenses+(c.titles-1)*2>=3?5:4):c.rec[0]>=14?3:c.rec[0]>=8?2:1;
 const perks=h=>({level:h.lvl,start:h.lvl,iq:h.lvl*3,cash:h.cash,drills:specialty[h.style],boost:1+h.lvl*.1,moves:h.kit,right:.55+h.lvl*.07});
 function retire(save){
@@ -1649,7 +1668,8 @@ const drills={
  power:    {name:'Heavy bag',      note:'Punch and kick power',up:{ppw:1,kpw:.6}},
  defence:  {name:'Head movement',  note:'Feet defense, hands', up:{def:1,psp:.3}},
  kicks:    {name:'Pads and shins', note:'Kick speed and power',up:{ksp:1,kpw:.7}},
- wrestling:{name:'Takedowns',      note:'Takedowns, ground offense',up:{wre:1,gof:.6}},
+ wrestling:{name:'Shot entries',   note:'Shot speed, ground offense',up:{tsp:1,tpw:.4,gof:.6}},
+ sled:     {name:'Sled drives',    note:'Shot power, takedown def.',up:{tpw:1,tdd:.3}},
  sprawl:   {name:'Sprawls',        note:'TD defense, ground defense',up:{tdd:1,gdf:.6}},
  combos:   {name:'Combinations',   note:'Fight IQ, punch speed',up:{psp:.6},iq:3},
  subs:     {name:'Submissions',    note:'Jiu-jitsu',           up:{sub:1,gof:.3}},
@@ -1669,7 +1689,7 @@ const gyms=[
  {id:'shin',  tier:1,name:'Shin Street Kickboxing', city:'Rotterdam, NL',   spec:'Kickboxing',        join:900,dues:180,level:83,sessions:4,line:'Nobody here has felt their legs since 2019.',
   drills:['kicks','power','defence','cardio','recover'],boost:{kicks:1.5},moves:['teep','flyknee','upquick']},
  {id:'barn',  tier:1,name:'The Barn Wrestling Club',city:'Iowa, USA',       spec:'Wrestling',         join:900,dues:180,level:83,sessions:4,line:'It is an actual barn. The goat is undefeated.',
-  drills:['wrestling','sprawl','power','cardio','recover'],boost:{wrestling:1.4,sprawl:1.3},moves:['overdrop','single','anklepick','slam']},
+  drills:['wrestling','sled','sprawl','power','cardio','recover'],boost:{wrestling:1.4,sled:1.3,sprawl:1.3},moves:['overdrop','single','anklepick','slam']},
  {id:'open',  tier:1,name:'Open Mat Jiu-jitsu',     city:'Osaka, Japan',    spec:'Jiu-jitsu',         join:900,dues:180,level:83,sessions:4,line:'Above a karaoke bar. You will be choked to power ballads.',
   drills:['subs','mat','wrestling','cardio','recover'],boost:{subs:1.4,mat:1.4},moves:['armbarG','northsouth','darce']},
  {id:'crab',  tier:1,name:'Crabs MMA Tutoring',     city:'Kentucky, USA',   spec:'Fight IQ, power, defense',join:900,dues:180,level:83,sessions:4,line:'Homework is due Monday. Late work gets the right hand.',
@@ -1679,11 +1699,11 @@ const gyms=[
  {id:'tiger', tier:2,name:'Black Lotus Muay Thai',  city:'Bangkok, TH',     spec:'Kickboxing',        join:6000,dues:1000,level:91,sessions:4,line:'Training starts at five. So does the second training.',
   drills:['kicks','power','defence','combos','film','stamina','cardio','recover'],boost:{kicks:1.6,stamina:1.3},moves:['spinkick','questionkick','flyknee']},
  {id:'mount', tier:2,name:'Mountain Wrestling Camp',city:'Dagestan',        spec:'Wrestling',         join:6000,dues:1000,level:91,sessions:4,line:'You carry a teammate up the hill. Then he carries his opinion of you down.',
-  drills:['wrestling','sprawl','power','film','stamina','cardio','recover'],boost:{wrestling:1.5,sprawl:1.4,stamina:1.3},moves:['blast','hiptoss','suplex']},
+  drills:['wrestling','sled','sprawl','power','film','stamina','cardio','recover'],boost:{wrestling:1.5,sled:1.5,sprawl:1.4,stamina:1.3},moves:['blast','hiptoss','suplex']},
  {id:'river', tier:2,name:'River City Fight Team',  city:'Manaus, Brazil',  spec:'Jiu-jitsu',         join:6000,dues:1000,level:91,sessions:4,line:'Everybody smiles. Everybody is about to take your back.',
   drills:['subs','mat','wrestling','film','stamina','cardio','recover'],boost:{subs:1.5,mat:1.4},moves:['toehold','heelhook','twister']},
  {id:'elite', tier:3,name:'BonMMA Performance Center',city:'Las Vegas, USA',spec:'Everything',        join:25000,dues:4000,level:99,sessions:5,line:'There is a machine that tells you how tired you are. It is never wrong.',
-  drills:['striking','kicks','power','defence','combos','wrestling','sprawl','subs','mat','film','stamina','cardio','recover'],boost:{film:1.4,stamina:1.4,recover:1.6,striking:1.2,wrestling:1.2,subs:1.2},moves:['wheelkick','suplex','gogoplata','twister','uppower','overcounter','heelhook']},
+  drills:['striking','kicks','power','defence','combos','wrestling','sled','sprawl','subs','mat','film','stamina','cardio','recover'],boost:{film:1.4,stamina:1.4,recover:1.6,striking:1.2,wrestling:1.2,subs:1.2},moves:['wheelkick','suplex','gogoplata','twister','uppower','overcounter','heelhook']},
 ];
 const gym=id=>gyms.find(g=>g.id===id);
 // SPONSORS. The five banners over the cage. They pay per fight, scaled by hype, plus a bonus when the fight sells their thing.
@@ -1743,10 +1763,16 @@ function splitStriking(c){
   for(const [k,g] of [['psp',(a+d)/2],['ppw',b],['ksp',(a+d)/2],['kpw',b]])if(typeof t[k]!=='number')t[k]=clamp(base[k]+g,10,cap(c,k));
   delete t.str;delete t.pow;delete t.spd;
 }
+// The same for the old single Takedowns rating
+const OLDW={Boxer:-34,Kickboxer:-33,Brawler:-22,Wrestler:8,'Power wrestler':6,Submission:3,'All-rounder':-5};
+function splitShots(c){
+  const t=c.stats,st=c.me.style,base=M.ratings(st,START),g=Math.max(0,t.wre-(START+M.styles[st].lift+OLDW[st]));
+  for(const k of ['tsp','tpw'])if(typeof t[k]!=='number')t[k]=clamp(base[k]+g,10,cap(c,k));delete t.wre;
+}
 function migrate(c){
   const t=template(c.base),now=M.ratings(t.style,START);c.me.style=t.style;
   const was=c.stats||{},gain=['str','pow','wre','sub','def','chin','car','spd'].map((k,i)=>clamp((was[k]||0)-(OLD[c.base][i]-9),-5,40));
-  ['psp','ppw','wre','sub','def','chin','car','ksp'].forEach((k,i)=>{now[k]=clamp(now[k]+gain[i],10,cap(c,k))});now.kpw=clamp(now.kpw+gain[1],10,cap(c,'kpw'));
+  ['psp','ppw','tsp','sub','def','chin','car','ksp'].forEach((k,i)=>{now[k]=clamp(now[k]+gain[i],10,cap(c,k))});for(const [k,i] of [['kpw',1],['tpw',2]])now[k]=clamp(now[k]+gain[i],10,cap(c,k));
   c.stats=now;c.v=2;
 }
 const fresh=()=>({money:500,hype:0,gym:'rec',joined:['rec'],kit:[],learn:{},sponsors:[],contract:null,hidden:{iq:45,agg:50,fat:62},earned:{purse:0,sponsor:0},skid:0,beatDom:false,extra:0});
@@ -1789,7 +1815,7 @@ function normalize(save){
      for(const t of ['punch','kick'])if(c.equip?.[t])c.equip[t]=c.equip[t].map(k=>swap[k]||k);if(sig[c.sig?.move])c.sig.move=sig[c.sig.move];c.kit=[...new Set((c.kit||[]).map(k=>swap[k]||k))].filter(k=>M.moves[k]?.tech);for(const k in c.learn||{})if(swap[k])delete c.learn[k]}
     if(!Number.isFinite(c.money))c.money=0;c.hype=clamp(+c.hype||0,0,100);
     // ratings added since this save was made start at the style's level
-    if(typeof c.stats.str==='number')splitStriking(c);
+    if(typeof c.stats.str==='number')splitStriking(c);if(typeof c.stats.wre==='number')splitShots(c);
     {const base=M.ratings(c.me.style,START);for(const k of STATS)if(typeof c.stats[k]!=='number')c.stats[k]=base[k]}
     if(c.v===3)addSlots(c);
     if(c.v===4)newDivision(s,c);
@@ -3058,7 +3084,7 @@ function bodies(x,w,f,key,j,rows,y,o={}){
  if(down){const D=W.ab[him];if(!W.jolt){W.jolt=true;PH.hit(D,'head',W.ab[me].dir,-.1,1.3);PH.drop(D)}else if(D.limp&&W.age>.62)PH.wake(D,.12)}
  else if(ko&&e.koBeat!=='impact'&&W.out==null){W.out=him;PH.hit(W.ab[him],'head',W.ab[me].dir,.1,1.6);PH.drop(W.ab[him])}
  // Landing from a takedown
- if(e&&(e.stage==='finish'||!e.stage&&mv.td)&&e.kind!=='miss'&&!W.jolt&&W.age>.42){W.jolt=true;const D=W.ab[state.v.top==null?him:1-state.v.top];if(D.pts){PH.hit(D,'body',(W.ab[1-D.side].dir)*.4,1,mv.slam||/DUMPS|SLAM/i.test(e.text)?1.5:.7);sweat(W,PH.spot(D,'body'),0,-1,.5)}}
+ if(e&&(e.stage==='finish'||!e.stage&&mv.td)&&e.kind!=='miss'&&!W.jolt&&W.age>.42){W.jolt=true;const D=W.ab[state.v.top==null?him:1-state.v.top];if(D.pts){PH.hit(D,'body',(W.ab[1-D.side].dir)*.4,1,(mv.slam||/DUMPS|SLAM/i.test(e.text)?1.5:.7)*(e.force||1));sweat(W,PH.spot(D,'body'),0,-1,.5)}}
  for(const b of W.ab)if(b.limp&&W.out!==b.side&&!down)PH.wake(b,.15)
  PH.step(W.ab,dt)
  for(const s of W.sparks){s.t-=dt;s.vy+=300*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;if(s.y>-.5){s.y=-.5;s.vx*=.4;s.vy=0}}
@@ -3359,7 +3385,7 @@ function meter(n,blue=false){
 function duel(name,x,y,max=100,fmt=String){
  return `<div class="duel"><strong class="${x>y?'ahead':''}">${fmt(x)}</strong>${meter(x*100/max)}<label>${name}</label>${meter(y*100/max,true)}<strong class="${y>x?'ahead':''}">${fmt(y)}</strong></div>`
 }
-const skills=[['Striking','psp','ppw','ksp','kpw','def'],['Takedowns','wre','tdd'],['Ground','gof','gdf','sub'],['Conditioning','chin','car']]
+const skills=[['Striking','psp','ppw','ksp','kpw','def'],['Takedowns','tsp','tpw','tdd'],['Ground','gof','gdf','sub'],['Conditioning','chin','car']]
 function tale(a,b){
  return tvTitle('Tale of the tape')+corners([a,b],[a,b].map(f=>esc(f.tag||f.style||'')))+
  `<div class="totals"><strong>${M.overall(a)}</strong><label>Overall</label><strong>${M.overall(b)}</strong></div>`+
@@ -4477,7 +4503,7 @@ function html(){
   <h3>Career</h3>${c?`<p>${T.esc(M.billed(c.me))}, ${C.rankName(r)}, ${T.cash(c.money)}, overall ${M.overall(C.me(c))}${busy?'. Finish the open fight first to change rank.':''}</p>
   <div class="g2">${btn('cash','Add $10,000')}${btn('rate','All ratings +5')}${btn('heal','Heal and refill camp')}${btn('boss','First boss calls me out',null,busy)}${btn('one','Move to #1',null,busy||r===1)}${btn('belt','Give me the belt',null,busy||c.belt)}${btn('goto','Open career')}</div>`:`${btn('newcareer','Start a test career')}`}
   <h3>Save</h3><div class="g2">${btn('restore','Restore my real save',null,!read(BACK))}${btn('wipe',D.wipe?'Tap again to erase':'Erase everything')}</div>
-  <p>Build ${'f9ed6c5'||'local'}. Saves use ${Math.round(((read('tott.v1')||'').length+(read(BACK)||'').length)/102.4)/10} KB.</p>`;
+  <p>Build ${'dc0d239'||'local'}. Saves use ${Math.round(((read('tott.v1')||'').length+(read(BACK)||'').length)/102.4)/10} KB.</p>`;
 }
 function draw(){const el=$('dev');if(!el)return;const y=el.scrollTop;el.innerHTML=html();el.scrollTop=y}
 function open(){if($('dev'))return;D.note='';D.wipe=false;const el=document.createElement('section');el.id='dev';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dev menu');$('app').appendChild(el);draw();

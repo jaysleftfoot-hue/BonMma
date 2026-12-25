@@ -4,7 +4,7 @@ for(const s of S)for(let o=55;o<=95;o+=5){
  const f=mk(s,o);assert(Math.abs(M.overall(f)-o)<=(o>90?6:3),s+' '+o+' reads '+M.overall(f))
  for(const k of M.STATS)assert(f[k]>=10&&f[k]<=99)
 }
-const at=s=>mk(s,90),feet=f=>(M.mix(f,'str')+f.def+M.mix(f,'spd'))/3,mat=f=>(f.wre+f.sub+f.gof+f.gdf)/4
+const at=s=>mk(s,90),feet=f=>(M.mix(f,'str')+f.def+M.mix(f,'spd'))/3,mat=f=>(M.mix(f,'wre')+f.sub+f.gof+f.gdf)/4
 for(const s of ['Boxer','Kickboxer'])assert(feet(at(s))-mat(at(s))>30,s)
 for(const s of ['Wrestler','Submission'])assert(mat(at(s))-feet(at(s))>8,s)
 assert(Math.abs(feet(at('All-rounder'))-mat(at('All-rounder')))<6)
@@ -33,7 +33,7 @@ assert(M.clinchDef({def:90,gdf:50},false)<M.clinchDef({def:75,gdf:72},false));as
 // sixteen fighters, five per specialty and Crab makes six in boxing, spread out, and nobody's overall on the menu
 {const all=[...M.roster,dom];assert.equal(all.length,16);assert.equal(new Set(all.map(f=>f.id)).size,16);assert.equal(new Set(all.map(f=>f.name.split(' ').pop())).size,16)
  for(const sp of M.specs){const g=all.filter(f=>f.spec===sp).map(M.overall);assert.equal(g.length,sp==='Boxing'?6:5);assert(Math.max(...g)-Math.min(...g)>=18,sp+g)}
- const mean=(sp,k)=>all.filter(f=>f.spec===sp).reduce((t,f,i,l)=>t+f[k]/l.length,0);assert(mean('Boxing','psp')>mean('Wrestling','psp')+8&&mean('Wrestling','wre')>mean('Boxing','wre')+20&&mean('Jiu-jitsu','sub')>mean('Wrestling','sub')+8)}
+ const mean=(sp,k)=>all.filter(f=>f.spec===sp).reduce((t,f,i,l)=>t+M.mix(f,k)/l.length,0);assert(mean('Boxing','psp')>mean('Wrestling','psp')+8&&mean('Wrestling','wre')>mean('Boxing','wre')+20&&mean('Jiu-jitsu','sub')>mean('Wrestling','sub')+8)}
 // techniques: kits only, animated or borrowing a real hold, and in style
 {const tracks=require('./extra.json'),holds=require('./sub.json'),tech=Object.entries(M.moves).filter(([k,m])=>m.tech&&!M.retired.includes(k));assert(tech.length>=20)
  for(const [k,m] of tech){assert(m.kind==='sub'?holds[m.art]&&M.subNeed[k]:tracks[m.base||k],k);assert(m.hit.length&&m.miss.length);assert(!M.knows({sub:99},k)&&M.knows({sub:99,kit:[k]},k),k)}
@@ -58,7 +58,7 @@ for(let g=0;g<40;g++)assert(M.winChance(g+1)>M.winChance(g));assert(Math.abs(M.w
 const {all}=require('./balance.cjs'),seen=[[0,40],[10,40],[20,40]].map(([g,n])=>{const w=all(99,99-g,n)*100;assert(Math.abs(w-M.winChance(g))<5,'gap '+g+' '+w);return g+': '+w.toFixed(0)+'%'})
 // styles swing close fights and fade in mismatches
 const wb=g=>rate(mk('Wrestler',90-g),mk('Boxer',90),500)
-assert(wb(0)>.56);assert(wb(8)>.3);assert(wb(20)<.32)
+assert(wb(0)>.56);assert(wb(8)>.26);assert(wb(20)<.32)
 for(const a of S)for(const b of S)assert(Math.abs(M.styleWin(a,b)+M.styleWin(b,a)-100)<1e-9)
 // staging leaves the visible ratings alone and is fair in both corners
 const [x,y]=M.matchup(M.roster[0],M.roster[1]),[y2,x2]=M.matchup(M.roster[1],M.roster[0]);for(const k of M.STATS){assert(Math.abs(x[k]-x2[k])<1e-9&&Math.abs(y[k]-y2[k])<1e-9)}

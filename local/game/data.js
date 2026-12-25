@@ -5,20 +5,21 @@
 // lift = small correction so equal overalls win equally often across the whole roster (from ringside/balance.cjs).
 // Set career to false to hide career mode.
 const features = {career:true};
-const STATS = ['psp','ppw','ksp','kpw','def','chin','car','tdd','wre','sub','gof','gdf'];
+const STATS = ['psp','ppw','ksp','kpw','def','chin','car','tdd','tsp','tpw','sub','gof','gdf'];
 // STRIKING is four numbers: how fast and how hard the hands and the feet are. Together with the other man's Feet defense they
 // decide every strike on the feet. See STRIKE PHYSICS below.
+// TAKEDOWNS work the same way: Shot speed gets a man to the hips, Shot power finishes it, Takedown def. is reaction and hips in one.
 // Offence and defence are split by where the fight is. Clinch defence is never listed: see clinchDef.
-const STAT_NAMES = {psp:'Punch speed',ppw:'Punch power',ksp:'Kick speed',kpw:'Kick power',def:'Feet defense',gof:'Ground offense',gdf:'Ground defense',wre:'Takedowns',tdd:'Takedown def.',sub:'Jiu-jitsu',chin:'Chin',car:'Cardio'};
+const STAT_NAMES = {psp:'Punch speed',ppw:'Punch power',ksp:'Kick speed',kpw:'Kick power',def:'Feet defense',gof:'Ground offense',gdf:'Ground defense',tsp:'Shot speed',tpw:'Shot power',tdd:'Takedown def.',sub:'Jiu-jitsu',chin:'Chin',car:'Cardio'};
 const styles = {
- //                         psp ppw ksp kpw def chn car tdd wre sub gof gdf
- 'Boxer':          {shape:[  6,  2,-12,-14,  5, -4, -3,-10,-34,-40,-32,-22], use:[.26,.18,.04,.04,.18,.06,.08,.12,.02,.02,.01,.05], lift:5.2, ai:{strike:1.5,grapple:.5,sub:.6}},
- 'Kickboxer':      {shape:[  3, -5, 10,  7,  3, -7, -2,-12,-33,-36,-33,-24], use:[.13,.09,.17,.15,.15,.05,.09,.13,.02,.02,.01,.05], lift:2.3, ai:{strike:1.5,grapple:.4,sub:.6}},
- 'Brawler':        {shape:[ -2, 15,-12,  2, -8, 13, -6, -8,-22,-34,-13,-27], use:[.14,.27,.04,.08,.08,.18,.07,.10,.03,.01,.04,.03], lift:7.8, ai:{strike:1.7,grapple:.5,sub:.4}},
- 'Wrestler':       {shape:[-14, -5,-21,-14,-10,  2,  5,  6,  8,-13,  3,  4], use:[.07,.07,.02,.03,.07,.09,.14,.16,.28,.07,.13,.07], lift:-2.6, ai:{strike:.8,grapple:1.7,sub:.8}},
- 'Power wrestler': {shape:[-14,  8,-22, -7,-12,  5, -6,  4,  6,-15,  9, -3], use:[.07,.17,.02,.03,.06,.12,.08,.14,.25,.06,.13,.05], lift:3.2, ai:{strike:1.1,grapple:1.5,sub:.85}},
- 'Submission':     {shape:[-12,-22, -9,-17, -5, -1,  7, -4,  3, 18,  4, 10], use:[.05,.04,.05,.03,.08,.06,.13,.08,.20,.28,.10,.12], lift:-15.2, ai:{strike:.7,grapple:1.4,sub:1.9}},
- 'All-rounder':    {shape:[ -4, -6, -4, -6, -4, -4, -1, -4, -5, -7, -4, -4], use:[.09,.09,.08,.08,.12,.08,.12,.12,.12,.10,.08,.08], lift:-0.8, ai:{strike:1,grapple:1,sub:1}},
+ //                         psp ppw ksp kpw def chn car tdd tsp tpw sub gof gdf
+ 'Boxer':          {shape:[  6,  2,-12,-14,  5, -4, -3,-10,-30,-38,-40,-32,-22], use:[.26,.18,.04,.04,.18,.06,.08,.12,.01,.01,.02,.01,.05], lift:5.2, ai:{strike:1.5,grapple:.5,sub:.6}},
+ 'Kickboxer':      {shape:[  3, -5, 10,  7,  3, -7, -2,-12,-27,-39,-36,-33,-24], use:[.13,.09,.17,.15,.15,.05,.09,.13,.01,.01,.02,.01,.05], lift:2.3, ai:{strike:1.5,grapple:.4,sub:.6}},
+ 'Brawler':        {shape:[ -2, 15,-12,  2, -8, 13, -6, -8,-32,-14,-34,-13,-27], use:[.14,.27,.04,.08,.08,.18,.07,.1,.015,.015,.01,.04,.03], lift:7.8, ai:{strike:1.7,grapple:.5,sub:.4}},
+ 'Wrestler':       {shape:[-14, -5,-21,-14,-10,  2,  5,  6, 10,  6,-13,  3,  4], use:[.07,.07,.02,.03,.07,.09,.14,.16,.14,.14,.07,.13,.07], lift:-2.6, ai:{strike:.8,grapple:1.7,sub:.8}},
+ 'Power wrestler': {shape:[-14,  8,-22, -7,-12,  5, -6,  4,  0, 11,-15,  9, -3], use:[.07,.17,.02,.03,.06,.12,.08,.14,.125,.125,.06,.13,.05], lift:3.2, ai:{strike:1.1,grapple:1.5,sub:.85}},
+ 'Submission':     {shape:[-12,-22, -9,-17, -5, -1,  7, -4,  6,  0, 18,  4, 10], use:[.05,.04,.05,.03,.08,.06,.13,.08,.1,.1,.28,.1,.12], lift:-15.2, ai:{strike:.7,grapple:1.4,sub:1.9}},
+ 'All-rounder':    {shape:[ -4, -6, -4, -6, -4, -4, -1, -4, -4, -6, -7, -4, -4], use:[.09,.09,.08,.08,.12,.08,.12,.12,.06,.06,.1,.08,.08], lift:-0.8, ai:{strike:1,grapple:1,sub:1}},
 };
 // TENDENCIES, 0 to 100, 50 is neutral. What a fighter likes to do, whether or not he is good at it.
 // They steer every automatic choice. twist them per fighter with tend:{...}; anything left out comes from the style.
@@ -56,14 +57,14 @@ const rnd1 = v => Math.max(10,Math.min(99,Math.round(v)));
 const ratings = (style,ovr,twist={}) => Object.fromEntries(STATS.map((k,i)=>[k,rnd1(ovr+styles[style].lift+styles[style].shape[i]+(twist[k]||0))]));
 // Rough reads used by plans, the clinch and slams, where no single limb is involved: his better weapon counts most.
 const lead=(x,y)=>Math.max(x,y)*.7+Math.min(x,y)*.3;
-const mix = (f,k) => k==='str'?lead(f.psp*.6+f.ppw*.4,f.ksp*.6+f.kpw*.4):k==='pow'?lead(f.ppw,f.kpw):k==='spd'?lead(f.psp,f.ksp):f[k];
+const mix = (f,k) => k==='str'?lead(f.psp*.6+f.ppw*.4,f.ksp*.6+f.kpw*.4):k==='pow'?lead(f.ppw,f.kpw):k==='spd'?lead(f.psp,f.ksp):k==='wre'?(f.tsp+f.tpw)/2:f[k];
 // HIDDEN CLINCH DEFENCE. Half stand-up, half grappling, so it is checked against both defences.
 // Knees and elbows lean on feet defence, trips and tie-ups on ground defence. The weaker side counts extra:
 // somebody who can only defend in one place gets found out on the fence.
 const clinchDef = (f,grappling) => {const w=grappling?.35:.6;return (f.def*w+f.gdf*(1-w))*.8+Math.min(f.def,f.gdf)*.2};
 // HIDDEN CLINCH OFFENCE, the same idea: knees and elbows lean on feet offence, trips and tie-ups on ground offence and takedowns.
 // The better side counts extra, because a fighter leads with what he is good at.
-const clinchOff = (f,grappling) => {const g=(f.gof+f.wre)/2,w=grappling?.2:.65;const st=mix(f,'str');return (st*w+g*(1-w))*.85+Math.max(st,g)*.15};
+const clinchOff = (f,grappling) => {const g=(f.gof+mix(f,'wre'))/2,w=grappling?.2:.65;const st=mix(f,'str');return (st*w+g*(1-w))*.85+Math.max(st,g)*.15};
 // JIU-JITSU (sub) is its own number, apart from ground offence and defence. Wrestlers can own the ground and still not
 // know these. A fighter only attempts, and only shows the animation for, techniques his rating has reached.
 const subNeed = {rnc:0,kimura:0,americana:50,guillotine:55,armtriangle:60,armbarT:65,triangle:70,ankle:75,kneebar:80,omoplata:86,
@@ -104,7 +105,7 @@ const retired = ['hook','body','bodykick','liver','backfist','superman','calfkic
 // Finds the overall whose ratings carry the same weighted total, so a rating stuck at 99 does not drag it down.
 const totals = {};
 const overall = f => {
-  const st=styles[f.style]?f.style:'All-rounder',y=styles[st],sum=r=>STATS.reduce((n,k,i)=>n+y.use[i]*(r[k]??r.wre),0),key=st+y.lift;
+  const st=styles[f.style]?f.style:'All-rounder',y=styles[st],sum=r=>STATS.reduce((n,k,i)=>n+y.use[i]*(r[k]??60),0),key=st+y.lift;
   const row=totals[key]||(totals[key]=Array.from({length:101},(_,o)=>sum(ratings(st,o)))),v=sum(f);
   return row.reduce((b,x,o)=>Math.abs(x-v)<Math.abs(row[b]-v)?o:b,0);
 };
@@ -135,16 +136,16 @@ const styleOdds = {
 };
 // Calibration, not design: rating points that cancel the engine's own lean for each pairing. From balance.cjs styles.
 const styleEdge = {
- "Boxer":{"Kickboxer":0.5,"Brawler":-2.5,"Wrestler":9.3,"Power wrestler":0.8,"Submission":8.2,"All-rounder":10.9},
- "Kickboxer":{"Boxer":-0.5,"Brawler":-2.8,"Wrestler":9.9,"Power wrestler":0.9,"Submission":-2,"All-rounder":8.6},
- "Brawler":{"Boxer":2.5,"Kickboxer":2.8,"Wrestler":15.3,"Power wrestler":8.6,"Submission":9.4,"All-rounder":12.1},
- "Wrestler":{"Boxer":-9.3,"Kickboxer":-9.9,"Brawler":-15.3,"Power wrestler":-7.3,"Submission":-7.2,"All-rounder":-3.4},
- "Power wrestler":{"Boxer":-0.8,"Kickboxer":-0.9,"Brawler":-8.6,"Wrestler":7.3,"Submission":3.5,"All-rounder":3.9},
- "Submission":{"Boxer":-8.2,"Kickboxer":2,"Brawler":-9.4,"Wrestler":7.2,"Power wrestler":-3.5,"All-rounder":-8.2},
- "All-rounder":{"Boxer":-10.9,"Kickboxer":-8.6,"Brawler":-12.1,"Wrestler":3.4,"Power wrestler":-3.9,"Submission":8.2},
+ "Boxer":{"Kickboxer":0.8,"Brawler":-3.7,"Wrestler":9,"Power wrestler":0.4,"Submission":9.1,"All-rounder":10.8},
+ "Kickboxer":{"Boxer":-0.8,"Brawler":-3.4,"Wrestler":9.4,"Power wrestler":0.9,"Submission":-1,"All-rounder":8.8},
+ "Brawler":{"Boxer":3.7,"Kickboxer":3.4,"Wrestler":15.3,"Power wrestler":8.8,"Submission":11.2,"All-rounder":13},
+ "Wrestler":{"Boxer":-9,"Kickboxer":-9.4,"Brawler":-15.3,"Power wrestler":-7.8,"Submission":4.3,"All-rounder":-3.7},
+ "Power wrestler":{"Boxer":-0.4,"Kickboxer":-0.9,"Brawler":-8.8,"Wrestler":7.8,"Submission":11.1,"All-rounder":3.8},
+ "Submission":{"Boxer":-9.1,"Kickboxer":1,"Brawler":-11.2,"Wrestler":-4.3,"Power wrestler":-11.1,"All-rounder":-10.7},
+ "All-rounder":{"Boxer":-10.8,"Kickboxer":-8.8,"Brawler":-13,"Wrestler":3.7,"Power wrestler":-3.8,"Submission":10.7},
 };
 // Same idea per fighter: cancels what his quirks and habits add or cost, so results follow overall and style. From balance.cjs roster.
-const trim = {"vance":-3.6,"brusk":-6.8,"renn":7,"dunmo":-4.7,"quill":-3.4,"callo":-2.2,"p-soto":-3.8,"p-mann":-0.2,"p-hale":-6.3,"p-kove":-6.7,"p-york":-6.2,"p-ferr":12.7,"p-aldo":17.4,"p-stra":12,"dom":-6.1,"crab":-3.1};
+const trim = {"vance":-4.5,"brusk":-8.7,"renn":7.3,"dunmo":-5.8,"quill":-4.7,"callo":-2.7,"p-soto":-5.2,"p-mann":-1,"p-hale":-7.6,"p-kove":-7.7,"p-york":-5.7,"p-ferr":12.7,"p-aldo":18.4,"p-stra":13.7,"dom":-7.6,"crab":-5};
 const line = (t,x) => {let i=1;while(i<t.length-1&&x>t[i][0])i++;const [a,b]=t[i-1],[c,d]=t[i];return b+(d-b)*Math.max(0,Math.min(1,(x-a)/(c-a)))};
 const chance = L => 100/(1+Math.exp(-L)),logit = p => Math.log(p/(100-p));
 // Better overall by this much, same style, equal decisions, average night
@@ -159,7 +160,7 @@ function matchup(a,b,force){
   const rel=HIDDEN.reduce((t,k)=>t+worth[k]*(hidden(a,k)-hidden(b,k)),0)+((styleEdge[a.style]||{})[b.style]||0)+(trim[a.id]||0)-(trim[b.id]||0);
   return [[a,oa,1],[b,ob,-1]].map(([f,o,side])=>{
     const y=styles[f.style]||styles['All-rounder'],own=ratings(styles[f.style]?f.style:'All-rounder',o);
-    return Object.fromEntries(STATS.map((k,i)=>[k,Math.max(5,LEVEL+y.lift+y.shape[i]+((f[k]??f.wre)-own[k])+side*(edge-rel)/2)]));
+    return Object.fromEntries(STATS.map((k,i)=>[k,Math.max(5,LEVEL+y.lift+y.shape[i]+((f[k]??60)-own[k])+side*(edge-rel)/2)]));
   });
 }
 const make = ({ovr,twist,career,...f}) => ({...f,...(career?{career:ratings(f.style,career,twist)}:{}),...ratings(f.style,ovr,twist),ai:{...styles[f.style].ai}});
@@ -177,20 +178,20 @@ const twists = {
 const specs = ['Boxing','Wrestling','Jiu-jitsu'];
 const roster = [
  {id:'vance', name:'Marrow Vance', nick:'The Lever',    spec:'Boxing',    tag:'Out-boxer',      style:'Boxer',          ovr:88, twist:{tdd:7}, skin:'#c98a5e',hair:'#2a1a12'},
- {id:'brusk', name:'Ilya Brusk',   nick:'Anvil',        spec:'Wrestling', tag:'Grinder',        style:'Wrestler',       ovr:90, twist:{wre:3}, skin:'#f0bf95',hair:'#c9a24a'},
- {id:'renn',  name:'Kaito Renn',   nick:'Quiet Hands',  spec:'Jiu-jitsu', tag:'Submission ace', style:'Submission',     ovr:89, twist:{tdd:-10,wre:3}, skin:'#e3ad7c',hair:'#15131c'},
+ {id:'brusk', name:'Ilya Brusk',   nick:'Anvil',        spec:'Wrestling', tag:'Grinder',        style:'Wrestler',       ovr:90, twist:{tsp:1,tpw:5}, skin:'#f0bf95',hair:'#c9a24a'},
+ {id:'renn',  name:'Kaito Renn',   nick:'Quiet Hands',  spec:'Jiu-jitsu', tag:'Submission ace', style:'Submission',     ovr:89, twist:{tdd:-10,tsp:5,tpw:1}, skin:'#e3ad7c',hair:'#15131c'},
  {id:'dunmo', name:'Osei Dunmore', nick:'Low Tide',     spec:'Boxing',    tag:'Kickboxer',      style:'Kickboxer',      ovr:92, twist:{tdd:-6}, skin:'#7a4a30',hair:'#120c0a'},
  {id:'quill', name:'Rafa Quill',   nick:'Last Call',    spec:'Boxing',    tag:'Brawler',        style:'Brawler',        ovr:83, twist:{tdd:-14}, skin:'#d59a6c',hair:'#8c2f1b'},
- {id:'callo', name:'Teo Calloway', nick:'Blueprint',    spec:'Jiu-jitsu', tag:'Complete game',  style:'All-rounder',    ovr:93, twist:{sub:9,gdf:3,wre:-6,tdd:4}, skin:'#a86b45',hair:'#33241c'},
+ {id:'callo', name:'Teo Calloway', nick:'Blueprint',    spec:'Jiu-jitsu', tag:'Complete game',  style:'All-rounder',    ovr:93, twist:{sub:9,gdf:3,tsp:-4,tpw:-8,tdd:4}, skin:'#a86b45',hair:'#33241c'},
  {id:'p-soto',name:'Nico Soto',    nick:'Half Step',    spec:'Boxing',    tag:'Counter puncher',style:'Boxer',          ovr:77, twist:{def:4,psp:4,ppw:-7,tdd:11}, rig:{skin:'dunmo'}, skin:'#7a4a30',hair:'#120c0a'},
  {id:'p-mann',name:'Lew Mannix',   nick:'First Shift',  spec:'Boxing',    tag:'Body puncher',   style:'Boxer',          ovr:70, twist:{ppw:7,psp:-7,chin:3,tdd:-8}, rig:{skin:'vance'}, skin:'#c98a5e',hair:'#2a1a12'},
- {id:'p-hale',name:'Murad Gasanov',     nick:'Overtime',     spec:'Wrestling', tag:'Chain wrestler', style:'Wrestler',       ovr:84, twist:{car:5,wre:7,sub:-14,ppw:-4,tdd:-6}, rig:{skin:'quill'}, skin:'#d59a6c',hair:'#8c2f1b'},
+ {id:'p-hale',name:'Murad Gasanov',     nick:'Overtime',     spec:'Wrestling', tag:'Chain wrestler', style:'Wrestler',       ovr:84, twist:{car:5,tsp:9,tpw:4,sub:-14,ppw:-4,tdd:-6}, rig:{skin:'quill'}, skin:'#d59a6c',hair:'#8c2f1b'},
  {id:'p-kove',name:'Isa Radzhabov',  nick:'Fence Post',   spec:'Wrestling', tag:'Clinch fighter', style:'Power wrestler', ovr:78, twist:{psp:6,ksp:3,gof:-5,ppw:-3,tdd:6}, rig:{skin:'callo'}, skin:'#a86b45',hair:'#33241c'},
- {id:'p-york',name:'Garth Yorke',  nick:'Barn Door',    spec:'Wrestling', tag:'Slammer',        style:'Power wrestler', ovr:71, twist:{ppw:5,kpw:4,psp:-6,wre:4,tdd:-14}, rig:{skin:'brusk'}, skin:'#f0bf95',hair:'#c9a24a'},
- {id:'p-ferr',name:'Lucas Ferraz',  nick:'Spider',       spec:'Jiu-jitsu', tag:'Guard player',   style:'Submission',     ovr:82, twist:{wre:-10,tdd:-10,sub:4,gdf:5}, rig:{skin:'callo'}, skin:'#a86b45',hair:'#33241c'},
- {id:'p-aldo',name:'Davi Moura',   nick:'The Clerk',    spec:'Jiu-jitsu', tag:'Patient grappler',style:'Submission',    ovr:76, twist:{def:5,car:3,ppw:-5,kpw:-4,wre:-10,tdd:5}, rig:{skin:'renn'}, skin:'#e3ad7c',hair:'#15131c'},
- {id:'p-stra',name:'Milo Strand',  nick:'Fast Forward', spec:'Jiu-jitsu', tag:'Scrambler',      style:'Submission',     ovr:68, twist:{wre:9,ksp:8,kpw:6,psp:3,gdf:-6,tdd:-8}, rig:{skin:'vance'}, skin:'#c98a5e',hair:'#2a1a12'},
- {id:'crab',  name:'Jacob Crabtree',nick:'Crab',         spec:'Boxing',    tag:'Heavy hitter',   style:'Boxer',          ovr:94, twist:{ppw:6,psp:-13,ksp:-8,tdd:8,gdf:18,wre:-22,gof:-38,sub:-28}, career:74, rig:{skin:'vance'}, skin:'#f0bfa0',hair:'#2d1e19'},
+ {id:'p-york',name:'Garth Yorke',  nick:'Barn Door',    spec:'Wrestling', tag:'Slammer',        style:'Power wrestler', ovr:71, twist:{ppw:5,kpw:4,psp:-6,tsp:-4,tpw:10,tdd:-14}, rig:{skin:'brusk'}, skin:'#f0bf95',hair:'#c9a24a'},
+ {id:'p-ferr',name:'Lucas Ferraz',  nick:'Spider',       spec:'Jiu-jitsu', tag:'Guard player',   style:'Submission',     ovr:82, twist:{tsp:-8,tpw:-12,tdd:-10,sub:4,gdf:5}, rig:{skin:'callo'}, skin:'#a86b45',hair:'#33241c'},
+ {id:'p-aldo',name:'Davi Moura',   nick:'The Clerk',    spec:'Jiu-jitsu', tag:'Patient grappler',style:'Submission',    ovr:76, twist:{def:5,car:3,ppw:-5,kpw:-4,tsp:-13,tpw:-6,tdd:5}, rig:{skin:'renn'}, skin:'#e3ad7c',hair:'#15131c'},
+ {id:'p-stra',name:'Milo Strand',  nick:'Fast Forward', spec:'Jiu-jitsu', tag:'Scrambler',      style:'Submission',     ovr:68, twist:{tsp:15,tpw:3,ksp:8,kpw:6,psp:3,gdf:-6,tdd:-8}, rig:{skin:'vance'}, skin:'#c98a5e',hair:'#2a1a12'},
+ {id:'crab',  name:'Jacob Crabtree',nick:'Crab',         spec:'Boxing',    tag:'Heavy hitter',   style:'Boxer',          ovr:94, twist:{ppw:6,psp:-13,ksp:-8,tdd:8,gdf:18,tsp:-26,tpw:-16,gof:-38,sub:-28}, career:74, rig:{skin:'vance'}, skin:'#f0bfa0',hair:'#2d1e19'},
 ].map(make).map(f=>({...f,tend:twists[f.id],hidden:hiddenBy[f.id],kit:kits[f.id]}));
 
 // MOVES. from: roles where it is legal. Roles: range, clinch, and guard/side/mount/back + Top/Bot.
@@ -420,8 +421,15 @@ const parry = {
 // TAKEDOWNS ARE A FIGHT. A shot that gets in only reaches the legs or the hips. Then both men answer at once:
 // the shooter picks a finish, the defender picks a way out, and Takedowns against Takedown defense decides the rest.
 //   edge = what each answer does to the finish chance     base = even ratings, even answers     scale = rating points per +100%
+// SHOT PHYSICS, the same idea as STRIKE PHYSICS. First a race: he has to cover way[0] metres at way[1] metres a second before the
+// other man's hips are gone. How early he gets there is how deep he is. Then a shove: Shot power against the hips. Tired men push less
+// and sit lower, and legs that have been kicked hold less. One result decides the finish, the slam, the reversal and the knee.
+//   deep: what being all the way in is worth   grip: how much one rating point of push or hips moves it   legs: hips lost with dead legs
+const drive = {slip:.027,deep:.24,grip:.068,legs:.17,mix:.75,
+ way:{takedown:[1.1,6],single:[.9,6],blast:[1.35,7],anklepick:[.7,5.4],trip:[.45,4],suplex:[.45,3.6],slam:[.45,3.8],hiptoss:[.45,4]},
+ say:{deep:['Deep on the hips!','He is all the way in!','That was lightning.'],shallow:['Only one leg, though.','He is hanging on by an ankle.','{d} saw it coming.'],loose:['The grip is loose, though.','{d} has a hand inside already.']}};
 const shots = {
- entry:.14, base:.46, scale:62, shy:3, asks:4, secs:[2,4],
+ entry:.04, base:.35, shy:3, asks:4, secs:[2,4],
  edge:{drive:{sprawl:-.15,whizzer:.15,knee:.06,neck:-.10,roll:.02},corner:{sprawl:.15,whizzer:-.15,knee:-.02,neck:.10,roll:.02},lift:{sprawl:.03,whizzer:-.04,knee:-.18,neck:.08,roll:.12}},
  attack:{
   drive: {name:'Drive through',hint:'Beats a whizzer',cost:3,add:0,cue:'They’re driving through your hips',w:1.2},
@@ -480,7 +488,7 @@ const flow = {
 //   lean   = goes to the body more, bodyOut = harder there, drain = takes more gas out of him
 //   punish = {land,out} right after a parry or a miss    shot = easier takedown after it lands, for the next two exchanges
 const versions = {
- upquick:    {base:'uppercut',name:'Lead uppercut',    note:'Fast and cheap. Links combos',        acc:.47,dmg:9, cost:4,ko:.05,quick:1.3,
+ upquick:    {base:'uppercut',name:'Lead uppercut',    note:'Fast and cheap. Links combos',        acc:.47,dmg:8.4, cost:4,ko:.05,quick:1.3,
   hit:['{a} pops the lead uppercut, quick as you like!','Short lead uppercut from {a}. {d} never saw it start.'],miss:['The lead uppercut brushes the glove.','{d} pulls back from the lead uppercut.']},
  uppower:    {base:'uppercut',name:'Power uppercut',   note:'Biggest knockout punch. Hard to land',acc:.31,dmg:18,cost:9,ko:.25,quick:.75,
   hit:['{a} sits down and RIPS the uppercut from the floor!','Power uppercut! {d} almost left the mat!'],miss:['{a} loads up the big uppercut and hits air.','{d} sees the big uppercut coming a mile off.']},
@@ -509,6 +517,6 @@ const rules = {roundSecs:300, exchange:[4,8], matExchange:[8,12], shotExchange:[
 const judges = ['Harlow','Pike','Santoro'];
 roster.forEach((f,i)=>roster[i]=signed(f));
 for(const k in moves)if(moves[k].kind===S)moves[k].limb=kickSet.has(k)?'kick':'punch';
-globalThis.MMA = {strike,mix,shots,features,specs,weights,scale,parts,chance,logit,edgeFor,styleEdge,trim,winChance,styleOdds,styleWin,expected,matchup,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,clinchDef,clinchOff,subNeed,knows,kits,retired,types,typeOf,signatures,target,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,decide,parry,signature,flow,versions,rules,judges};
+globalThis.MMA = {drive,strike,mix,shots,features,specs,weights,scale,parts,chance,logit,edgeFor,styleEdge,trim,winChance,styleOdds,styleWin,expected,matchup,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,clinchDef,clinchOff,subNeed,knows,kits,retired,types,typeOf,signatures,target,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,decide,parry,signature,flow,versions,rules,judges};
 }
 
