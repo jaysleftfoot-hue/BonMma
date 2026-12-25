@@ -5,18 +5,20 @@
 // lift = small correction so equal overalls win equally often across the whole roster (from ringside/balance.cjs).
 // Set career to false to hide career mode.
 const features = {career:true};
-const STATS = ['str','pow','def','spd','chin','car','tdd','wre','sub','gof','gdf'];
+const STATS = ['psp','ppw','ksp','kpw','def','chin','car','tdd','wre','sub','gof','gdf'];
+// STRIKING is four numbers: how fast and how hard the hands and the feet are. Together with the other man's Feet defense they
+// decide every strike on the feet. See STRIKE PHYSICS below.
 // Offence and defence are split by where the fight is. Clinch defence is never listed: see clinchDef.
-const STAT_NAMES = {str:'Feet offense',def:'Feet defense',gof:'Ground offense',gdf:'Ground defense',wre:'Takedowns',tdd:'Takedown def.',sub:'Jiu-jitsu',pow:'Power',spd:'Speed',chin:'Chin',car:'Cardio'};
+const STAT_NAMES = {psp:'Punch speed',ppw:'Punch power',ksp:'Kick speed',kpw:'Kick power',def:'Feet defense',gof:'Ground offense',gdf:'Ground defense',wre:'Takedowns',tdd:'Takedown def.',sub:'Jiu-jitsu',chin:'Chin',car:'Cardio'};
 const styles = {
- //                         str pow def spd chn car tdd wre sub gof gdf
- 'Boxer':          {shape:[  7, -2,  5,  3, -4, -3,-10,-34,-40,-32,-22], use:[.26,.14,.18,.12,.06,.08,.12,.02,.02,0.01,0.05], lift:5.2, ai:{strike:1.5,grapple:.5,sub:.6}},
- 'Kickboxer':      {shape:[  6, -1,  3,  6, -7, -2,-12,-33,-36,-33,-24], use:[.25,.14,.15,.15,.05,.09,.13,.02,.02,0.01,0.05], lift:2.3, ai:{strike:1.5,grapple:.4,sub:.6}},
- 'Brawler':        {shape:[  2, 13, -8, -3, 13, -6, -8,-22,-34,-13,-27], use:[.20,.26,.08,.07,.18,.07,.10,.03,.01,0.04,0.03], lift:7.8, ai:{strike:1.7,grapple:.5,sub:.4}},
- 'Wrestler':       {shape:[-18, -5,-10, -8,  2,  5,  6,  8,-13,3,4], use:[.07,.07,.07,.05,.09,.14,.16,.28,.07,0.13,0.07], lift:-2.6, ai:{strike:.8,grapple:1.7,sub:.8}},
- 'Power wrestler': {shape:[-13,  7,-12,-13,  5, -6,  4,  6,-15,9,-3], use:[.09,.16,.06,.04,.12,.08,.14,.25,.06,0.13,0.05], lift:3.2, ai:{strike:1.1,grapple:1.5,sub:.85}},
- 'Submission':     {shape:[-18,-22, -5,  0, -1,  7, -4,  3, 18,4,10], use:[.06,.03,.08,.08,.06,.13,.08,.20,.28,0.1,0.12], lift:-15.2, ai:{strike:.7,grapple:1.4,sub:1.9}},
- 'All-rounder':    {shape:[ -4, -7, -4, -4, -4, -1, -4, -5, -7,-4,-4], use:[.14,.10,.12,.10,.08,.12,.12,.12,.10,0.08,0.08], lift:-0.8, ai:{strike:1,grapple:1,sub:1}},
+ //                         psp ppw ksp kpw def chn car tdd wre sub gof gdf
+ 'Boxer':          {shape:[  6,  2,-12,-14,  5, -4, -3,-10,-34,-40,-32,-22], use:[.26,.18,.04,.04,.18,.06,.08,.12,.02,.02,.01,.05], lift:5.2, ai:{strike:1.5,grapple:.5,sub:.6}},
+ 'Kickboxer':      {shape:[  3, -5, 10,  7,  3, -7, -2,-12,-33,-36,-33,-24], use:[.13,.09,.17,.15,.15,.05,.09,.13,.02,.02,.01,.05], lift:2.3, ai:{strike:1.5,grapple:.4,sub:.6}},
+ 'Brawler':        {shape:[ -2, 15,-12,  2, -8, 13, -6, -8,-22,-34,-13,-27], use:[.14,.27,.04,.08,.08,.18,.07,.10,.03,.01,.04,.03], lift:7.8, ai:{strike:1.7,grapple:.5,sub:.4}},
+ 'Wrestler':       {shape:[-14, -5,-21,-14,-10,  2,  5,  6,  8,-13,  3,  4], use:[.07,.07,.02,.03,.07,.09,.14,.16,.28,.07,.13,.07], lift:-2.6, ai:{strike:.8,grapple:1.7,sub:.8}},
+ 'Power wrestler': {shape:[-14,  8,-22, -7,-12,  5, -6,  4,  6,-15,  9, -3], use:[.07,.17,.02,.03,.06,.12,.08,.14,.25,.06,.13,.05], lift:3.2, ai:{strike:1.1,grapple:1.5,sub:.85}},
+ 'Submission':     {shape:[-12,-22, -9,-17, -5, -1,  7, -4,  3, 18,  4, 10], use:[.05,.04,.05,.03,.08,.06,.13,.08,.20,.28,.10,.12], lift:-15.2, ai:{strike:.7,grapple:1.4,sub:1.9}},
+ 'All-rounder':    {shape:[ -4, -6, -4, -6, -4, -4, -1, -4, -5, -7, -4, -4], use:[.09,.09,.08,.08,.12,.08,.12,.12,.12,.10,.08,.08], lift:-0.8, ai:{strike:1,grapple:1,sub:1}},
 };
 // TENDENCIES, 0 to 100, 50 is neutral. What a fighter likes to do, whether or not he is good at it.
 // They steer every automatic choice. twist them per fighter with tend:{...}; anything left out comes from the style.
@@ -52,13 +54,16 @@ const habits = {jab:['Works behind the jab','Rarely jabs'],power:['Loads up on p
 const rnd1 = v => Math.max(10,Math.min(99,Math.round(v)));
 // Ratings for a style at a given overall. twist = personal quirks on top.
 const ratings = (style,ovr,twist={}) => Object.fromEntries(STATS.map((k,i)=>[k,rnd1(ovr+styles[style].lift+styles[style].shape[i]+(twist[k]||0))]));
+// Rough reads used by plans, the clinch and slams, where no single limb is involved: his better weapon counts most.
+const lead=(x,y)=>Math.max(x,y)*.7+Math.min(x,y)*.3;
+const mix = (f,k) => k==='str'?lead(f.psp*.6+f.ppw*.4,f.ksp*.6+f.kpw*.4):k==='pow'?lead(f.ppw,f.kpw):k==='spd'?lead(f.psp,f.ksp):f[k];
 // HIDDEN CLINCH DEFENCE. Half stand-up, half grappling, so it is checked against both defences.
 // Knees and elbows lean on feet defence, trips and tie-ups on ground defence. The weaker side counts extra:
 // somebody who can only defend in one place gets found out on the fence.
 const clinchDef = (f,grappling) => {const w=grappling?.35:.6;return (f.def*w+f.gdf*(1-w))*.8+Math.min(f.def,f.gdf)*.2};
 // HIDDEN CLINCH OFFENCE, the same idea: knees and elbows lean on feet offence, trips and tie-ups on ground offence and takedowns.
 // The better side counts extra, because a fighter leads with what he is good at.
-const clinchOff = (f,grappling) => {const g=(f.gof+f.wre)/2,w=grappling?.2:.65;return (f.str*w+g*(1-w))*.85+Math.max(f.str,g)*.15};
+const clinchOff = (f,grappling) => {const g=(f.gof+f.wre)/2,w=grappling?.2:.65;const st=mix(f,'str');return (st*w+g*(1-w))*.85+Math.max(st,g)*.15};
 // JIU-JITSU (sub) is its own number, apart from ground offence and defence. Wrestlers can own the ground and still not
 // know these. A fighter only attempts, and only shows the animation for, techniques his rating has reached.
 const subNeed = {rnc:0,kimura:0,americana:50,guillotine:55,armtriangle:60,armbarT:65,triangle:70,ankle:75,kneebar:80,omoplata:86,
@@ -104,15 +109,16 @@ const overall = f => {
   return row.reduce((b,x,o)=>Math.abs(x-v)<Math.abs(row[b]-v)?o:b,0);
 };
 // WIN ENGINE. Four things decide a fight. Each weight is in win-chance points, starting from an even 50/50 fight:
-//   overall = a 10-point overall gap: 50% becomes 70%        style = the most one-sided matchup in styleOdds: 63%
+//   overall = a 10-point overall gap: 50% becomes 75%        style = the most one-sided matchup in styleOdds: 63%
 //   player  = great decisions all fight (Alex's number): 60%, bad ones take off about the same or more
-//   luck    = a good night, about one fight in six: 60%. Rolled fresh every fight, for either corner
-// They add up on a curve, so nobody is ever at 0 or 100, and the exchanges are still dice on top.
+//   luck    = off. Alex wants speed and power to decide it, so nobody rolls for a good night any more.
+//             What is left is a few hundredths of a second of timing on each strike, see STRIKE PHYSICS
+// They add up on a curve, so nobody is ever at 0 or 100.
 // After changing overall or luck run balance.cjs curve. After changing player run balance.cjs player and set scale.player.
-const weights = {overall:20,style:13,player:10,luck:10};
-const scale = {player:.0112,luck:.37};   // measured: what one point is worth inside an exchange, and in rating points
+const weights = {overall:25,style:13,player:10,luck:0};
+const scale = {player:.0165,luck:.37};   // measured: what one point is worth inside an exchange, and in rating points
 // How much rating edge the engine needs to produce each win rate. Measured by: node ringside/balance.cjs 300 curve
-const edgeFor = [[50, 0], [53.9, 1], [56.7, 2], [58.2, 3], [62, 4], [67, 6], [71.4, 8], [77.3, 10], [82.3, 13], [86, 16], [89.9, 20], [91.8, 25], [93.8, 30], [100, 40]];
+const edgeFor = [[50, 0], [53.5, 1], [57.1, 2], [62.2, 3], [66.8, 4], [71.4, 6], [76.4, 8], [81.2, 10], [84.7, 13], [86.9, 16], [90, 20], [91.5, 25], [94.2, 30], [97, 40]];
 // Every fight is staged at one level, so two 60s and two 99s are equally even.
 const LEVEL = 80;
 // Hidden stats count toward the overall: at equal overalls the smarter or fitter man gives up a little rating for it.
@@ -129,16 +135,16 @@ const styleOdds = {
 };
 // Calibration, not design: rating points that cancel the engine's own lean for each pairing. From balance.cjs styles.
 const styleEdge = {
- "Boxer":{"Kickboxer":0,"Brawler":-2.7,"Wrestler":2,"Power wrestler":0.8,"Submission":-4.5,"All-rounder":4.9},
- "Kickboxer":{"Boxer":0,"Brawler":-3.8,"Wrestler":1.9,"Power wrestler":-0.7,"Submission":-9.3,"All-rounder":2.5},
- "Brawler":{"Boxer":2.7,"Kickboxer":3.8,"Wrestler":6.9,"Power wrestler":4,"Submission":1.4,"All-rounder":7.7},
- "Wrestler":{"Boxer":-2,"Kickboxer":-1.9,"Brawler":-6.9,"Power wrestler":-4.8,"Submission":-6.7,"All-rounder":-0.5},
- "Power wrestler":{"Boxer":-0.8,"Kickboxer":0.7,"Brawler":-4,"Wrestler":4.8,"Submission":-2.1,"All-rounder":2.3},
- "Submission":{"Boxer":4.5,"Kickboxer":9.3,"Brawler":-1.4,"Wrestler":6.7,"Power wrestler":2.1,"All-rounder":-2.7},
- "All-rounder":{"Boxer":-4.9,"Kickboxer":-2.5,"Brawler":-7.7,"Wrestler":0.5,"Power wrestler":-2.3,"Submission":2.7},
+ "Boxer":{"Kickboxer":0.5,"Brawler":-2.5,"Wrestler":9.3,"Power wrestler":0.8,"Submission":8.2,"All-rounder":10.9},
+ "Kickboxer":{"Boxer":-0.5,"Brawler":-2.8,"Wrestler":9.9,"Power wrestler":0.9,"Submission":-2,"All-rounder":8.6},
+ "Brawler":{"Boxer":2.5,"Kickboxer":2.8,"Wrestler":15.3,"Power wrestler":8.6,"Submission":9.4,"All-rounder":12.1},
+ "Wrestler":{"Boxer":-9.3,"Kickboxer":-9.9,"Brawler":-15.3,"Power wrestler":-7.3,"Submission":-7.2,"All-rounder":-3.4},
+ "Power wrestler":{"Boxer":-0.8,"Kickboxer":-0.9,"Brawler":-8.6,"Wrestler":7.3,"Submission":3.5,"All-rounder":3.9},
+ "Submission":{"Boxer":-8.2,"Kickboxer":2,"Brawler":-9.4,"Wrestler":7.2,"Power wrestler":-3.5,"All-rounder":-8.2},
+ "All-rounder":{"Boxer":-10.9,"Kickboxer":-8.6,"Brawler":-12.1,"Wrestler":3.4,"Power wrestler":-3.9,"Submission":8.2},
 };
 // Same idea per fighter: cancels what his quirks and habits add or cost, so results follow overall and style. From balance.cjs roster.
-const trim = {"vance":-3.4,"brusk":-3.7,"renn":7.4,"dunmo":-3.5,"quill":-3.3,"callo":2.3,"p-soto":-3.2,"p-mann":-1.7,"p-hale":-4.5,"p-kove":-4,"p-york":-4.6,"p-ferr":8.2,"p-aldo":12,"p-stra":4.7,"dom":-5.4,"crab":-0.9};
+const trim = {"vance":-3.6,"brusk":-6.8,"renn":7,"dunmo":-4.7,"quill":-3.4,"callo":-2.2,"p-soto":-3.8,"p-mann":-0.2,"p-hale":-6.3,"p-kove":-6.7,"p-york":-6.2,"p-ferr":12.7,"p-aldo":17.4,"p-stra":12,"dom":-6.1,"crab":-3.1};
 const line = (t,x) => {let i=1;while(i<t.length-1&&x>t[i][0])i++;const [a,b]=t[i-1],[c,d]=t[i];return b+(d-b)*Math.max(0,Math.min(1,(x-a)/(c-a)))};
 const chance = L => 100/(1+Math.exp(-L)),logit = p => Math.log(p/(100-p));
 // Better overall by this much, same style, equal decisions, average night
@@ -176,20 +182,34 @@ const roster = [
  {id:'dunmo', name:'Osei Dunmore', nick:'Low Tide',     spec:'Boxing',    tag:'Kickboxer',      style:'Kickboxer',      ovr:92, twist:{tdd:-6}, skin:'#7a4a30',hair:'#120c0a'},
  {id:'quill', name:'Rafa Quill',   nick:'Last Call',    spec:'Boxing',    tag:'Brawler',        style:'Brawler',        ovr:83, twist:{tdd:-14}, skin:'#d59a6c',hair:'#8c2f1b'},
  {id:'callo', name:'Teo Calloway', nick:'Blueprint',    spec:'Jiu-jitsu', tag:'Complete game',  style:'All-rounder',    ovr:93, twist:{sub:9,gdf:3,wre:-6,tdd:4}, skin:'#a86b45',hair:'#33241c'},
- {id:'p-soto',name:'Nico Soto',    nick:'Half Step',    spec:'Boxing',    tag:'Counter puncher',style:'Boxer',          ovr:77, twist:{def:4,spd:3,pow:-6,tdd:11}, rig:{skin:'dunmo'}, skin:'#7a4a30',hair:'#120c0a'},
- {id:'p-mann',name:'Lew Mannix',   nick:'First Shift',  spec:'Boxing',    tag:'Body puncher',   style:'Boxer',          ovr:70, twist:{pow:6,spd:-6,chin:3,tdd:-8}, rig:{skin:'vance'}, skin:'#c98a5e',hair:'#2a1a12'},
- {id:'p-hale',name:'Murad Gasanov',     nick:'Overtime',     spec:'Wrestling', tag:'Chain wrestler', style:'Wrestler',       ovr:84, twist:{car:5,wre:7,sub:-14,pow:-4,tdd:-6}, rig:{skin:'quill'}, skin:'#d59a6c',hair:'#8c2f1b'},
- {id:'p-kove',name:'Isa Radzhabov',  nick:'Fence Post',   spec:'Wrestling', tag:'Clinch fighter', style:'Power wrestler', ovr:78, twist:{str:5,gof:-5,pow:-3,tdd:6}, rig:{skin:'callo'}, skin:'#a86b45',hair:'#33241c'},
- {id:'p-york',name:'Garth Yorke',  nick:'Barn Door',    spec:'Wrestling', tag:'Slammer',        style:'Power wrestler', ovr:71, twist:{pow:5,spd:-5,wre:4,tdd:-14}, rig:{skin:'brusk'}, skin:'#f0bf95',hair:'#c9a24a'},
+ {id:'p-soto',name:'Nico Soto',    nick:'Half Step',    spec:'Boxing',    tag:'Counter puncher',style:'Boxer',          ovr:77, twist:{def:4,psp:4,ppw:-7,tdd:11}, rig:{skin:'dunmo'}, skin:'#7a4a30',hair:'#120c0a'},
+ {id:'p-mann',name:'Lew Mannix',   nick:'First Shift',  spec:'Boxing',    tag:'Body puncher',   style:'Boxer',          ovr:70, twist:{ppw:7,psp:-7,chin:3,tdd:-8}, rig:{skin:'vance'}, skin:'#c98a5e',hair:'#2a1a12'},
+ {id:'p-hale',name:'Murad Gasanov',     nick:'Overtime',     spec:'Wrestling', tag:'Chain wrestler', style:'Wrestler',       ovr:84, twist:{car:5,wre:7,sub:-14,ppw:-4,tdd:-6}, rig:{skin:'quill'}, skin:'#d59a6c',hair:'#8c2f1b'},
+ {id:'p-kove',name:'Isa Radzhabov',  nick:'Fence Post',   spec:'Wrestling', tag:'Clinch fighter', style:'Power wrestler', ovr:78, twist:{psp:6,ksp:3,gof:-5,ppw:-3,tdd:6}, rig:{skin:'callo'}, skin:'#a86b45',hair:'#33241c'},
+ {id:'p-york',name:'Garth Yorke',  nick:'Barn Door',    spec:'Wrestling', tag:'Slammer',        style:'Power wrestler', ovr:71, twist:{ppw:5,kpw:4,psp:-6,wre:4,tdd:-14}, rig:{skin:'brusk'}, skin:'#f0bf95',hair:'#c9a24a'},
  {id:'p-ferr',name:'Lucas Ferraz',  nick:'Spider',       spec:'Jiu-jitsu', tag:'Guard player',   style:'Submission',     ovr:82, twist:{wre:-10,tdd:-10,sub:4,gdf:5}, rig:{skin:'callo'}, skin:'#a86b45',hair:'#33241c'},
- {id:'p-aldo',name:'Davi Moura',   nick:'The Clerk',    spec:'Jiu-jitsu', tag:'Patient grappler',style:'Submission',    ovr:76, twist:{def:5,car:3,pow:-5,wre:-10,tdd:5}, rig:{skin:'renn'}, skin:'#e3ad7c',hair:'#15131c'},
- {id:'p-stra',name:'Milo Strand',  nick:'Fast Forward', spec:'Jiu-jitsu', tag:'Scrambler',      style:'Submission',     ovr:68, twist:{wre:9,spd:4,gdf:-6,tdd:-8}, rig:{skin:'vance'}, skin:'#c98a5e',hair:'#2a1a12'},
- {id:'crab',  name:'Jacob Crabtree',nick:'Crab',         spec:'Boxing',    tag:'Heavy hitter',   style:'Boxer',          ovr:92, twist:{pow:6,spd:-7,tdd:8,gdf:18,wre:-22,gof:-38,sub:-28}, career:74, rig:{skin:'vance'}, skin:'#f0bfa0',hair:'#2d1e19'},
+ {id:'p-aldo',name:'Davi Moura',   nick:'The Clerk',    spec:'Jiu-jitsu', tag:'Patient grappler',style:'Submission',    ovr:76, twist:{def:5,car:3,ppw:-5,kpw:-4,wre:-10,tdd:5}, rig:{skin:'renn'}, skin:'#e3ad7c',hair:'#15131c'},
+ {id:'p-stra',name:'Milo Strand',  nick:'Fast Forward', spec:'Jiu-jitsu', tag:'Scrambler',      style:'Submission',     ovr:68, twist:{wre:9,ksp:8,kpw:6,psp:3,gdf:-6,tdd:-8}, rig:{skin:'vance'}, skin:'#c98a5e',hair:'#2a1a12'},
+ {id:'crab',  name:'Jacob Crabtree',nick:'Crab',         spec:'Boxing',    tag:'Heavy hitter',   style:'Boxer',          ovr:94, twist:{ppw:6,psp:-13,ksp:-8,tdd:8,gdf:18,wre:-22,gof:-38,sub:-28}, career:74, rig:{skin:'vance'}, skin:'#f0bfa0',hair:'#2d1e19'},
 ].map(make).map(f=>({...f,tend:twists[f.id],hidden:hiddenBy[f.id],kit:kits[f.id]}));
 
 // MOVES. from: roles where it is legal. Roles: range, clinch, and guard/side/mount/back + Top/Bot.
 // kind: strike | grapple | sub | defend. to: [position, who ends on top: 'me' | 'you' | null]
 // Moves that break the unified rules (kicking a grounded head, for example) simply have no entry.
+// STRIKE PHYSICS. A strike on the feet is a race. The limb covers `reach` metres at `speed` metres a second (for a rating of 80),
+// and the other man has to see it and move first. Speed ratings make the trip shorter, Feet defense makes the reaction quicker,
+// and both slow down when a man is tired. What separates two identical punches is `slip`: how far a fighter's timing wanders,
+// in seconds. That one number decides if it lands and how flush, and how flush decides the damage and the knockout.
+//   swing: how much 80 rating points change limb speed   react: seconds to see it and move, for Feet defense 80   reflex: same as swing
+//   first: spread in who starts first   jolt: how much a clean shot spoils what the other man was about to throw
+//   hurt / drop: how much damage and how many knockdowns an average impact is worth
+//   walk: extra impact on a man who is coming forward with his own strike
+const strike = {slip:.026,swing:.6,react:.19,reflex:.28,tired:.18,first:.03,jolt:.035,joltMax:.22,walk:1.12,clean:[1.42,.84],mass:.9,hurt:.285,drop:.33,ko:1.5,rock:.27,
+ way:{jab:[.55,8.2],cross:[.7,8.8],hook:[.75,8.4],uppercut:[.6,7.6],upquick:[.5,8.2],uppower:[.75,7.6],upshovel:[.6,7.4],overhand:[.95,8.3],overloop:[1.05,8.1],overcounter:[.85,8.6],overdrop:[.95,8.2],
+  legkick:[1.2,12],headkick:[1.7,13],teep:[1,9],spinkick:[1.5,10.5],wheelkick:[2.1,13],questionkick:[1.9,12.5],flyknee:[1.2,8.4],knee:[.6,6.5],elbow:[.4,7],dirty:[.45,6.8]},
+ say:{low:['Flush!','He felt all of that.'],flush:['Flush!','Right on the button.','He felt all of that.'],graze:['{d} rolls with some of it.','It only catches a piece.','{d} was already moving.'],walk:['{d} walked right into it.','{d} was coming forward.'],
+  fast:['Too fast to see.','{d} never reacted.','That got there first.']}};
+const kickSet=new Set(['legkick','headkick','bodykick','calfkick','teep','spinkick','wheelkick','questionkick','flyknee','knee','upkick']);
 const S='strike',G='grapple',U='sub',D='defend';
 const moves = {
  // standing
@@ -469,9 +489,9 @@ const versions = {
   body:['{a} shovels the uppercut into the liver! {d} lets out all his air!','Shovel uppercut under the ribs. {d} looks tired all of a sudden.']},
  overloop:   {base:'overhand',name:'Looping overhand', note:'Goes around a tight guard',           acc:.36,dmg:14,cost:7,ko:.13,pierce:.65,
   hit:['{a} loops the overhand around the glove!','The overhand comes from behind {d}\'s ear!'],miss:['{a} swings wide and spins himself around.','The looping overhand sails over the top.']},
- overcounter:{base:'overhand',name:'Counter overhand', note:'Punishes a miss or a parry',          acc:.27,dmg:12,cost:7,ko:.09,punish:{land:.11,out:1.2},
+ overcounter:{base:'overhand',name:'Counter overhand', note:'Punishes a miss or a parry',          acc:.31,dmg:13,cost:7,ko:.09,punish:{land:.11,out:1.2},
   hit:['{a} throws the overhand over the top of the punch!','{a} waits, slips and drops the counter overhand!'],miss:['{a} looks for the counter overhand and it is not there.','{d} is back in stance before the counter overhand arrives.']},
- overdrop:   {base:'overhand',name:'Dropping overhand',note:'Sets up your takedown',               acc:.36,dmg:12,cost:6,ko:.09,shot:.22,
+ overdrop:   {base:'overhand',name:'Dropping overhand',note:'Sets up your takedown',               acc:.40,dmg:13,cost:6,ko:.09,shot:.22,
   hit:['{a} dips like it is a takedown and the overhand lands!','{a} changes levels and drops the overhand on top!'],miss:['{a} dips and throws, and {d} backs away.','The dropping overhand falls short.']},
 };
 for(const k in versions){
@@ -488,6 +508,7 @@ const calls = {switches:2, gap:2, counter:.10};   // plan switches per round, ex
 const rules = {roundSecs:300, exchange:[4,8], matExchange:[8,12], shotExchange:[2,4], lockExchange:[7,11], stallLimit:3, foulRate:.004, foulPointAt:2, foulDQAt:4};
 const judges = ['Harlow','Pike','Santoro'];
 roster.forEach((f,i)=>roster[i]=signed(f));
-globalThis.MMA = {shots,features,specs,weights,scale,parts,chance,logit,edgeFor,styleEdge,trim,winChance,styleOdds,styleWin,expected,matchup,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,clinchDef,clinchOff,subNeed,knows,kits,retired,types,typeOf,signatures,target,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,decide,parry,signature,flow,versions,rules,judges};
+for(const k in moves)if(moves[k].kind===S)moves[k].limb=kickSet.has(k)?'kick':'punch';
+globalThis.MMA = {strike,mix,shots,features,specs,weights,scale,parts,chance,logit,edgeFor,styleEdge,trim,winChance,styleOdds,styleWin,expected,matchup,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,clinchDef,clinchOff,subNeed,knows,kits,retired,types,typeOf,signatures,target,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,decide,parry,signature,flow,versions,rules,judges};
 }
 

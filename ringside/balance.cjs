@@ -1,6 +1,7 @@
 // Balance tools, run by hand after changing styles, moves, tendencies or the engine:
 //   node ringside/balance.cjs 100          report: style against style, finishes, and the win curve
 //   node ringside/balance.cjs 400 styles   prints new styleEdge values for local/game/data.js
+//   node ringside/balance.cjs 300 match    run after styles: fine-tunes styleEdge against the styleOdds targets
 //   node ringside/balance.cjs 120 roster   prints new trim values, one per fighter
 //   node ringside/balance.cjs 300 curve    prints new edgeFor values for local/game/data.js
 require('../local/game/data.js');require('../local/game/engine.js')
@@ -26,6 +27,11 @@ if(require.main===module){
   for(let it=0;it<5;it++)for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++){
    const a=S[i],b=S[j],w=rate(mk(a,85),mk(b,85),N);E[a][b]=(E[a][b]||0)+(w-.5)*(it<1?28:it<3?18:9);E[b][a]=-E[a][b]
   }
+  for(const a of S)for(const b in E[a])E[a][b]=+E[a][b].toFixed(1)
+  console.log(JSON.stringify(E))
+ }else if(job==='match'){                                   // second pass: aims straight at styleOdds, for pairings that react steeply
+  const E=M.styleEdge;for(let it=0;it<5;it++){const ch=[];for(let i=0;i<S.length;i++)for(let j=i+1;j<S.length;j++){const a=S[i],b=S[j],w=rate(mk(a,85),mk(b,85),N);ch.push([a,b,(w-M.styleWin(a,b)/100)*(it<2?14:7)])}
+   for(const [a,b,d] of ch){E[a][b]+=d;E[b][a]=-E[a][b]}}
   for(const a of S)for(const b in E[a])E[a][b]=+E[a][b].toFixed(1)
   console.log(JSON.stringify(E))
  }else if(job==='roster'){

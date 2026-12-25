@@ -18,10 +18,8 @@ const out={great:rate('great',0,4000),auto:rate('auto',0,4000),careless:rate('ca
 assert(Math.abs(out.auto-50)<3.5,'auto '+out.auto);assert(Math.abs(out.great-(50+W.player))<4,'great '+out.great);assert(out.careless<out.auto-3&&out.careless>36,'careless '+out.careless)
 // skill closes a gap but does not erase it
 const up=rate('great',-10,1500),down=rate('auto',-10,1500);assert(up>down+5&&up<50,'underdog '+up+' '+down)
-// luck: same for both corners, fixed by the seed, and a good night is worth what the weight says
-{let t=0,v=0;const N=4000;for(let n=0;n<N;n++){const l=M.create('vance','brusk',3,n*31+1).why.luck;t+=l;v+=l*l}const sd=Math.sqrt(v/N)/M.scale.luck;assert(Math.abs(t/N)<.2);assert(Math.abs(sd-W.luck)<.8,'sd '+sd);assert.equal(M.create('vance','brusk',3,99).why.luck,M.create('vance','brusk',3,99).why.luck)}
-let lucky=0,ln=0;for(let n=0;ln<900;n++){const s=M.create({...mk('Boxer',85)},{...mk('Boxer',85),id:'b'},3,n*131+7),p=s.why.luck/M.scale.luck;if(p<8||p>13)continue;ln++;lucky+=won(fight(mk('Boxer',85),{...mk('Boxer',85),id:'b'},'auto',n*131+7))}
-assert(lucky/ln>.54&&lucky/ln<.68,'good night '+lucky/ln)
+// no luck roll: nobody has a good or bad night, only the timing of each strike varies
+for(let n=0;n<200;n++)assert.equal(Math.abs(M.create('vance','brusk',3,n*31+1).why.luck),0)
 // the breakdown mirrors for the other corner and survives a save
 {const s=JSON.parse(JSON.stringify(fight('vance','brusk','great',5))),a=M.breakdown(s,0),b=M.breakdown(s,1);for(const k of ['overall','style','player','luck'])assert(Math.abs(a[k]+b[k])<1e-6,k);assert(Math.abs(a.end+b.end-100)<1e-6&&a.end>0&&a.end<100)}
 console.log('Win engine verified. Even fight: great decisions '+out.great.toFixed(0)+'%, autopilot '+out.auto.toFixed(0)+'%, careless '+out.careless.toFixed(0)+'%. Ten points down: '+up.toFixed(0)+'% with great decisions, '+down.toFixed(0)+'% without')

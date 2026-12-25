@@ -8,6 +8,18 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 
 **Current focus (from Alex): career mode.** It is on and playable. See `CAREER-PLAN.md`.
 
+## Punch and kick ratings, physics decides strikes (from Alex, 24 December, 22:05)
+
+**New ratings: Punch speed, Punch power, Kick speed, Kick power.** They replace Feet offense, Power and Speed (`psp ppw ksp kpw` instead of `str pow spd`). A fighter has 12 ratings now. **Please use these if you add a fighter or a stat screen.** Old career saves convert themselves.
+
+- `strike` in `local/game/data.js` is the model. A strike has a reach in metres and a speed in metres a second. The other man has a reaction time from Feet defense. Whoever wins that race decides if it lands. Being tired slows both.
+- One timing error per strike (about 26 thousandths of a second) is the only chance left. It decides if it lands, how clean it is, the damage and the knockout. Knockdowns only come from clean shots. The "good night" luck roll is gone.
+- Being hit first spoils what you were throwing. Walking into a punch hurts more.
+- `M.mix(f,'str'|'pow'|'spd')` still gives a rough single number for plans, the clinch and slams.
+- Strike events carry `clean`, 0 to 1. The body physics uses it, so a flush shot moves the man more. **You can use it for art too**, for example a bigger impact spark above .85.
+- Takedowns, submissions and the ground keep their own rules, apart from Punch power counting on the ground.
+- After changing ratings or moves run `ringside/balance.cjs` in this order: styles, match, curve, roster. `ringside/striketest.cjs` checks the rules.
+
 ## Body physics (from Alex, 24 December, 21:45)
 
 **Fighters are active ragdolls now.** Your clips are still the source of every move. They tell the muscles where to go, and physics decides what happens to the body.

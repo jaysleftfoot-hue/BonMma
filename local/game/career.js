@@ -72,13 +72,13 @@ const STYLES=[['Boxer','Boxing'],['Kickboxer','Boxing'],['Brawler','Boxing'],['W
 
 // DRILLS. up: ratings, iq / stamina: the two hidden stats career can train, heal: old damage
 const drills={
- striking: {name:'Hands',          note:'Feet offense',        up:{str:1}},
- power:    {name:'Power',          note:'Harder shots',        up:{pow:1}},
- defence:  {name:'Head movement',  note:'Feet defense, speed', up:{def:1,spd:.6}},
- kicks:    {name:'Pads and shins', note:'Feet offense, speed', up:{str:.8,spd:.6}},
+ striking: {name:'Hands',          note:'Punch speed',         up:{psp:1}},
+ power:    {name:'Heavy bag',      note:'Punch and kick power',up:{ppw:1,kpw:.6}},
+ defence:  {name:'Head movement',  note:'Feet defense, hands', up:{def:1,psp:.3}},
+ kicks:    {name:'Pads and shins', note:'Kick speed and power',up:{ksp:1,kpw:.7}},
  wrestling:{name:'Takedowns',      note:'Takedowns, ground offense',up:{wre:1,gof:.6}},
  sprawl:   {name:'Sprawls',        note:'TD defense, ground defense',up:{tdd:1,gdf:.6}},
- combos:   {name:'Combinations',   note:'Fight IQ, feet offense',up:{str:.6},iq:3},
+ combos:   {name:'Combinations',   note:'Fight IQ, punch speed',up:{psp:.6},iq:3},
  subs:     {name:'Submissions',    note:'Jiu-jitsu',           up:{sub:1,gof:.3}},
  mat:      {name:'Rolling',        note:'Ground defense',      up:{gdf:1,sub:.4}},
  cardio:   {name:'Road work',      note:'Cardio, chin',        up:{car:1,chin:.4}},
@@ -163,9 +163,17 @@ function changeGym(c,id){
 const cap=(c,k,level=99)=>{const y=M.styles[c.me.style],i=STATS.indexOf(k);return clamp(level+y.lift+y.shape[i]+3,30,99)};
 // Ratings before the style rework (career v1), used once to carry old training over
 const OLD={vance:[87,80,58,45,74,76,72,78],brusk:[71,78,86,66,70,84,84,68],renn:[60,56,70,90,68,68,82,74],dunmo:[84,72,54,48,75,68,76,84],quill:[79,93,70,52,63,92,68,70],callo:[75,70,75,74,74,74,78,74],dom:[74,87,83,68,68,85,71,64]};
+// Before punch and kick had their own ratings there were Feet offense, Power and Speed. What he had trained carries over.
+const OLD3={Boxer:[7,-2,3],Kickboxer:[6,-1,6],Brawler:[2,13,-3],Wrestler:[-18,-5,-8],'Power wrestler':[-13,7,-13],Submission:[-18,-22,0],'All-rounder':[-4,-7,-4]};
+function splitStriking(c){
+  const t=c.stats,st=c.me.style,base=M.ratings(st,START),from=START+M.styles[st].lift,[a,b,d]=['str','pow','spd'].map((k,i)=>Math.max(0,(+t[k]||0)-(from+OLD3[st][i])));
+  for(const [k,g] of [['psp',(a+d)/2],['ppw',b],['ksp',(a+d)/2],['kpw',b]])if(typeof t[k]!=='number')t[k]=clamp(base[k]+g,10,cap(c,k));
+  delete t.str;delete t.pow;delete t.spd;
+}
 function migrate(c){
   const t=template(c.base),now=M.ratings(t.style,START);c.me.style=t.style;
-  ['str','pow','wre','sub','def','chin','car','spd'].forEach((k,i)=>{now[k]=clamp(now[k]+clamp((c.stats?.[k]||0)-(OLD[c.base][i]-9),-5,40),10,cap(c,k))});
+  const was=c.stats||{},gain=['str','pow','wre','sub','def','chin','car','spd'].map((k,i)=>clamp((was[k]||0)-(OLD[c.base][i]-9),-5,40));
+  ['psp','ppw','wre','sub','def','chin','car','ksp'].forEach((k,i)=>{now[k]=clamp(now[k]+gain[i],10,cap(c,k))});now.kpw=clamp(now.kpw+gain[1],10,cap(c,'kpw'));
   c.stats=now;c.v=2;
 }
 const fresh=()=>({money:500,hype:0,gym:'rec',joined:['rec'],kit:[],learn:{},sponsors:[],contract:null,hidden:{iq:45,agg:50,fat:62},earned:{purse:0,sponsor:0},skid:0,beatDom:false,extra:0});
@@ -208,6 +216,7 @@ function normalize(save){
      for(const t of ['punch','kick'])if(c.equip?.[t])c.equip[t]=c.equip[t].map(k=>swap[k]||k);if(sig[c.sig?.move])c.sig.move=sig[c.sig.move];c.kit=[...new Set((c.kit||[]).map(k=>swap[k]||k))].filter(k=>M.moves[k]?.tech);for(const k in c.learn||{})if(swap[k])delete c.learn[k]}
     if(!Number.isFinite(c.money))c.money=0;c.hype=clamp(+c.hype||0,0,100);
     // ratings added since this save was made start at the style's level
+    if(typeof c.stats.str==='number')splitStriking(c);
     {const base=M.ratings(c.me.style,START);for(const k of STATS)if(typeof c.stats[k]!=='number')c.stats[k]=base[k]}
     if(c.v===3)addSlots(c);
     if(c.v===4)newDivision(s,c);
@@ -399,7 +408,7 @@ function finish(save,s,corner=0,rnd=Math.random){
   if(c.mealHeal){for(const z in c.wear)c.wear[z]=Math.max(0,c.wear[z]-5);delete c.mealHeal}
   // Time passes. Past his prime speed, chin and cardio go first, whatever the gym says
   c.best=Math.max(c.best||0,M.overall(me(c)));
-  {const n=fights(c);if(n>PRIME)for(const [k,v] of [['spd',1.2],['chin',.8],['car',.8]])c.stats[k]=Math.max(35,c.stats[k]-v);
+  {const n=fights(c);if(n>PRIME)for(const [k,v] of [['psp',1.2],['ksp',1.2],['chin',.8],['car',.8]])c.stats[k]=Math.max(35,c.stats[k]-v);
    if(n===PRIME+1)news.push(`You turn ${age(c)}. The legs are a step slower than they were.`);
    if(left(c)===3)news.push('Three fights left before retirement. Make them count.');if(left(c)===1)news.push('One more. This is the last walk to the cage.')}
   if(fights(c)===CALLOUT&&locked(c,FIRST)&&!c.h2h[FIRST]){const f=template(FIRST);news.push(`BOSS FIGHT: ${M.billed?M.billed(f):f.name} is calling you out. “You skipped your homework. See me in the cage.”`)}

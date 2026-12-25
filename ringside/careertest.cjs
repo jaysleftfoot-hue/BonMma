@@ -39,7 +39,7 @@ assert.deepEqual([0,1,2,3].map(t=>Math.max(...C.gyms.filter(g=>g.tier===t).map(g
 {const s=C.normalize({}),k=C.start(s,{base:'p-mann',name:'Cash'});assert(!C.changeGym(k,'bell'));k.money=C.gymCost(k,'bell')-1;assert(!C.changeGym(k,'bell'));k.money++;assert(C.changeGym(k,'bell'));assert.equal(k.money,0);assert.equal(k.camp,4)
  k.money=5000;assert(C.changeGym(k,'rec'));assert.equal(k.money,5000);assert(C.changeGym(k,'bell'));assert.equal(k.money,5000-C.gym('bell').dues);k.money=1e6;k.bout={};assert(!C.changeGym(k,'gold'));k.bout=null
  // training stops at the gym's level, goes further at a better one, and keeps the style's shape
- const push=(d,n=60)=>{for(let i=0;i<n;i++){k.camp=1;C.train(k,d)}};push('striking');const local=k.stats.str;assert(!C.preview(k,'striking').ok);C.changeGym(k,'elite');push('striking');assert(k.stats.str>local);push('subs');push('mat');assert(k.stats.sub<=70)
+ const push=(d,n=60)=>{for(let i=0;i<n;i++){k.camp=1;C.train(k,d)}};push('striking');const local=k.stats.psp;assert(!C.preview(k,'striking').ok);C.changeGym(k,'elite');push('striking');assert(k.stats.psp>local);push('subs');push('mat');assert(k.stats.sub<=70)
  const iq=k.hidden.iq;push('film',40);assert(k.hidden.iq>iq&&k.hidden.iq<=99);push('stamina',40);assert(k.hidden.fat>=1&&k.hidden.fat<20)
  // techniques: two sessions, rating gates, and then legal in a fight
  assert(!C.learn(k,'crossupper'));k.camp=5;assert(C.learn(k,'wheelkick'));assert(!k.kit.includes('wheelkick'));assert(C.learn(k,'wheelkick'));assert.deepEqual(k.kit,['wheelkick']);assert.equal(k.camp,3);assert(!C.learn(k,'wheelkick'));assert(!C.learn(k,'gogoplata'))
@@ -56,10 +56,13 @@ assert.deepEqual([0,1,2,3].map(t=>Math.max(...C.gyms.filter(g=>g.tier===t).map(g
  k.ladder=['me',...k.ladder.filter(x=>x!=='me')];k.belt=true;k.hype=100;k.pick=C.offers(k)[0].id;assert(C.needsContract(k));assert.equal(C.book(k,1),null);assert(C.signContract(k,'ppv'));assert(!C.signContract(k,'steady'));assert(C.purse(k,{}).show>30*two());assert(C.book(k,1));k.bout=null}
 // retired moves in an old save become their replacements
 {const s=C.normalize({}),k=C.start(s,{base:'p-mann',name:'Old'});k.kit=['liver','superman','overhand','calfkick'];k.v=3;k.sigs=['hook','jab'];delete k.sig;delete k.equip;k.learn={backfist:1};const n=C.normalize(clone(s)).career;assert.deepEqual(n.kit,['uppercut','overhand','teep']);assert.equal(n.sig.move,'jab');assert.equal(n.v,5);assert.deepEqual(n.equip,{punch:['uppercut','overhand'],kick:['teep']});assert(!('sigs' in n));assert.deepEqual(n.learn,{});for(const g of C.gyms)assert(!g.moves.some(x=>MMA.retired.includes(x)))}
+// a career from before punch and kick had their own ratings keeps what it trained
+{const s=C.normalize({}),k=C.start(s,{base:'p-mann',name:'Before'}),b={...k.stats},t=k.stats;for(const z of ['psp','ppw','ksp','kpw'])delete t[z];Object.assign(t,{str:70+5.2+7+8,pow:70+5.2-2+10,spd:70+5.2+3+4});const n=C.normalize(clone(s)).career.stats;
+ assert(!('str' in n)&&!('pow' in n)&&!('spd' in n));assert(Math.abs(n.psp-b.psp-6)<1.1&&Math.abs(n.ppw-b.ppw-10)<1.1&&n.ksp>b.ksp&&n.kpw>b.kpw,JSON.stringify([b,n]));assert.equal(n.def,b.def);stable(C.normalize(clone(s)))}
 // preset combos in a save become single punches, slots and signature included
 {const s=C.normalize({}),k=C.start(s,{base:'p-mann',name:'Combo'});k.kit=['onetwo','jabover'];k.equip.punch=['onetwo','jabover'];k.sig={move:'onetwo',name:'Half Time'};k.learn={crossupper:1};const n=C.normalize(clone(s)).career;assert.deepEqual([n.kit,n.equip.punch,n.sig,n.learn],[['uppercut','overhand'],['uppercut','overhand'],{move:'cross',name:'Half Time'},{}])}
 // combination work trains fight IQ and hands together, and never lowers a high IQ
-{const s=C.normalize({}),k=C.start(s,{base:'p-mann',name:'Flow'});k.gym='bell';k.camp=4;const q=k.hidden.iq,h=k.stats.str;assert(C.train(k,'combos'));assert(k.hidden.iq>q&&k.stats.str>h);k.hidden.iq=90;C.train(k,'combos');assert.equal(k.hidden.iq,90)}
+{const s=C.normalize({}),k=C.start(s,{base:'p-mann',name:'Flow'});k.gym='bell';k.camp=4;const q=k.hidden.iq,h=k.stats.psp;assert(C.train(k,'combos'));assert(k.hidden.iq>q&&k.stats.psp>h);k.hidden.iq=90;C.train(k,'combos');assert.equal(k.hidden.iq,90)}
 // the real screens, start to finish
 assert(html().includes('Pick your next fight'));for(const t of ['gym','money','me','fight']){act('tab',t);assert(!/undefined|NaN|\\[object/.test(html()),t)}
 act('tab','money');act('sponsor','cheese');assert.equal(c.sponsors.length,1);act('tab','gym');act('learn','uppercut');act('learn','uppercut');assert(html().includes('You learned the uppercut'));act('train','striking');assert.equal(c.camp,0);act('tab','fight')

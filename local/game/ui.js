@@ -51,7 +51,7 @@ function meter(n,blue=false){
 function duel(name,x,y,max=100,fmt=String){
  return `<div class="duel"><strong class="${x>y?'ahead':''}">${fmt(x)}</strong>${meter(x*100/max)}<label>${name}</label>${meter(y*100/max,true)}<strong class="${y>x?'ahead':''}">${fmt(y)}</strong></div>`
 }
-const skills=[['Stand-up','str','def','pow','spd'],['Takedowns','wre','tdd'],['Ground','gof','gdf','sub'],['Conditioning','chin','car']]
+const skills=[['Striking','psp','ppw','ksp','kpw','def'],['Takedowns','wre','tdd'],['Ground','gof','gdf','sub'],['Conditioning','chin','car']]
 function tale(a,b){
  return tvTitle('Tale of the tape')+corners([a,b],[a,b].map(f=>esc(f.tag||f.style||'')))+
  `<div class="totals"><strong>${M.overall(a)}</strong><label>Overall</label><strong>${M.overall(b)}</strong></div>`+
@@ -314,8 +314,8 @@ function finish(){
 function decided(s){
   if(!s.why)return '';
   const b=M.breakdown(s,0),row=(n,v,t)=>`<tr><td>${n}<small>${t}</small></td><td class="${v>1?'good':v<-1?'bad':''}">${v>0?'+':''}${Math.round(v)||0}</td></tr>`,say=(v,a,z,m)=>v>2?a:v<-2?z:m;
-  return `<table><tr><th>What decided it</th><th>Points</th></tr>${row('Overall',b.overall,say(b.overall,'You were the better fighter','They were the better fighter','Dead even'))}${row('Style',b.style,say(b.style,'The matchup suited you','The matchup suited them','No edge either way'))}${row('Your decisions',b.player,say(b.player,'You out-thought them','They out-thought you','About level'))}${row('The night',b.luck,say(b.luck,'You felt great','They felt great','Nothing unusual'))}</table>
-   <p class="c">Win chance: ${Math.round(b.start)}% at the opening bell, ${Math.round(b.end)}% with decisions and luck. The rest is a fight.</p>`;
+  return `<table><tr><th>What decided it</th><th>Points</th></tr>${row('Overall',b.overall,say(b.overall,'You were the better fighter','They were the better fighter','Dead even'))}${row('Style',b.style,say(b.style,'The matchup suited you','The matchup suited them','No edge either way'))}${row('Your decisions',b.player,say(b.player,'You out-thought them','They out-thought you','About level'))}</table>
+   <p class="c">Win chance: ${Math.round(b.start)}% at the opening bell, ${Math.round(b.end)}% with your decisions. The rest came down to speed, power and timing.</p>`;
 }
 function over(){
   const s=G.s,mine=s.calls.filter(c=>c.who===0&&c.manual),auto=s.calls.filter(c=>c.who===0&&!c.manual);

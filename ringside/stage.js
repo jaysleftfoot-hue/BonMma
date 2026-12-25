@@ -51,7 +51,7 @@ function bodies(x,w,f,key,j,rows,y,o={}){
    const tip=PH.joint(A,info.limb),pose=B.poses[B.moves[key].frames[info.j][0]][0],was=B.poses[B.moves[key].frames[Math.max(0,info.j-4)][0]][0],n=PH.I[info.limb]
    // Direction comes from how the limb was really travelling
    const p=PH.flat(pose)[n],q=PH.flat(was)[n],vx=(p[0]-q[0])*A.dir+A.dir*3+A.vx*.03,vy=(p[1]-q[1])*.9
-   const force=Math.max(.4,Math.min(2.5,(mv.dmg||8)/9*((f[me].pow||80)/85)**1.3*(e.kind==='big'?1.25:1)*(1+(80-(f[him].chin||80))/220)))
+   const force=Math.max(.4,Math.min(2.5,(mv.dmg||8)/9*((mv.limb==='kick'?f[me].kpw:f[me].ppw)/85||1)**1.3*(lands&&e.clean!=null?.72+.56*e.clean:1)*(e.kind==='big'?1.25:1)*(1+(80-(f[him].chin||80))/220)))
    if(lands){
     const P=force*(e.top!=null?.4:e.origin?.pos==='clinch'?.75:1)*(ko?1.35:1)
     PH.hit(D,zone,vx,vy,P);sweat(W,spot,vx,vy,P);tip.vx*=.3;tip.vy*=.3;A.vx-=A.dir*force*5

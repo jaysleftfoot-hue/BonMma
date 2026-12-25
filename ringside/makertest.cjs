@@ -44,9 +44,9 @@ for(let t=0;t<12;t++){const [s,c]=start();let made=new Set(Object.keys(c.pool));
  assert(made.size>14,'new blood '+made.size);assert.equal(JSON.stringify(C.normalize(clone(s))),JSON.stringify(s))}
 console.log('Maker verified.',faces.size,'faces,',names.size,'names. Division of',C.SIZE,'with',C.BOSSES.length,'bosses, unlocks and turnover hold up')
 // COACH MODE: a career is LIMIT fights, age tells, and the retired fighter coaches the next one, for ever
-{const [s,c]=start();assert.equal(C.retire(s),null);const before=()=>c.stats.spd;let prime
+{const [s,c]=start();assert.equal(C.retire(s),null);const before=()=>c.stats.psp;let prime
  for(let i=0;i<C.LIMIT;i++){assert(!C.done(c));if(C.needsContract(c))C.signContract(c,'steady');if(i===C.PRIME)prime=before();c.pick=C.offers(c)[0].id;beat(s,c,c.pick,i%4?0:1)}
- assert(C.done(c)&&C.left(c)===0&&C.age(c)>30);assert(c.stats.spd<prime-4);assert.equal(C.book(c,1),null);assert.equal(JSON.stringify(C.normalize(clone(s))),JSON.stringify(s))
+ assert(C.done(c)&&C.left(c)===0&&C.age(c)>30);assert(c.stats.psp<prime-4);assert.equal(C.book(c,1),null);assert.equal(JSON.stringify(C.normalize(clone(s))),JSON.stringify(s))
  c.kit=['uppower','teep','heelhook'];c.money=1e6;const h=C.retire(s);assert.equal(s.career,null);assert.deepEqual(s.hall,[h]);assert.equal(h.gen,1);assert(h.lvl>=3&&h.lvl<=5&&h.cash<=6000);assert.equal(C.retire(s),null)
  // locked until this save has beaten Dom: a coach is refused, the wall still remembers him
  {const lockedSave=clone(s);lockedSave.unlocked=lockedSave.unlocked.filter(x=>x!=='dom');assert(!C.plusOpen(lockedSave));const k=C.start(lockedSave,{face:4,name:'No Coach',style:'Boxer',coach:0});assert.equal(k.coach,null);assert.equal(k.gen,1);assert.equal(lockedSave.hall.length,1);
