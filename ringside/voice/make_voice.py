@@ -186,5 +186,12 @@ if __name__=='__main__':
   a,sr=speak(P("I'm")+' bˈɑːn, '+P('and this is')+' tʃˈiːz!',.88);out['cheese']=pack(a,sr)
   a,sr=speak(P('Five rounds')+', '+P('for the')+' bˈɑːn ˌɛm ˌɛm ˈeɪ '+P('title')+'!',.9);out['title']=pack(a,sr)
   for c in('blue','red'):a,sr=speak(P(f'In the {c} corner')+'!',.88);out[c]=pack(a,sr)
+  # The official result
+  CALLS={'over':"It is all over!",'judges':'The judges have made their decision!','by:KO':'By knockout!','by:TKO':'By technical knockout!','by:Submission':'By submission!','by:DQ':'By disqualification!',
+   'by:Unanimous decision':'By unanimous decision!','by:Split decision':'By split decision!','by:Majority decision':'By majority decision!','winner':'Your winner!','draw':'This fight is a draw!'}
+  for k,t in CALLS.items():
+    if k not in out:a,sr=speak(P(t[:-1])+'!',.88);out[k]=pack(a,sr)
+  for k,t in(('champ','Your'),('newchamp','And new'),('stillchamp','And still')):
+    if k not in out:a,sr=speak(P(t)+', bˈɑːn ˌɛm ˌɛm ˈeɪ '+P('champion')+'!',.88);out[k]=pack(a,sr)
   a,sr=speak(P('Lock the')+'!',.8);b,_=speak('kˈeɪdʒ!',.8);out['lock']=pack(np.concatenate([a,gap(.04,sr),hold(b,sr,.45,1.0,1.6)]),sr)
   save();print(len(out),'clips',round(sum(v[1] for v in out.values())),'seconds',round((D/'voice.json').stat().st_size/1e6,2),'MB')

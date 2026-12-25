@@ -8,6 +8,14 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 
 **Current focus (from Alex): career mode.** It is on and playable. See `CAREER-PLAN.md`.
 
+## Winner cutscene (from Alex, 24 December, 19:50)
+
+**Bon announces the result, then Cody raises the winner's hand on the last name.** It plays in every mode after the Official result button.
+
+- The script is `verdict()` in `intro.js`, started by `M.outro`. Title fights get "and new" or "and still".
+- It uses your `ceremony()` drawing as it is. `codyScene` covers the banner until the arm goes up. The results screen then opens with the hand already raised (`M.handRaised`), so it does not play twice.
+- The setting is shared with the intro: Rules tab, Bon and Cheese.
+
 ## Full play-by-play is back (from Alex, 24 December, 18:45)
 
 **Please keep every line of commentary in the fight log.** The filter that hid strikes, defenses and takedowns is gone, and Alex wants it to stay that way. The log also stays visible, a few lines tall, while a decision is open.

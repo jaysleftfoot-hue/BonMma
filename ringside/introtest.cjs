@@ -11,5 +11,9 @@ for(let k=0;k<60;k++){const s=M.create(M.maker.make({seed:k}),M.maker.make({seed
  assert.equal(q.filter(c=>c.call).length,2);assert.equal(q.find(c=>c.call).who,1);assert(q.at(-1).close)
  longest=Math.max(longest,1.75+q.reduce((t,c)=>t+c.line.length+(c.call?1.05:c.close?1.5:c.meow?.82:c.note?.62:.33),0))}
 for(const k of ['ladies','cheese','title','blue','red','lock','l:Dom','n:The Dinner Demolisher'])assert(V[k],k);assert(longest<36,'intro too long: '+longest)
+// Every way a fight can end has a full set of recorded lines
+for(const method of ['KO','TKO','Submission','DQ','Unanimous decision','Split decision','Majority decision','Split draw'])for(const t of [null,'new','still','plain'])for(const w of /draw/.test(method)?[null]:[0,1]){
+ const s=M.create(M.roster[0].id,M.roster[3].id,t?5:3,4);s.result={winner:w,method,detail:'Cross',round:2,time:94}
+ const q=A.verdict(s,t);assert(q.at(-1).finale&&q.at(-1).cody);for(const c of q)for(const g of c.line.segs)assert(g.key,method+' '+c.say);assert.equal(q.filter(c=>c.call).length,w==null?0:1);if(w!=null)assert.equal(q.at(-1).last,s.f[w].name.split(' ').pop())}
 A.announcer(0,0);A.announcer(1,1);A.announcer(2,2)
 console.log('Intro verified.',n,'words pronounced, longest intro',longest.toFixed(1),'seconds')

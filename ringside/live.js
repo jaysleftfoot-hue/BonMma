@@ -84,7 +84,7 @@ function draw(now){
  if(!bg)return
  if(cv.id==='ocv'){
   if(cv.width!==304||cv.height!==172){cv.width=304;cv.height=172}
-  const frame=reduce?30:Math.max(0,Math.min(30,Math.floor((time-start-260)/32)))
+  const frame=reduce||M.handRaised?30:Math.max(0,Math.min(30,Math.floor((time-start-260)/32)))
   if(state.decisionFrame!==frame&&bg.naturalWidth){M.looks.ceremony(cv.getContext('2d'),f,v.winner,frame,bg);state.decisionFrame=frame}
   return
  }

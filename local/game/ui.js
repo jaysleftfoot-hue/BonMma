@@ -152,7 +152,7 @@ function add(e){                                   // keeps your place if you sc
 
 function buttons(){
   const s=G.s,el=$('acts'),P=G.plan;el.className=s.phase==='fight'?'live':'';
-  if(s.phase==='over'){el.innerHTML='<button class="go" id="res" data-res="1">See the result</button>';return}
+  if(s.phase==='over'){el.innerHTML='<button class="go" id="res" data-res="1">Official result</button>';return}
   if(s.phase==='fight'){
     if(ask){
       el.innerHTML=`<h2>${esc(ask.title)}</h2>${ask.mat?`<p class="mat-cue">${esc(ask.cue||"Watch their movement")}${ask.opening?" · Opening!":""}</p>`:""}${tip?says('“'+ask.options.find(o=>o.id===tip).name+'!”'):''}${G.clock?`<div id="tm"><u style="animation:drain ${G.clock}s linear forwards"></u></div>`:''}`+
@@ -348,7 +348,11 @@ document.addEventListener('click',e=>{
   else if(b.id==='bell'){if(!busy)ring()}
   else if(b.id==='pause'){paused=!paused;buttons()}
   else if(b.id==='horn'){rush=true;paused=M.stop=false;answer?.(null);skip?.()}
-  else if(d.res)show('over');
+  else if(d.res){
+    // Who held the belt decides between "and new" and "and still"
+    const w=G.s.result?.winner,r=G.report,t=w==null||G.s.rounds!==5?null:G.mode!=='career'?'plain':r?.title?(w===0)===(r.from===0)?'still':'new':null,go=()=>show('over');
+    M.handRaised=false;if(M.outro)M.outro(G.s,t,go);else go();
+  }
   else if(b.id==='swap'){const o=M.roster.filter(f=>open(f.id)&&f.id!==save.me&&f.id!==G.opp);G.opp=o[Math.floor(Math.random()*o.length)].id;menu()}
   else if(b.id==='r3'||b.id==='r5'){G.rounds=+b.id[1];menu()}
   else if(d.intro){M.introSetting?.(d.intro);menu()}
