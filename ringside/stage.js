@@ -35,6 +35,8 @@ function bodies(x,w,f,key,j,rows,y,o={}){
   // The man who is hit does not act out a reaction. He holds his guard and the punch does the rest
   if(lands&&r.i===him&&e.top==null&&!down){const z=B.moves[key].frames[0];row=B.poses[z[2]];at=me?-z[3]:z[3]}
   const mat=!['stand','highKick','behind'].includes(row[1])
+  // On the mat the top man's body goes where his weight is: forward over his opponent, or sitting back
+  if(state.v.g&&state.v.top===r.i&&!state.v.sub)at+=(b.dir||(r.i?-1:1))*state.v.g.lean*3.2
   const far=b.pts&&Math.abs(at-b.x)>46
   if(now.stun&&!mat&&!b.limp)at+=Math.sin(time/170+r.i*2)*2.2                                       // hurt: the legs will not hold still
   PH.aim(b,row[0],at,dt,{mat,teleport:!b.pts||far&&!b.limp})
@@ -60,6 +62,8 @@ function bodies(x,w,f,key,j,rows,y,o={}){
   }
  }
  if(e?.parry==='success'&&!W.hit&&j>=14){W.hit=true;const A=W.ab[1-me];for(const n of ['a0','a1','b0','b1']){A.local[PH.I[n]]=.35;const p=PH.joint(A,n);p.vy+=90}A.vx+=A.dir*18}
+ // A scramble: whoever makes a move on the mat throws his weight into it, and the other man gives or holds
+ if(e&&mv.kind==='grapple'&&!mv.td&&e.origin?.top!=null&&!W.jolt&&W.age>.2&&W.ab[me]?.pts&&W.ab[him]?.pts){W.jolt=true;const A=W.ab[me],D=W.ab[him],hard=e.kind==='miss'?20:34;A.vx+=A.dir*hard;D.vx+=A.dir*hard*.6;PH.hit(D,'body',A.dir*.5,-.35,e.kind==='miss'?.35:.6)}
  // Knocked down: his legs go, then he comes to on his back
  if(down){const D=W.ab[him];if(!W.jolt){W.jolt=true;PH.hit(D,'head',W.ab[me].dir,-.1,1.3);PH.drop(D)}else if(D.limp&&W.age>.62)PH.wake(D,.12)}
  else if(ko&&e.koBeat!=='impact'&&W.out==null){W.out=him;PH.hit(W.ab[him],'head',W.ab[me].dir,.1,1.6);PH.drop(W.ab[him])}

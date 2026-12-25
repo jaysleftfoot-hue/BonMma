@@ -136,16 +136,16 @@ const styleOdds = {
 };
 // Calibration, not design: rating points that cancel the engine's own lean for each pairing. From balance.cjs styles.
 const styleEdge = {
- "Boxer":{"Kickboxer":0.8,"Brawler":-3.7,"Wrestler":9,"Power wrestler":0.4,"Submission":9.1,"All-rounder":10.8},
- "Kickboxer":{"Boxer":-0.8,"Brawler":-3.4,"Wrestler":9.4,"Power wrestler":0.9,"Submission":-1,"All-rounder":8.8},
- "Brawler":{"Boxer":3.7,"Kickboxer":3.4,"Wrestler":15.3,"Power wrestler":8.8,"Submission":11.2,"All-rounder":13},
- "Wrestler":{"Boxer":-9,"Kickboxer":-9.4,"Brawler":-15.3,"Power wrestler":-7.8,"Submission":4.3,"All-rounder":-3.7},
- "Power wrestler":{"Boxer":-0.4,"Kickboxer":-0.9,"Brawler":-8.8,"Wrestler":7.8,"Submission":11.1,"All-rounder":3.8},
- "Submission":{"Boxer":-9.1,"Kickboxer":1,"Brawler":-11.2,"Wrestler":-4.3,"Power wrestler":-11.1,"All-rounder":-10.7},
- "All-rounder":{"Boxer":-10.8,"Kickboxer":-8.8,"Brawler":-13,"Wrestler":3.7,"Power wrestler":-3.8,"Submission":10.7},
+ "Boxer":{"Kickboxer":0.8,"Brawler":-4,"Wrestler":5.7,"Power wrestler":-0.4,"Submission":1.6,"All-rounder":8.8},
+ "Kickboxer":{"Boxer":-0.8,"Brawler":-3.8,"Wrestler":3.1,"Power wrestler":-0.7,"Submission":-6.7,"All-rounder":6.2},
+ "Brawler":{"Boxer":4,"Kickboxer":3.8,"Wrestler":12.2,"Power wrestler":5.3,"Submission":7.2,"All-rounder":11.3},
+ "Wrestler":{"Boxer":-5.7,"Kickboxer":-3.1,"Brawler":-12.2,"Power wrestler":-7.1,"Submission":2.6,"All-rounder":-2},
+ "Power wrestler":{"Boxer":0.4,"Kickboxer":0.7,"Brawler":-5.3,"Wrestler":7.1,"Submission":9.2,"All-rounder":4.2},
+ "Submission":{"Boxer":-1.6,"Kickboxer":6.7,"Brawler":-7.2,"Wrestler":-2.6,"Power wrestler":-9.2,"All-rounder":-7.9},
+ "All-rounder":{"Boxer":-8.8,"Kickboxer":-6.2,"Brawler":-11.3,"Wrestler":2,"Power wrestler":-4.2,"Submission":7.9},
 };
 // Same idea per fighter: cancels what his quirks and habits add or cost, so results follow overall and style. From balance.cjs roster.
-const trim = {"vance":-4.5,"brusk":-8.7,"renn":7.3,"dunmo":-5.8,"quill":-4.7,"callo":-2.7,"p-soto":-5.2,"p-mann":-1,"p-hale":-7.6,"p-kove":-7.7,"p-york":-5.7,"p-ferr":12.7,"p-aldo":18.4,"p-stra":13.7,"dom":-7.6,"crab":-5};
+const trim = {"vance":-3.3,"brusk":-5.7,"renn":7,"dunmo":-3.6,"quill":-3,"callo":0.1,"p-soto":-4.7,"p-mann":-1.8,"p-hale":-5.6,"p-kove":-5.5,"p-york":-1.8,"p-ferr":8.5,"p-aldo":7.8,"p-stra":3.2,"dom":-3.3,"crab":-2.4};
 const line = (t,x) => {let i=1;while(i<t.length-1&&x>t[i][0])i++;const [a,b]=t[i-1],[c,d]=t[i];return b+(d-b)*Math.max(0,Math.min(1,(x-a)/(c-a)))};
 const chance = L => 100/(1+Math.exp(-L)),logit = p => Math.log(p/(100-p));
 // Better overall by this much, same style, equal decisions, average night
@@ -288,7 +288,7 @@ const moves = {
  adjust:  {name:'Adjust grip',kind:'lock',from:['subAtk'],grip:12,cost:3,tight:1,say:'{a} fixes the angle, tightening it.'},
  letgo:   {name:'Let go',     kind:'lock',from:['subAtk'],release:1,cost:0,say:'{a} abandons the hold.'},
  peel:    {name:'Peel grip',  kind:'lock',from:['subDef'],grip:-20,cost:6,say:'{a} peels at the grip.'},
- explode: {name:'Explode',    kind:'lock',from:['subDef'],grip:-42,cost:13,risk:.45,say:'{a} explodes!'},
+ explode: {name:'Explode',    kind:'lock',from:['subDef'],grip:-32,cost:13,say:'{a} explodes!'},
  tap:     {name:'Tap out',    kind:'lock',from:['subDef'],tap:1,cost:0,say:'{a} taps.'},
 };
 
@@ -421,6 +421,24 @@ const parry = {
 // TAKEDOWNS ARE A FIGHT. A shot that gets in only reaches the legs or the hips. Then both men answer at once:
 // the shooter picks a finish, the defender picks a way out, and Takedowns against Takedown defense decides the rest.
 //   edge = what each answer does to the finish chance     base = even ratings, even answers     scale = rating points per +100%
+// GROUND PHYSICS. On the mat two things are always true and carry over from one exchange to the next:
+//   hold: how settled the man on top is, 0 to 100. High makes everything he does easier and everything below him harder
+//   lean: where his weight is, -1 sitting back to 1 far forward. The man underneath uses it: forward can be rolled, back can be stood up on
+// Every move shifts both, so a near miss still gains something. Ratings push as weight against frames: Ground offense, Ground defense
+// and Jiu-jitsu, all worth less when tired. One timing decides if a move works, how clean it is and what is left after it.
+//   grip: what one rating point is worth   hold, punch, pull: how strongly hold (for moves, for strikes) and lean count   read: what catching him in the act is worth   flow: a clean move sets up the next one
+const ground = {grip:.036, hold:1, punch:.55, pull:1.45, read:1.35, flow:.5, slip:.034, drift:.09, keep:.35, tax:1.4,
+ // where each move puts the top man's weight
+ lean:{gnp:.45,gelbow:.75,rain:.6,pass:.35,mount:.2,takeback:-.1,standup:-1,control:0,kimura:.4,rnc:0,armbarT:-.8,armtriangle:.5,darce:.4,northsouth:.5,twister:-.3,heelhook:-.9,toehold:-.7,kneebar:-.8,ankle:-.8},
+ // which way the man underneath needs that weight to be
+ want:{sweep:1,bridge:1,triangle:.8,armbarG:.7,omoplata:.6,gogoplata:.5,kimura:.4,guillotine:.7,upelbow:.4,getup:-1,reguard:-.4,turnin:-.3},
+ // what the man underneath opens up by trying something
+ gives:{cover:{pass:.5,mount:.5,takeback:.6,kimura:.5,armbarT:.5},fightarm:{gelbow:.5,gnp:.25,pass:.3,mount:.3},getup:{takeback:.9,rnc:.5,gnp:.3,darce:.6},sweep:{pass:.7,gelbow:.3},bridge:{armbarT:.7,takeback:.6},
+  triangle:{pass:.7,gnp:.3,heelhook:.5,toehold:.5},armbarG:{pass:.7,gnp:.3},gogoplata:{pass:.7},kimura:{pass:.6,takeback:.4},reguard:{mount:.6,takeback:.5,kimura:.3},turnin:{rnc:.7,twister:.6},upelbow:{kimura:.7,pass:.3}},
+ way:{gnp:[.5,6],gelbow:[.35,6],rain:[.5,6.5],upelbow:[.3,5.5]},
+ // a hold is a tug of war. What the attacker does decides how much each escape is worth
+ meet:{squeeze:{peel:.9,explode:1.2},adjust:{peel:.55,explode:.1}},
+ say:{top:['That was close.','{a} is still moving forward.'],bottom:['It made some room.','{a} is not flat any more.'],flat:['{d} settles even heavier.','{a} pays for it.'],flow:['Smooth.','Without stopping.']}};
 // SHOT PHYSICS, the same idea as STRIKE PHYSICS. First a race: he has to cover way[0] metres at way[1] metres a second before the
 // other man's hips are gone. How early he gets there is how deep he is. Then a shove: Shot power against the hips. Tired men push less
 // and sit lower, and legs that have been kicked hold less. One result decides the finish, the slam, the reversal and the knee.
@@ -517,6 +535,6 @@ const rules = {roundSecs:300, exchange:[4,8], matExchange:[8,12], shotExchange:[
 const judges = ['Harlow','Pike','Santoro'];
 roster.forEach((f,i)=>roster[i]=signed(f));
 for(const k in moves)if(moves[k].kind===S)moves[k].limb=kickSet.has(k)?'kick':'punch';
-globalThis.MMA = {drive,strike,mix,shots,features,specs,weights,scale,parts,chance,logit,edgeFor,styleEdge,trim,winChance,styleOdds,styleWin,expected,matchup,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,clinchDef,clinchOff,subNeed,knows,kits,retired,types,typeOf,signatures,target,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,decide,parry,signature,flow,versions,rules,judges};
+globalThis.MMA = {ground,drive,strike,mix,shots,features,specs,weights,scale,parts,chance,logit,edgeFor,styleEdge,trim,winChance,styleOdds,styleWin,expected,matchup,HIDDEN,hidden,hiddenBy,TENDS,tend,twists,habits,checks,roster,styles,STATS,STAT_NAMES,ratings,clinchDef,clinchOff,subNeed,knows,kits,retired,types,typeOf,signatures,target,overall,moves,areas,tempos,pull,edge,counter,judging,openers,moments,calls,decide,parry,signature,flow,versions,rules,judges};
 }
 

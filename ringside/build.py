@@ -46,6 +46,7 @@ def script(m):
    moves[k]['from']=[pos]
   s+='\nObject.assign(MMA.moves,'+json.dumps(moves)+');MMA.moves.rnc.name="Rear naked choke";'
  if n=='engine.js':
+  assert 'view:{pos:s.pos' in s,'scoreboard hook missing in engine.js'
   s=(d/'board.js').read_text()+';\n'+s.replace('view:{pos:s.pos','view:{board:BonBoard.totals(s.f),pos:s.pos')
   s=s.replace("  const w=legal(s,i).map(k=>{","  const count=legal(s,i).filter(k=>M.moves[k].kind==='sub').length;const w=legal(s,i).map(k=>{").replace("    v*=O.pull", "    if(m.kind==='sub')v/=Math.max(1,count/(role(s,i)==='guardBot'?2:1))**(2/3);v*=O.pull")
 

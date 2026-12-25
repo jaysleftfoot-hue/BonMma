@@ -18,7 +18,7 @@ const base={style:'All-rounder',ai:{strike:1,grapple:1,sub:1},...M.ratings('All-
 const at2=(pos,k,x,y)=>{const s=duel(x,y);s.pos=pos;s.top=['range','clinch'].includes(pos)?null:0;return M.odds(s,0,k)}
 for(const [pos,k,off,def] of [['range','cross','psp','def'],['range','headkick','ksp','def'],['guard','gnp','gof','gdf'],['guard','pass','gof','gdf'],['mount','armbarT','sub','gdf']]){
  const o=at2(pos,k,{},{});assert(at2(pos,k,{[off]:99},{})>o,k+off);assert(at2(pos,k,{},{[def]:99})<o,k+def)
- for(const other of ['psp','ksp','gof','sub'].filter(z=>z!==off))assert.equal(at2(pos,k,{[other]:99},{}),o)
+ for(const other of ['psp','ksp','gof','sub'].filter(z=>z!==off&&!(k==='gnp'&&z==='psp')))assert.equal(at2(pos,k,{[other]:99},{}),o)   // punches on the mat use the hands too
  for(const other of ['def','gdf'].filter(z=>z!==def))assert.equal(at2(pos,k,{},{[other]:99}),o)
 }
 // clinch defence is a hidden mix: both defences help, and one glaring hole hurts

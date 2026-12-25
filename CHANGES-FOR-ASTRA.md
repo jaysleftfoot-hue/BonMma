@@ -8,6 +8,17 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 
 **Current focus (from Alex): career mode.** It is on and playable. See `CAREER-PLAN.md`.
 
+## Ground physics with real choices (from Alex, 25 December, 00:15)
+
+**The ground works on weight now, and the player still decides every exchange.** No ratings changed.
+
+- `ground` in `local/game/data.js` is the model. `s.g.hold` is how settled the top man is (0 to 100). `s.g.lean` is where his weight is (-1 back, 1 forward). Both carry over from one exchange to the next. Every move shifts them, and a near miss still gains something.
+- Weight forward can be swept or rolled. Weight back can be stood up on. Whatever the bottom man tries opens something for the top man (`gives`).
+- Holds are a tug of war. Squeeze beats peeling, a burst beats a squeeze, adjusting stops a burst. The 45% coin flip is gone.
+- The panel shows control, weight and the player's real chance on every button. A fighter with high fight IQ sometimes gives nothing away.
+- Events carry `view.g` (`hold`, `lean`). The top man's body already shifts with his weight and scrambles shove both bodies. **Useful for art:** poses for heavy control and for sitting back would fit well here, and an icon for the weight arrow.
+- New CSS class `.mat-state` in `eightbit.css`. Please restyle it if you like. `ringside/groundtest.cjs` checks the rules.
+
 ## Shot speed and Shot power (from Alex, 24 December, 23:15)
 
 **Two new ratings replace Takedowns: Shot speed and Shot power** (`tsp tpw` instead of `wre`). Takedown def. stays. A fighter has 13 ratings now. Old career saves convert themselves.

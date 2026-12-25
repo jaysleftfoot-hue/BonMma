@@ -237,3 +237,10 @@ html #app #devbar button:not(.quiet){--mid:#1d5a38;--rim:#5fd58c;--low:#0c2c1b;-
 html #app .boss{display:grid;grid-template-columns:64px minmax(0,1fr);gap:6px 10px;align-items:center;background:#3a0f1c;border:3px solid #ff7a30;box-shadow:inset 0 0 0 3px #05070f;padding:10px}
 html #app .boss strong{grid-column:1/-1;font:16px "Bon Block",monospace!important;color:#ff9a4d;text-shadow:3px 3px 0 #5e1130}html #app .boss img{width:60px;height:60px;image-rendering:pixelated}
 html #app .boss b{font:11px/1.5 "Bon Block",monospace!important}html #app .boss p{margin:3px 0 0}
+/* ground: who is in control and where the weight is */
+html #app #acts .mat-state{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center;padding:2px 4px 5px;font:15px/1 "Bon Text";color:#dbe6ff}
+html #app #acts .mat-state i{display:block;height:10px;background:#0d1628;box-shadow:0 0 0 2px #33496b}
+html #app #acts .mat-state u{display:block;height:100%;background:repeating-linear-gradient(90deg,#e0393f 0 7px,#0d1628 7px 9px);transition:width .3s steps(6)}
+html #app #acts .mat-state.theirs u{background:repeating-linear-gradient(90deg,#3f97ff 0 7px,#0d1628 7px 9px)}
+html #app #acts .mat-state b{color:#ffd76a;font:inherit}
+html #app #acts .mat-state em{font-style:normal;color:#9db3d8;min-width:104px;text-align:right}
