@@ -41,7 +41,7 @@ function coachCard(h){
    <p class="dim">Starts you ${p.start} overall higher${p.cash?` with ${cash(p.cash)} from his savings`:''}. Drills ${p.drills.map(plain).join(', ')} better.${p.moves.length?` Teaches ${p.moves.map(k=>M.moves[k].name.toLowerCase()).join(', ')} in one session.`:''} Calls advice in fights, right about ${Math.round(p.right*100)}% of the time.</p>`;
 }
 // THE LEGACY CARD. Grade, feats, and a few lines to send to friends
-const legacyCard=g=>`<div class="card on legacy"><h4>${esc(g.name)}<b>Grade ${esc(g.grade)}</b></h4><p>${esc(g.record)}. ${esc(g.title)}. ${g.beat} boss${g.beat===1?'':'es'} beaten.</p><p class="tags">${esc(g.end)}.</p>${g.feats.length?`<p>${g.feats.map(f=>'★ '+esc(f)).join('<br>')}</p>`:''}
+const legacyCard=g=>`${front(g)}<div class="card on legacy"><h4>${esc(g.name)}<b>Grade ${esc(g.grade)}</b></h4><p>${esc(g.record)}. ${esc(g.title)}. ${g.beat} boss${g.beat===1?'':'es'} beaten.</p><p class="tags">${esc(g.end)}.</p>${g.feats.length?`<p>${g.feats.map(f=>'★ '+esc(f)).join('<br>')}</p>`:''}
    ${btn('ccopy','copy','','Copy to send friends',{cls:'go2'})}<p class="tags" id="copied" role="status"></p><textarea id="copytext" readonly rows="6" hidden aria-label="Career summary">${esc(g.text)}</textarea></div>`;
 const endCard=()=>save.career?C.legacy(save.career):save.legacy;
 // No clipboard, or it said no: show the text so it can be selected by hand
@@ -99,13 +99,25 @@ function create(){
    ${btn('cstart','start','','Start career',{cls:'go'})}
    ${btn('cquick','quick','','Back to quick fight',{cls:'quiet'})}`;
 }
-const head=c=>`${news?`<div class="news" role="status">${news.map(n=>`<p>${esc(n)}</p>`).join('')}</div>`:''}
+const head=c=>`${tab==='fight'?moment(c):''}${news?`<div class="news" role="status">${news.map(n=>`<p>${esc(n)}</p>`).join('')}</div>`:''}
    <div class="top"><div><h2>${esc(M.billed(c.me))}</h2><p>${record(c.rec)}${c.streak>1?', '+c.streak+' wins in a row':''}${c.defenses?', '+c.defenses+' title defense'+(c.defenses>1?'s':''):''}</p><p class="dim">Age ${C.age(c)}, ${C.left(c)} fight${C.left(c)===1?'':'s'} left${c.coach?', coached by '+esc(last(c.coach)):''}</p><p class="money">${cash(c.money)}</p></div><b>${C.rankName(C.rank(c))}</b></div>`;
 // What you know about the man you picked
 function scout(f){
   const look=M.looks?.cast[f.id]||f,read=M.TENDS.map(k=>[k,M.tend(f,k)-50]).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1])).slice(0,2).map(([k,v])=>M.habits[k][v>0?0:1]).join('. ')+'.';
   const kit=(f.kit||[]).filter(k=>M.knows({sub:f.sub,kit:f.kit},k)).map(k=>M.moves[k].name).join(', ');
   return `<div class="card"><h4>${esc(M.billed(f))}<b>${M.overall(f)}</b></h4><p class="tags">${f.tag} from ${esc(look.home||'parts unknown')}</p><p>${esc(look.bio||'')}</p><p class="tags">${read}${kit?' Carries: '+kit+'.':''}${f.sigName?` Signature: ${esc(f.sigName)} (${M.moves[f.sigs[0]].name.toLowerCase()}).`:''}</p></div>`;
+}
+// The front page and the belt
+const PAGES={S:'A LEGEND WALKS',A:'END OF AN ERA',B:'ONE LAST BOW',C:'GLOVES HUNG UP',D:'CALLS IT A DAY',F:'BANNED FOR LIFE'};
+const surname=name=>name.split(' ').pop().toUpperCase();
+const picture=(src,alt)=>src?`<img class="scene" alt="${esc(alt)}" src="${src}">`:'';
+const front=g=>g.look&&M.looks?picture(M.looks.paper(C.skinOf(g.look).id,PAGES[g.grade]||PAGES.D,surname(g.name)+', '+g.record),'Front page: '+(PAGES[g.grade]||PAGES.D)):'';
+function moment(c){
+  if(!M.looks||c.bout)return '';
+  const id=C.skinOf(c).id;
+  if(c.moment==='belt')return picture(M.looks.belt(id,surname(c.me.name)),'And new champion, '+c.me.name);
+  if(c.moment==='boss')return picture(M.looks.paper(id,'CRAB GETS CRACKED',surname(c.me.name)+' PASSES THE TEST'),'Front page: Crab gets cracked');
+  return '';
 }
 // Josh King and his napkin
 const bars=n=>`<div class="heat"><span>Commission</span>${Array.from({length:C.BETS},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;

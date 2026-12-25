@@ -2174,7 +2174,9 @@ function finish(save,s,corner=0,rnd=Math.random){
   if(fights(c)===CALLOUT&&locked(c,FIRST)&&!c.h2h[FIRST]){const f=template(FIRST);news.push(`BOSS FIGHT: ${M.billed?M.billed(f):f.name} is calling you out. “You skipped your homework. See me in the cage.”`)}
   if(offersNow(c)&&!c.h2h[LAST]){const f=template(LAST);news.push(`BOSS FIGHT: ${M.billed?M.billed(f):f.name} is the last man between you and the belt. “You asked for the manager.”`)}
   newInjury(c,s,res,corner,rnd,news);
-  c.extra=res===0&&rival?1:0;c.bout=null;c.did=[];c.camp=gym(c.gym).sessions+c.extra;c.pick=offers(c)[0]?.id||null;
+  c.extra=res===0&&rival?1:0;c.bout=null;c.did=[];c.camp=gym(c.gym).sessions+c.extra;
+  // The night gets a picture: the belt, or the front page for getting past the first boss. It lasts until the next fight
+  c.moment=res!==0?null:title&&!wasChamp?'belt':opp===FIRST&&c.h2h[FIRST][0]===1?'boss':null;c.pick=offers(c)[0]?.id||null;
   c.shot=c.tape=c.dilemma=c.short=c.guest=null;between(c,rnd);
   return {res,news,pay,total:pay.reduce((t,p)=>t+p.amt,0),from:r0,to:rank(c),title};
 }
@@ -2182,11 +2184,12 @@ function finish(save,s,corner=0,rnd=Math.random){
 // CAREER EXTRAS. Everything below is one tap or skipped, so a career stays about an hour.
 const BOSSY=()=>[...BOSSES,BOOKIE];
 // Fields added after v5. Old saves get the empty value.
-const EXTRAS={shot:null,tape:null,dilemma:null,dilAt:0,seen:[],short:null,shortAt:0,guest:null,injury:null,finishes:0,beltAge:null,calls:0,bestStreak:0};
+const EXTRAS={moment:null,shot:null,tape:null,dilemma:null,dilAt:0,seen:[],short:null,shortAt:0,guest:null,injury:null,finishes:0,beltAge:null,calls:0,bestStreak:0};
 function extras(c){for(const k in EXTRAS)if(c[k]===undefined)c[k]=Array.isArray(EXTRAS[k])?[]:EXTRAS[k]}
 function tidy(c){
   extras(c);
   if(!Array.isArray(c.seen))c.seen=[];
+  if(c.moment!=='belt'&&c.moment!=='boss')c.moment=null;
   if(c.shot&&!(Array.isArray(c.shot)&&SHOTS[c.shot[1]]))c.shot=null;
   if(c.dilemma&&!dilemmas.some(d=>d.id===c.dilemma))c.dilemma=null;
   if(c.short&&!c.ladder.includes(c.short.opp))c.short=null;
@@ -2374,7 +2377,7 @@ function legacy(c){
   const name=M.billed?M.billed(c.me):c.me.name,record=w+'-'+l+(d?'-'+d:''),title=c.titles?(c.titles>1?c.titles+'-time champion':'Champion')+(def?', '+def+' defense'+(def>1?'s':''):''):'Never held the belt';
   const end=c.revoked?'Banned for taking bets':'Retired at '+age(c);
   const text=`BonMMA career: ${name}\nGrade ${grade}. ${record}. ${title}.\nBosses beaten: ${beat}. ${end}.${feats.length?'\nFeats: '+feats.join(', ')+'.':''}\nThink you can do better?`;
-  return {name,grade,record,title,end,beat,feats,text};
+  return {name,grade,record,title,end,beat,feats,text,look:{base:c.base,face:c.face}};
 }
 M.careerExtras={EXTRAS,SHOTS,INJURIES,ARCS,TAPE_IQ,CUT_HURT,CUT_HEAL,SHORT_PAY,dilemmas,FRIEND,arc,canCall,called,callShot,study,tapePlan,tapePreview,cutZones,cutman,shortOpen,shortPurse,takeShort,partners,hire,healCost,healInjury,dilemma,choices,decide,between,legacy};
 
@@ -2959,7 +2962,51 @@ function ceremony(ctx,fighters,winner,frame,bg){
  ctx.fillText('REF · CODY',152,169)
  ctx.restore()
 }
-return {cast,portrait,sprite,transition,live,available,wear,meet,bank,ceremony}
+// CAREER SCENES. A front page for the big nights and the belt held up, at 160x100 and shown pixel for pixel
+function scene(id){
+ const cv=canvas(160,100),x=cv.getContext('2d'),C=cast[who(id)]
+ x.imageSmoothingEnabled=false
+ const rect=(u,v,w,h,c)=>{x.fillStyle=c;x.fillRect(u,v,w,h)}
+ const words=(t,u,v,size,c,max)=>{x.font=size+'px "Bon Block",monospace';x.textAlign='center';x.fillStyle=c;x.fillText(t,u,v,max)}
+ return {cv,x,C,rect,words}
+}
+function paper(id,headline,line){
+ const {cv,x,C,rect,words}=scene(id),ink='#1d1a24',page='#e9e1cb',grey='#a89f8c'
+ if(!C||typeof CanvasRenderingContext2D==='undefined')return ''
+ rect(0,0,160,100,'#10162a');rect(5,3,152,96,'#000');rect(3,1,152,96,page)
+ words('THE BON GAZETTE',79,11,8,ink,146)
+ rect(7,14,144,1,ink);rect(7,16,144,1,ink)
+ words(headline,79,28,8,'#9c1f2e',144)
+ words(line,79,38,8,ink,144)
+ rect(7,42,144,1,ink)
+ // the photo
+ rect(9,46,62,47,ink);rect(10,47,60,45,'#7d8aa8')
+ for(let v=48;v<91;v+=3)for(let u=11+(v%2);u<69;u+=4)rect(u,v,1,1,'#6c7896')
+ x.save();x.beginPath();x.rect(10,47,60,45);x.clip();x.translate(39,95);x.scale(3,3)
+ rect(-9,-3,18,4,C.m);rect(-4,-5,8,3,C.d);head(x,C,[1,-6],'stand');x.restore()
+ // columns of small print
+ for(const [u,w] of [[77,35],[116,35]])for(let v=47,i=0;v<92;v+=4,i++)rect(u,v,i%5===4?w-12:w-(i*7+u)%6,2,grey)
+ return cv.toDataURL()
+}
+function belt(id,name){
+ const {cv,x,C,rect,words}=scene(id),gold='#ffd257',dark='#a5701d',ink='#110e20'
+ if(!C||typeof CanvasRenderingContext2D==='undefined')return ''
+ rect(0,0,160,100,'#0b1024')
+ for(let v=0;v<76;v+=2){const w=14+v*.7;rect(80-w/2,v,w,2,v%4?'#1b2547':'#202c54')}
+ rect(0,82,160,18,'#c9cede');rect(0,82,160,2,'#eef1fa');rect(0,97,160,3,'#8f96ad')
+ for(let i=0;i<70;i++){const u=(i*53+7)%158,v=(i*29+3)%80;if(Math.abs(u-80)>24||v>60)rect(u,v,1+i%2,2,[gold,'#e92641','#3b82f6','#fff4dc'][i%4])}
+ const pose={h:[0,-39],n:[0,-31],p:[0,-17],a:[[-13,-41],[-11,-55]],b:[[13,-41],[11,-55]],c:[[-6,-9],[-9,0]],d:[[6,-9],[9,0]]}
+ x.drawImage(render(C,[pose,'stand',null],0,false),80-36,92-58)
+ // the belt, over his head
+ const y=92-59
+ rect(56,y-5,48,9,ink);rect(57,y-4,46,7,'#2b2233')
+ rect(68,y-9,24,17,ink);rect(69,y-8,22,15,gold);rect(69,y+4,22,3,dark);rect(74,y-5,12,8,dark);rect(77,y-3,6,4,'#fff0b0')
+ for(const u of [59,97]){rect(u,y-4,5,7,ink);rect(u+1,y-3,3,5,gold)}
+ for(const u of [69,88])rect(u,y-2,3,4,'#f5efd8')
+ rect(10,85,140,12,ink);words('AND NEW... '+name,80,95,8,gold,134)
+ return cv.toDataURL()
+}
+return {paper,belt,cast,portrait,sprite,transition,live,available,wear,meet,bank,ceremony}
 })()
 
 ;
@@ -4591,7 +4638,7 @@ function coachCard(h){
    <p class="dim">Starts you ${p.start} overall higher${p.cash?` with ${cash(p.cash)} from his savings`:''}. Drills ${p.drills.map(plain).join(', ')} better.${p.moves.length?` Teaches ${p.moves.map(k=>M.moves[k].name.toLowerCase()).join(', ')} in one session.`:''} Calls advice in fights, right about ${Math.round(p.right*100)}% of the time.</p>`;
 }
 // THE LEGACY CARD. Grade, feats, and a few lines to send to friends
-const legacyCard=g=>`<div class="card on legacy"><h4>${esc(g.name)}<b>Grade ${esc(g.grade)}</b></h4><p>${esc(g.record)}. ${esc(g.title)}. ${g.beat} boss${g.beat===1?'':'es'} beaten.</p><p class="tags">${esc(g.end)}.</p>${g.feats.length?`<p>${g.feats.map(f=>'★ '+esc(f)).join('<br>')}</p>`:''}
+const legacyCard=g=>`${front(g)}<div class="card on legacy"><h4>${esc(g.name)}<b>Grade ${esc(g.grade)}</b></h4><p>${esc(g.record)}. ${esc(g.title)}. ${g.beat} boss${g.beat===1?'':'es'} beaten.</p><p class="tags">${esc(g.end)}.</p>${g.feats.length?`<p>${g.feats.map(f=>'★ '+esc(f)).join('<br>')}</p>`:''}
    ${btn('ccopy','copy','','Copy to send friends',{cls:'go2'})}<p class="tags" id="copied" role="status"></p><textarea id="copytext" readonly rows="6" hidden aria-label="Career summary">${esc(g.text)}</textarea></div>`;
 const endCard=()=>save.career?C.legacy(save.career):save.legacy;
 // No clipboard, or it said no: show the text so it can be selected by hand
@@ -4649,13 +4696,25 @@ function create(){
    ${btn('cstart','start','','Start career',{cls:'go'})}
    ${btn('cquick','quick','','Back to quick fight',{cls:'quiet'})}`;
 }
-const head=c=>`${news?`<div class="news" role="status">${news.map(n=>`<p>${esc(n)}</p>`).join('')}</div>`:''}
+const head=c=>`${tab==='fight'?moment(c):''}${news?`<div class="news" role="status">${news.map(n=>`<p>${esc(n)}</p>`).join('')}</div>`:''}
    <div class="top"><div><h2>${esc(M.billed(c.me))}</h2><p>${record(c.rec)}${c.streak>1?', '+c.streak+' wins in a row':''}${c.defenses?', '+c.defenses+' title defense'+(c.defenses>1?'s':''):''}</p><p class="dim">Age ${C.age(c)}, ${C.left(c)} fight${C.left(c)===1?'':'s'} left${c.coach?', coached by '+esc(last(c.coach)):''}</p><p class="money">${cash(c.money)}</p></div><b>${C.rankName(C.rank(c))}</b></div>`;
 // What you know about the man you picked
 function scout(f){
   const look=M.looks?.cast[f.id]||f,read=M.TENDS.map(k=>[k,M.tend(f,k)-50]).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1])).slice(0,2).map(([k,v])=>M.habits[k][v>0?0:1]).join('. ')+'.';
   const kit=(f.kit||[]).filter(k=>M.knows({sub:f.sub,kit:f.kit},k)).map(k=>M.moves[k].name).join(', ');
   return `<div class="card"><h4>${esc(M.billed(f))}<b>${M.overall(f)}</b></h4><p class="tags">${f.tag} from ${esc(look.home||'parts unknown')}</p><p>${esc(look.bio||'')}</p><p class="tags">${read}${kit?' Carries: '+kit+'.':''}${f.sigName?` Signature: ${esc(f.sigName)} (${M.moves[f.sigs[0]].name.toLowerCase()}).`:''}</p></div>`;
+}
+// The front page and the belt
+const PAGES={S:'A LEGEND WALKS',A:'END OF AN ERA',B:'ONE LAST BOW',C:'GLOVES HUNG UP',D:'CALLS IT A DAY',F:'BANNED FOR LIFE'};
+const surname=name=>name.split(' ').pop().toUpperCase();
+const picture=(src,alt)=>src?`<img class="scene" alt="${esc(alt)}" src="${src}">`:'';
+const front=g=>g.look&&M.looks?picture(M.looks.paper(C.skinOf(g.look).id,PAGES[g.grade]||PAGES.D,surname(g.name)+', '+g.record),'Front page: '+(PAGES[g.grade]||PAGES.D)):'';
+function moment(c){
+  if(!M.looks||c.bout)return '';
+  const id=C.skinOf(c).id;
+  if(c.moment==='belt')return picture(M.looks.belt(id,surname(c.me.name)),'And new champion, '+c.me.name);
+  if(c.moment==='boss')return picture(M.looks.paper(id,'CRAB GETS CRACKED',surname(c.me.name)+' PASSES THE TEST'),'Front page: Crab gets cracked');
+  return '';
 }
 // Josh King and his napkin
 const bars=n=>`<div class="heat"><span>Commission</span>${Array.from({length:C.BETS},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
@@ -4971,7 +5030,7 @@ function html(){
   <h3>Career</h3>${c?`<p>${T.esc(M.billed(c.me))}, ${C.rankName(r)}, ${T.cash(c.money)}, overall ${M.overall(C.me(c))}${busy?'. Finish the open fight first to change rank.':''}</p>
   <div class="g2">${btn('cash','Add $10,000')}${btn('rate','All ratings +5')}${btn('heal','Heal and refill camp')}${btn('boss','First boss calls me out',null,busy)}${btn('one','Move to #1',null,busy||r===1)}${btn('belt','Give me the belt',null,busy||c.belt)}${btn('goto','Open career')}</div>`:`${btn('newcareer','Start a test career')}`}
   <h3>Save</h3><div class="g2">${btn('restore','Restore my real save',null,!read(BACK))}${btn('wipe',D.wipe?'Tap again to erase':'Erase everything')}</div>
-  <p>Build ${'ad091e7'||'local'}. Saves use ${Math.round(((read('tott.v1')||'').length+(read(BACK)||'').length)/102.4)/10} KB.</p>`;
+  <p>Build ${'1821d7a'||'local'}. Saves use ${Math.round(((read('tott.v1')||'').length+(read(BACK)||'').length)/102.4)/10} KB.</p>`;
 }
 function draw(){const el=$('dev');if(!el)return;const y=el.scrollTop;el.innerHTML=html();el.scrollTop=y}
 function open(){if($('dev'))return;D.note='';D.wipe=false;const el=document.createElement('section');el.id='dev';el.setAttribute('role','dialog');el.setAttribute('aria-label','Dev menu');$('app').appendChild(el);draw();
@@ -5473,5 +5532,7 @@ html #app .bet strong,html #app .bet .g2,html #app .bet .heat{grid-column:1/-1}h
 html #app .bet img{width:60px;height:60px;image-rendering:pixelated}html #app .bet b{font:11px/1.5 "Bon Block",monospace!important}html #app .bet p{margin:3px 0 0}
 html #app .heat{display:flex;gap:4px;align-items:center;font:15px/1 "Bon Text";color:#ffb7a8;margin:4px 0}html #app .heat span{margin-right:6px}html #app .heat i{width:26px;height:12px;background:#0d1628;box-shadow:0 0 0 2px #5a2a34}html #app .heat i.on{background:#e0393f}
 html #app #acts #dive{width:100%;margin-top:6px;background:#1c6b3c!important;color:#eafff0!important;box-shadow:inset 0 0 0 3px #3fbf6c!important}
+
+#career .scene{display:block;width:100%;height:auto;aspect-ratio:8/5;image-rendering:pixelated;border:3px solid #000;flex:none}
 </style></body></html>
 

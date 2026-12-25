@@ -253,3 +253,5 @@ html #app .bet strong,html #app .bet .g2,html #app .bet .heat{grid-column:1/-1}h
 html #app .bet img{width:60px;height:60px;image-rendering:pixelated}html #app .bet b{font:11px/1.5 "Bon Block",monospace!important}html #app .bet p{margin:3px 0 0}
 html #app .heat{display:flex;gap:4px;align-items:center;font:15px/1 "Bon Text";color:#ffb7a8;margin:4px 0}html #app .heat span{margin-right:6px}html #app .heat i{width:26px;height:12px;background:#0d1628;box-shadow:0 0 0 2px #5a2a34}html #app .heat i.on{background:#e0393f}
 html #app #acts #dive{width:100%;margin-top:6px;background:#1c6b3c!important;color:#eafff0!important;box-shadow:inset 0 0 0 3px #3fbf6c!important}
+
+#career .scene{display:block;width:100%;height:auto;aspect-ratio:8/5;image-rendering:pixelated;border:3px solid #000;flex:none}

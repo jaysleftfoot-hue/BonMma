@@ -360,6 +360,50 @@ function ceremony(ctx,fighters,winner,frame,bg){
  ctx.fillText('REF · CODY',152,169)
  ctx.restore()
 }
-return {cast,portrait,sprite,transition,live,available,wear,meet,bank,ceremony}
+// CAREER SCENES. A front page for the big nights and the belt held up, at 160x100 and shown pixel for pixel
+function scene(id){
+ const cv=canvas(160,100),x=cv.getContext('2d'),C=cast[who(id)]
+ x.imageSmoothingEnabled=false
+ const rect=(u,v,w,h,c)=>{x.fillStyle=c;x.fillRect(u,v,w,h)}
+ const words=(t,u,v,size,c,max)=>{x.font=size+'px "Bon Block",monospace';x.textAlign='center';x.fillStyle=c;x.fillText(t,u,v,max)}
+ return {cv,x,C,rect,words}
+}
+function paper(id,headline,line){
+ const {cv,x,C,rect,words}=scene(id),ink='#1d1a24',page='#e9e1cb',grey='#a89f8c'
+ if(!C||typeof CanvasRenderingContext2D==='undefined')return ''
+ rect(0,0,160,100,'#10162a');rect(5,3,152,96,'#000');rect(3,1,152,96,page)
+ words('THE BON GAZETTE',79,11,8,ink,146)
+ rect(7,14,144,1,ink);rect(7,16,144,1,ink)
+ words(headline,79,28,8,'#9c1f2e',144)
+ words(line,79,38,8,ink,144)
+ rect(7,42,144,1,ink)
+ // the photo
+ rect(9,46,62,47,ink);rect(10,47,60,45,'#7d8aa8')
+ for(let v=48;v<91;v+=3)for(let u=11+(v%2);u<69;u+=4)rect(u,v,1,1,'#6c7896')
+ x.save();x.beginPath();x.rect(10,47,60,45);x.clip();x.translate(39,95);x.scale(3,3)
+ rect(-9,-3,18,4,C.m);rect(-4,-5,8,3,C.d);head(x,C,[1,-6],'stand');x.restore()
+ // columns of small print
+ for(const [u,w] of [[77,35],[116,35]])for(let v=47,i=0;v<92;v+=4,i++)rect(u,v,i%5===4?w-12:w-(i*7+u)%6,2,grey)
+ return cv.toDataURL()
+}
+function belt(id,name){
+ const {cv,x,C,rect,words}=scene(id),gold='#ffd257',dark='#a5701d',ink='#110e20'
+ if(!C||typeof CanvasRenderingContext2D==='undefined')return ''
+ rect(0,0,160,100,'#0b1024')
+ for(let v=0;v<76;v+=2){const w=14+v*.7;rect(80-w/2,v,w,2,v%4?'#1b2547':'#202c54')}
+ rect(0,82,160,18,'#c9cede');rect(0,82,160,2,'#eef1fa');rect(0,97,160,3,'#8f96ad')
+ for(let i=0;i<70;i++){const u=(i*53+7)%158,v=(i*29+3)%80;if(Math.abs(u-80)>24||v>60)rect(u,v,1+i%2,2,[gold,'#e92641','#3b82f6','#fff4dc'][i%4])}
+ const pose={h:[0,-39],n:[0,-31],p:[0,-17],a:[[-13,-41],[-11,-55]],b:[[13,-41],[11,-55]],c:[[-6,-9],[-9,0]],d:[[6,-9],[9,0]]}
+ x.drawImage(render(C,[pose,'stand',null],0,false),80-36,92-58)
+ // the belt, over his head
+ const y=92-59
+ rect(56,y-5,48,9,ink);rect(57,y-4,46,7,'#2b2233')
+ rect(68,y-9,24,17,ink);rect(69,y-8,22,15,gold);rect(69,y+4,22,3,dark);rect(74,y-5,12,8,dark);rect(77,y-3,6,4,'#fff0b0')
+ for(const u of [59,97]){rect(u,y-4,5,7,ink);rect(u+1,y-3,3,5,gold)}
+ for(const u of [69,88])rect(u,y-2,3,4,'#f5efd8')
+ rect(10,85,140,12,ink);words('AND NEW... '+name,80,95,8,gold,134)
+ return cv.toDataURL()
+}
+return {paper,belt,cast,portrait,sprite,transition,live,available,wear,meet,bank,ceremony}
 })()
 

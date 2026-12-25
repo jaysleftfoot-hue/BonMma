@@ -27,6 +27,13 @@ const fight=(s,k,opp,res='win',{method='KO',rnd=never,hp,short}={})=>{
 // and through the real storage key
 {const [s]=fresh('Stored');for(const f in C.EXTRAS)delete s.career[f];const back=C.normalize(JSON.parse(JSON.stringify(s)));assert.equal(back.career.me.name,'Stored')}
 
+// SCENES: the belt after a title win, the front page after the first Crab win, gone after the next fight
+{const [s,k]=fresh('Page One');fight(s,k,'crab');assert.equal(k.moment,'boss');stable(s);fight(s,k,'brusk');assert.equal(k.moment,null)
+ fight(s,k,'crab');assert.equal(k.moment,null,'only the first time')
+ k.bout={opp:'dom',title:true,rival:false,purse:C.purse(k,{title:true}),s:null};fight(s,k,null);assert.equal(k.moment,'belt');stable(s)
+ k.bout={opp:'brusk',title:true,rival:false,purse:C.purse(k,{title:true}),s:null};fight(s,k,null);assert.equal(k.moment,null,'a defense is not a new champion')
+ assert.deepEqual(C.legacy(k).look,{base:k.base,face:k.face})}
+
 // CALL YOUR SHOT: only before boss, title or rival fights, free, pays on a hit and costs on a miss
 {const [s,k]=fresh();const plain=C.offers(k).find(o=>!C.canCall(k,o));k.pick=plain.id;assert(!C.callShot(k,'trash'))
  k.h2h.crab=[0,1,0];const big=C.offers(k).find(o=>C.canCall(k,o));assert(big,'a boss or rival on offer');k.pick=big.id

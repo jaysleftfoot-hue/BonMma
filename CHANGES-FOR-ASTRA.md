@@ -24,7 +24,7 @@ All use existing art. Rules are under `CAREER EXTRAS` in `local/game/career.js`,
 - A cutman with an ice pack for the round break.
 - A small picture for each dilemma (today it is the friend's portrait): kitchen apron shift, Dom's dinner, Crab's quiz, Josh's card table, karaoke.
 - A short-notice phone call card and a frame for the legacy card with a grade stamp.
-- Newspaper and belt scenes for the legacy card were left out until there is art for them.
+- Newspaper and belt scenes are in now (see the end of this file).
 
 ## New: Josh "Short King" King, bookie first, fighter later (from Alex, 25 December, 02:17)
 
@@ -300,3 +300,6 @@ The menu is now three columns with a You / Opponent switch. Dom keeps his portra
 
 ## Josh and Christian faces (25 Dec)
 They shared one base face. Each now has his own `face` rows in ringside/looks.js, drawn from Alex's pictures (pictures not in the repo).
+
+## Front page and belt scenes (25 Dec)
+Alex asked Claude to draw these. `looks.paper` and `looks.belt` in ringside/looks.js, 160x100: front page on the first Crab win and on the legacy card, belt on a new title. Replace them if you like; your other art is untouched.

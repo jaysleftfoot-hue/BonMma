@@ -479,7 +479,9 @@ function finish(save,s,corner=0,rnd=Math.random){
   if(fights(c)===CALLOUT&&locked(c,FIRST)&&!c.h2h[FIRST]){const f=template(FIRST);news.push(`BOSS FIGHT: ${M.billed?M.billed(f):f.name} is calling you out. “You skipped your homework. See me in the cage.”`)}
   if(offersNow(c)&&!c.h2h[LAST]){const f=template(LAST);news.push(`BOSS FIGHT: ${M.billed?M.billed(f):f.name} is the last man between you and the belt. “You asked for the manager.”`)}
   newInjury(c,s,res,corner,rnd,news);
-  c.extra=res===0&&rival?1:0;c.bout=null;c.did=[];c.camp=gym(c.gym).sessions+c.extra;c.pick=offers(c)[0]?.id||null;
+  c.extra=res===0&&rival?1:0;c.bout=null;c.did=[];c.camp=gym(c.gym).sessions+c.extra;
+  // The night gets a picture: the belt, or the front page for getting past the first boss. It lasts until the next fight
+  c.moment=res!==0?null:title&&!wasChamp?'belt':opp===FIRST&&c.h2h[FIRST][0]===1?'boss':null;c.pick=offers(c)[0]?.id||null;
   c.shot=c.tape=c.dilemma=c.short=c.guest=null;between(c,rnd);
   return {res,news,pay,total:pay.reduce((t,p)=>t+p.amt,0),from:r0,to:rank(c),title};
 }
@@ -487,11 +489,12 @@ function finish(save,s,corner=0,rnd=Math.random){
 // CAREER EXTRAS. Everything below is one tap or skipped, so a career stays about an hour.
 const BOSSY=()=>[...BOSSES,BOOKIE];
 // Fields added after v5. Old saves get the empty value.
-const EXTRAS={shot:null,tape:null,dilemma:null,dilAt:0,seen:[],short:null,shortAt:0,guest:null,injury:null,finishes:0,beltAge:null,calls:0,bestStreak:0};
+const EXTRAS={moment:null,shot:null,tape:null,dilemma:null,dilAt:0,seen:[],short:null,shortAt:0,guest:null,injury:null,finishes:0,beltAge:null,calls:0,bestStreak:0};
 function extras(c){for(const k in EXTRAS)if(c[k]===undefined)c[k]=Array.isArray(EXTRAS[k])?[]:EXTRAS[k]}
 function tidy(c){
   extras(c);
   if(!Array.isArray(c.seen))c.seen=[];
+  if(c.moment!=='belt'&&c.moment!=='boss')c.moment=null;
   if(c.shot&&!(Array.isArray(c.shot)&&SHOTS[c.shot[1]]))c.shot=null;
   if(c.dilemma&&!dilemmas.some(d=>d.id===c.dilemma))c.dilemma=null;
   if(c.short&&!c.ladder.includes(c.short.opp))c.short=null;
@@ -679,7 +682,7 @@ function legacy(c){
   const name=M.billed?M.billed(c.me):c.me.name,record=w+'-'+l+(d?'-'+d:''),title=c.titles?(c.titles>1?c.titles+'-time champion':'Champion')+(def?', '+def+' defense'+(def>1?'s':''):''):'Never held the belt';
   const end=c.revoked?'Banned for taking bets':'Retired at '+age(c);
   const text=`BonMMA career: ${name}\nGrade ${grade}. ${record}. ${title}.\nBosses beaten: ${beat}. ${end}.${feats.length?'\nFeats: '+feats.join(', ')+'.':''}\nThink you can do better?`;
-  return {name,grade,record,title,end,beat,feats,text};
+  return {name,grade,record,title,end,beat,feats,text,look:{base:c.base,face:c.face}};
 }
 M.careerExtras={EXTRAS,SHOTS,INJURIES,ARCS,TAPE_IQ,CUT_HURT,CUT_HEAL,SHORT_PAY,dilemmas,FRIEND,arc,canCall,called,callShot,study,tapePlan,tapePreview,cutZones,cutman,shortOpen,shortPurse,takeShort,partners,hire,healCost,healInjury,dilemma,choices,decide,between,legacy};
 
