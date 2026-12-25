@@ -8,6 +8,16 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 
 **Current focus (from Alex): career mode.** It is on and playable. See `CAREER-PLAN.md`.
 
+## Takedowns you can fight (from Alex, 24 December, 20:40)
+
+**Nobody goes straight to the mat from a shot any more.** A takedown that gets in stops at the hips. Then both fighters answer, and Takedowns against Takedown defense decides it. The numbers are in `shots` in `data.js`, the rules in `contest()` in `engine.js`.
+
+- Defender: sprawl, whizzer, knee, grab the neck, roll. Shooter: drive, turn the corner, lift. The player is asked from both sides, up to four times a round.
+- **Your clips are reused:** `takedown`, `stuffed`, `trip` and `balance`, held at frame 12. Events carry `stage`: `in`, `finish` or `stop`. The view carries `shot`, the corner holding on.
+- **Art that would help most:** a stuffed shot ending in a back take, a knee meeting a shot, a guillotine catch, and a roll that ends on top.
+- Takedowns are their own group on the stats screens. The roster has more spread in both ratings, and everyone was rebalanced.
+- **Dom's full name is Dom Marioni.** The scoreboard and HUD now say MARIONI.
+
 ## Jacob “Crab” Crabtree, first boss, dev menu (from Alex, 24 December, 20:15)
 
 - **New fighter `crab`:** Kentucky boxer, 93 overall. Heavy hands, strong defense on the feet and the ground, poor ground offense. He is Alex's friend. **Alex's rule: friends are 90 or better in Quick Fight.** Use `career:` in `data.js` to tone them down in career only.

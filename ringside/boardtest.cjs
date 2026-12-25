@@ -5,8 +5,8 @@ assert(el('picks').innerHTML.includes('Locked: Dom'));assert(!el('picks').innerH
 tap('p-dom',{id:'dom'});tap('start')
 const elem=el('videoboard'),cv=el('cv')
 cv.clientWidth=390;cv.clientHeight=213;frame(33)
-assert(elem.innerHTML.includes('DOM, strikes 0/0'))
-assert(el('hud').innerHTML.includes('DOM'))
+assert(elem.innerHTML.includes('MARIONI, strikes 0/0'))
+assert(el('hud').innerHTML.includes('MARIONI'))
 assert.equal(MMA.rigs.skin({id:'dom'}),'dom')
 for(const playerCorner of [0,1]){
  const fight=MMA.create(...(playerCorner?['dom','brusk']:['brusk','dom']),3,18)

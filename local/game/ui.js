@@ -51,7 +51,7 @@ function meter(n,blue=false){
 function duel(name,x,y,max=100,fmt=String){
  return `<div class="duel"><strong class="${x>y?'ahead':''}">${fmt(x)}</strong>${meter(x*100/max)}<label>${name}</label>${meter(y*100/max,true)}<strong class="${y>x?'ahead':''}">${fmt(y)}</strong></div>`
 }
-const skills=[['Stand-up','str','def','pow','spd'],['Grappling','wre','tdd','gof','gdf','sub'],['Conditioning','chin','car']]
+const skills=[['Stand-up','str','def','pow','spd'],['Takedowns','wre','tdd'],['Ground','gof','gdf','sub'],['Conditioning','chin','car']]
 function tale(a,b){
  return tvTitle('Tale of the tape')+corners([a,b],[a,b].map(f=>esc(f.tag||f.style||'')))+
  `<div class="totals"><strong>${M.overall(a)}</strong><label>Overall</label><strong>${M.overall(b)}</strong></div>`+
@@ -61,7 +61,7 @@ M.tvRatings=(f,rows)=>{
  const nums=Object.fromEntries(rows)
  return `<section class="tv">${tvTitle('Fighter ratings','CAREER')}<div class="identity">${tvFace(f)}<div><strong>${esc(M.billed(f))}</strong><small>${esc(f.style)}</small></div><b>${M.overall(f)}</b></div>${skills.map(([cat,...keys],i)=>{
  const names=keys.map(k=>M.STAT_NAMES[k])
- if(i===2)names.push('Fight IQ','Stamina')
+ if(cat==='Conditioning')names.push('Fight IQ','Stamina')
  return `<div class="band">${cat}</div><div class="skills">${names.map(n=>`<div><strong>${Math.floor(nums[n])}</strong>${n}${meter(nums[n],true)}</div>`).join('')}</div>`
  }).join('')}</section>`
 }
@@ -139,7 +139,7 @@ function hud(){
   for(const i of [0,1]){const f=v.f[i];$('v'+i).innerHTML=`<b>${last(s.f[i])}${f.stun?' (hurt)':''}</b>`+[['head','Head'],['body','Body'],['legs','Legs'],['stam','Gas']]
     .map(([k,n])=>`<p class="${k==='stam'?'st':f[k]<35?'low':''}">${n}<i><u style="width:${f[k]}%"></u></i></p>`).join('')}
   $('clock').innerHTML=`${mmss(v.clock)}<small>Rd ${v.round||1} of ${s.rounds}</small>`;
-  $('posn').textContent=v.top==null?names[v.pos]:`${last(s.f[v.top])} on top, ${names[v.pos]}`;
+  $('posn').textContent=v.shot!=null?`${last(s.f[v.shot])} has the ${v.pos==='clinch'?'hips':'legs'}`:v.top==null?names[v.pos]:`${last(s.f[v.top])} on top, ${names[v.pos]}`;
   $('grip').hidden=!v.sub;if(v.sub)$('grip').querySelector('u').style.width=v.sub.grip+'%';
   M.draw($('cv'),s.f,v,acts,tick);
 }
@@ -228,7 +228,12 @@ async function live(){
   while(s.phase==='fight'){
     await unpaused();if(G.s!==s)return;
     let events;
-    if(s.top!=null){
+    if(s.shot){                                            // somebody is in on the legs: fight it
+      const prompt=rush?null:M.shotPrompt(s),choice=prompt?await decision(prompt):null;if(G.s!==s)return;if(s.phase!=='fight')break;
+      if(prompt)M.shotCall(s,choice);
+      if(choice)note('Your call: '+prompt.options.find(o=>o.id===choice).name+'.',0);
+      buttons();events=M.step(s);
+    }else if(s.top!=null){
       const w=M.moment(s,1);if(w)M.choose(s,1,w,M.chooseAI(s,1,w));
       const rival=M.think(s,1),prompt=M.matPrompt(s,rival);
       const choice=await decision(prompt);if(G.s!==s)return;if(s.phase!=='fight')break;
@@ -277,7 +282,7 @@ async function live(){
     }
     if(rest>30&&!rush){
       // Time left over: on the feet one of them circles, on the mat they hold position
-      if(rest>650&&s.pos==='range'&&!s.f.some(f=>f.stun)&&s.phase==='fight'){
+      if(rest>650&&!s.shot&&s.pos==='range'&&!s.f.some(f=>f.stun)&&s.phase==='fight'){
         acts=[];acts.event={action:'circle',who:s.n%2,kind:'move',pos:'range',top:null,text:'',motion:{clip:rest,blend:130}};hud();
       }
       await play(rest,share(rest));if(G.s!==s)return;

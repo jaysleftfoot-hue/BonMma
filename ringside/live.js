@@ -48,7 +48,8 @@ function grabScene(menu,v,acts,t){
   action=v.pos==='back'?'neck':v.pos==='guard'?'hold':'pin'
   who=v.top
  }
- const step=reduce?24:Math.min(24,Math.floor(t*.45))
+ // A takedown is fought over halfway: hold at the hips, then carry on from there or get stuffed from there
+ const part=acts.event?.stage,run=Math.floor(t*.45),step=part==='in'?(reduce?12:Math.min(12,run)):reduce?24:Math.min(24,run+(part?11:0))
  if(action==='breakoff')return ['tieup',who,24-step]
  if(holds[action])return [action,who,step]
 }

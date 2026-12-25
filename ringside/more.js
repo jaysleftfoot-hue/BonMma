@@ -220,6 +220,7 @@ function exchange(menu,v,acts,t){
  if(e.koBeat==='impact')return [k,who,finishFrame(k,e.koBeat,t/.06)]
  const p=Math.min(1,t/(e.motion?.clip*.06||(e.flow?(kind==='big'?50:36):kind==='def'?37:kind==='big'?70:53))) // linked strikes play quicker
  let j=Math.floor(40*p),avoid=0
+ if(e.stage==='in')j=Math.min(19,Math.floor(26*p));else if(e.stage==='finish')j=Math.min(40,18+Math.floor(24*p)) // takedowns stop at the hips until both men have answered
  if(kind==='miss'){
   const defense=avoidMove[action+(e.target==='body'?'-body':'')]||['slip-'+action,'avoid-'+action,'miss-'+action].find(k=>tracks[k])
   if(defense)return [defense,lead,reduce?16:j]

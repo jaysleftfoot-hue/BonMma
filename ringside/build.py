@@ -55,7 +55,7 @@ def script(m):
  if n=='intro.js':s='MMA.voice='+(d/'voice'/'voice.json').read_text()+';\n'+s
  if n=='ui.js':
   s=s.replace("view=e.view;acts=[];", """view=e.view;acts=[];
-      if(['grapple','sub'].includes(M.moves[e.action]?.kind)&&['miss','move','big'].includes(e.kind))acts.grab={action:e.action,who:e.who,landed:e.kind!=='miss'};
+      if(['grapple','sub'].includes(M.moves[e.action]?.kind)&&['miss','move','big'].includes(e.kind))acts.grab={action:e.action,who:e.who,landed:e.kind!=='miss'&&e.stage!=='stop'};
       if(e.view.sub&&['big','move'].includes(e.kind))acts.grab={action:'pressure',who:e.view.top,landed:true};""")
 
   s=s.replace('paused=!paused','paused=!paused;M.stop=paused').replace('rush=paused=false','rush=paused=M.stop=false').replace("if(G.opp===save.me)newOpp();","if(G.opp===save.me)newOpp();").replace("const a=by(save.me),b=by(G.opp);","const a=by(save.me),b=by(G.opp);$('switch').hidden=$('slow').hidden=$('freeze').hidden=calm;")
