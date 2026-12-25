@@ -8,6 +8,17 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 
 **Current focus (from Alex): career mode.** It is on and playable. See `CAREER-PLAN.md`.
 
+## Announcer intro and billed names (from Alex, 24 December, 18:10)
+
+**Nicknames now sit inside the name:** Nico “Half Step” Soto. Use `M.billed(fighter)` anywhere a full name appears. Last names alone stay as they are on the scoreboard and HUD.
+
+**A ring announcer introduces both corners in Quick Fight.** This is a test, so career does not have it yet. It is `local/game/intro.js`, called after `begin()`.
+
+- **Max Volume is our own character:** bald, big orange mustache, purple jacket. Please polish him in `announcer(pose, open)` (0 talks, 1 points, 2 arm up). Keep him clearly ours, not a likeness of a real announcer, and keep his own closing line.
+- **All sound is made in code** with Web Audio: fanfare, crowd, bell and an 8-bit voice that can say any name. No audio files. Fix a name's pronunciation in `KNOWN`.
+- **Setting:** Rules tab, Fight intro: sound, silent or off (`save.intro`).
+- `M.introFighter` in `more.js` draws one fighter alone. `ringside/introtest.cjs` checks the script and every name.
+
 ## Round clock (from Alex, 24 December, 17:30)
 
 **A round is one real minute of action, with the clock ticking from 5:00 to 0:00.** Decisions and pauses freeze it. `M.ROUND_REAL` in `ui.js` sets the length.

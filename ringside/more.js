@@ -135,6 +135,8 @@ function knockoutBeat(e,next,result){
  return null
 }
 M.knockoutBeat=knockoutBeat
+// One fighter alone, for the introductions. Works for Dom and career looks too
+M.introFighter=(x,f,i,k,j)=>{M.looks.meet?.(f);const cell=tracks[k]?.[j]?.[0];if(cell==null)return;x.fillStyle='#33394b66';x.beginPath();x.ellipse(0,1,14,2,0,0,7);x.fill();rigs.paint(x,f,i,'exchange/'+k,j,'lead','body',sheet(skinOf(f)+i),cell)}
 const koDuration=M.koDuration={impact:1450,fall:2450}
 function finishFrame(key,beat,ms){
  if(beat==='fall'){

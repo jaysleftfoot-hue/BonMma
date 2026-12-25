@@ -206,3 +206,17 @@ html #app #menu #matchBanner button.blue[aria-pressed=true]{--mid:#184c95;--rim:
 html #app #menu #fightDeck{position:sticky;bottom:0;z-index:5;background:#0d1530;padding-bottom:max(4px,env(safe-area-inset-bottom))}
 @media(max-width:360px){html #app #menu #picks>button span{font-size:12.5px!important}}
 @media(orientation:landscape) and (max-height:570px){html #app:not(.theater) #menu #tcv{height:26dvh}html #app.theater:not(.focus) #menu #preview{width:100%}}
+/* Fight introductions */
+html #app #intro{position:absolute;inset:0;z-index:60;background:#070b18;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:max(8px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom))}
+#intro canvas{display:block;width:100%;aspect-ratio:112/82;max-height:58dvh;object-fit:contain;image-rendering:pixelated;border-block:3px solid var(--gold)}
+html #app #callout{min-height:150px;padding:4px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#fff}
+html #app #callout :is(strong,b,i,span){font-family:"Bon Block",monospace!important;line-height:1.5!important}
+html #app #callout strong{font-size:clamp(20px,7.6vw,38px);color:var(--gold);text-shadow:3px 3px 0 #8a2b12;text-transform:uppercase;overflow-wrap:anywhere}
+html #app #callout strong.soft{font-size:clamp(15px,5vw,26px)}
+html #app #callout b{font-size:clamp(13px,4.2vw,20px);text-transform:uppercase}html #app #callout i{font-size:clamp(12px,3.9vw,18px);color:#ffe9a8}
+html #app #callout p{margin:0;font-size:22px!important}
+html #app #callout.red b{color:#ff8d8d}html #app #callout.blue b{color:#8fd0ff}
+html #app #intro .row{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;padding:0 10px;flex:none}
+@media(orientation:landscape) and (max-height:570px){html #app #intro{display:grid;grid-template-columns:55% 1fr;grid-template-rows:1fr auto;gap:6px}html #app #intro canvas{grid-row:1/3;height:100%;max-height:none;aspect-ratio:auto}html #app #callout strong{font-size:22px}}
+html #app #rulesPanel .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+html #app #career .top>div{min-width:0}html #app #career .top>b{flex:none;padding-left:8px}html #app #career .top h2{font-size:13px!important;overflow-wrap:anywhere}html #app .card h4{min-width:0;gap:8px}

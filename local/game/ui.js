@@ -17,6 +17,8 @@ M.pace=(clock,spent,waits)=>{
  const speed=Math.max(.72,Math.min(1.3,budget/sum));       // never rushed past reading, never slow motion
  return {speed,rest:Math.max(0,budget-sum*speed)};
 };
+// The full billing: Nico “Half Step” Soto
+M.billed=f=>{const n=String(f.name).trim().split(/\s+/);if(!f.nick)return n.join(' ');return n.length>1?`${n[0]} “${f.nick}” ${n.slice(1).join(' ')}`:`${n[0]} “${f.nick}”`};
 const $=i=>document.getElementById(i),last=f=>f.name.split(' ').pop();
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const cash=n=>(n<0?'-':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US');
@@ -38,7 +40,7 @@ function show(n){G.screen=n;$('menu').hidden=n!=='menu';$('fight').hidden=n!=='f
 const tvTitle=(title,badge='BONMMA')=>`<header class="tvTitle"><strong>${title}</strong><small>${badge}</small></header>`
 const tvFace=f=>{M.looks?.meet?.(f);return M.looks?`<img alt="" src="${M.looks.portrait(f.id)}">`:''}
 function corners(pair,stats){
- return `<div class="corners">${pair.map((f,i)=>`<div>${tvFace(f)}<div><strong>${esc(f.name)}</strong><small>${stats[i]}</small></div></div>`).join('')}<b>VS</b></div>`
+ return `<div class="corners">${pair.map((f,i)=>`<div>${tvFace(f)}<div><strong>${esc(M.billed(f))}</strong><small>${stats[i]}</small></div></div>`).join('')}<b>VS</b></div>`
 }
 function gauge(value,label,blue=false){
  return `<div class="dial ${blue?'blue':''}" style="--pct:${value??0}%"><strong>${value==null?'—':value+'%'}</strong><small>${label}</small></div>`
@@ -51,13 +53,13 @@ function duel(name,x,y,max=100,fmt=String){
 }
 const skills=[['Stand-up','str','def','pow','spd'],['Grappling','wre','tdd','gof','gdf','sub'],['Conditioning','chin','car']]
 function tale(a,b){
- return tvTitle('Tale of the tape')+corners([a,b],[a,b].map(f=>'“'+esc(f.nick)+'”'))+
+ return tvTitle('Tale of the tape')+corners([a,b],[a,b].map(f=>esc(f.tag||f.style||'')))+
  `<div class="totals"><strong>${M.overall(a)}</strong><label>Overall</label><strong>${M.overall(b)}</strong></div>`+
  skills.map(([category,...keys])=>`<div class="band">${category}</div>`+keys.map(k=>duel(M.STAT_NAMES[k],a[k],b[k])).join('')).join('')
 }
 M.tvRatings=(f,rows)=>{
  const nums=Object.fromEntries(rows)
- return `<section class="tv">${tvTitle('Fighter ratings','CAREER')}<div class="identity">${tvFace(f)}<div><strong>${esc(f.name)}</strong><small>${esc(f.style)}</small></div><b>${M.overall(f)}</b></div>${skills.map(([cat,...keys],i)=>{
+ return `<section class="tv">${tvTitle('Fighter ratings','CAREER')}<div class="identity">${tvFace(f)}<div><strong>${esc(M.billed(f))}</strong><small>${esc(f.style)}</small></div><b>${M.overall(f)}</b></div>${skills.map(([cat,...keys],i)=>{
  const names=keys.map(k=>M.STAT_NAMES[k])
  if(i===2)names.push('Fight IQ','Stamina')
  return `<div class="band">${cat}</div><div class="skills">${names.map(n=>`<div><strong>${Math.floor(nums[n])}</strong>${n}${meter(nums[n],true)}</div>`).join('')}</div>`
@@ -114,16 +116,17 @@ function menu(){
   const a=by(save.me),b=by(G.opp);
   const slot=G.slot==='opp'?'opp':'me',page=G.setup||'roster';
   const face=f=>M.looks?`<img alt="" src="${M.looks.portrait(f.id)}">`:'';
-  $('matchBanner').innerHTML=[a,b].map((f,i)=>`<button id="${i?'pickopp':'pickme'}" class="${i?'blue':'red'}" aria-pressed="${slot===(i?'opp':'me')}">${face(f)}<span><small>${i?'BLUE CORNER':'RED CORNER'}</small><strong>${esc(f.name)}</strong></span><b>${M.overall(f)}</b></button>`).join('');
+  $('matchBanner').innerHTML=[a,b].map((f,i)=>`<button id="${i?'pickopp':'pickme'}" class="${i?'blue':'red'}" aria-pressed="${slot===(i?'opp':'me')}">${face(f)}<span><small>${i?'BLUE CORNER':'RED CORNER'}</small><strong>${esc(M.billed(f))}</strong></span><b>${M.overall(f)}</b></button>`).join('');
   $('picks').innerHTML=M.roster.map(f=>`<button id="p-${f.id}" ${open(f.id)?'data-id="'+f.id+'"':'disabled'} class="${!open(f.id)?'shut':f.id===save.me?'me':f.id===G.opp?'opp':''}" aria-pressed="${f.id===(slot==='me'?save.me:G.opp)}" aria-label="${open(f.id)?esc(f.name):'Locked: '+esc(f.name)}">${face(f)}<span>${esc(last(f))}</span>${open(f.id)?'':'<i>LOCK</i>'}</button>`).join('')+`<small id="locked">${M.roster.filter(f=>open(f.id)).length}/${M.roster.length} UNLOCKED${M.roster.every(f=>open(f.id))?'':'. BEAT THE REST IN CAREER'}</small>`;
   const read=f=>M.TENDS.map(k=>[k,M.tend(f,k)-50]).sort((x,y)=>Math.abs(y[1])-Math.abs(x[1])).slice(0,2).map(([k,v])=>M.habits[k][v>0?0:1]).join('. ')+'.';
   const subs=Object.keys(M.subNeed),knows=f=>subs.filter(k=>M.knows(f,k)).length+' / '+subs.length;
   const load=f=>M.types.punch.learned.concat(M.types.kick.learned).filter(k=>M.knows(f,k)).map(k=>M.moves[k].name).join(', ')||'Basics only';
-  $('tape').innerHTML=page==='bio'?[a,b].map((f,i)=>{const c=M.looks?.cast[f.id];return `<article class="profile ${i?'blue':'red'}"><h3>${esc(f.nick)}</h3><small>${esc(c?.home||f.home||'')}</small><p>${esc(c?.bio||f.bio||'')}</p><p>${esc(read(f))}</p><small>SUBMISSIONS ${knows(f)}</small><p>${esc(f.sigName||'No signature')} · ${esc(load(f))}</p></article>`}).join(''):Object.entries(M.STAT_NAMES).map(([k,n])=>`<div class="rating"><b>${a[k]}</b><i class="red"><u style="width:${a[k]}%"></u></i><span>${esc(n)}</span><i class="blue"><u style="width:${b[k]}%"></u></i><b>${b[k]}</b></div>`).join('');
+  $('tape').innerHTML=page==='bio'?[a,b].map((f,i)=>{const c=M.looks?.cast[f.id];return `<article class="profile ${i?'blue':'red'}"><h3>${esc(M.billed(f))}</h3><small>${esc(c?.home||f.home||'')}</small><p>${esc(c?.bio||f.bio||'')}</p><p>${esc(read(f))}</p><small>SUBMISSIONS ${knows(f)}</small><p>${esc(f.sigName||'No signature')} · ${esc(load(f))}</p></article>`}).join(''):Object.entries(M.STAT_NAMES).map(([k,n])=>`<div class="rating"><b>${a[k]}</b><i class="red"><u style="width:${a[k]}%"></u></i><span>${esc(n)}</span><i class="blue"><u style="width:${b[k]}%"></u></i><b>${b[k]}</b></div>`).join('');
   $('picks').hidden=page!=='roster';$('matchPanel').hidden=!['match','bio'].includes(page);$('rulesPanel').hidden=page!=='rules';
   for(const id of ['setupTabs','matchPanel'])for(const btn of ($ (id).querySelectorAll?.('[data-setup]')||[]))btn.setAttribute('aria-pressed',btn.dataset.setup===page||(id==='setupTabs'&&page==='bio'&&btn.dataset.setup==='match'));
   $('ruleSummary').textContent=G.rounds+' RDS / '+(G.clock?G.clock+'s TIMER':'NO TIMER');
   $('r3').setAttribute('aria-pressed',G.rounds===3);$('r5').setAttribute('aria-pressed',G.rounds===5);
+  for(const x of $('rulesPanel').querySelectorAll?.('[data-intro]')||[])x.setAttribute('aria-pressed',x.dataset.intro===(save.intro||'sound'));
   $('k10').setAttribute('aria-pressed',!!G.clock);$('k0').setAttribute('aria-pressed',!G.clock);
   const r=save.rec[a.id];$('record').textContent=r?`${last(a)}'s record: ${r[0]} wins, ${r[1]} losses, ${r[2]} draws`:`${last(a)} has not fought yet`;
   M.careerUI?.label();
@@ -314,7 +317,7 @@ function over(){
 const drawOver=()=>{const w=G.s.result.winner,a=[];if(w!=null)a[w]='win';M.draw($('ocv'),G.s.f,{pos:'range',top:null,winner:w,ceremony:true},a,tick)};
 function begin(s,mode='demo'){
   G.mode=mode;M.adPool=mode==='career'?save.career.sponsors.map(x=>M.career.sponsor(x.id).ad):null;G.report=null;view=null;G.s=s||M.create(save.me,G.opp,G.rounds,(Math.random()*2**31)|0);busy=false;paused=rush=false;ask=answer=null;
-  G.log=[{text:`${G.s.f[0].name}, "${G.s.f[0].nick}", in the red corner. ${G.s.f[1].name}, "${G.s.f[1].nick}", in the blue.`,who:0,kind:'info'},{text:`Set your plan. The blue bars show where ${last(G.s.f[1])} is likely to take it.`,who:1,kind:'def'}];
+  G.log=[{text:`${M.billed(G.s.f[0])} in the red corner. ${M.billed(G.s.f[1])} in the blue.`,who:0,kind:'info'},{text:`Set your plan. The blue bars show where ${last(G.s.f[1])} is likely to take it.`,who:1,kind:'def'}];
   if(G.s.round)G.log.push({text:`Back to it. Round ${G.s.round+1} is next.`,who:0,kind:'call'});
   keep();show('fight');
 }
@@ -348,7 +351,8 @@ document.addEventListener('click',e=>{
   else if(d.res)show('over');
   else if(b.id==='swap'){const o=M.roster.filter(f=>open(f.id)&&f.id!==save.me&&f.id!==G.opp);G.opp=o[Math.floor(Math.random()*o.length)].id;menu()}
   else if(b.id==='r3'||b.id==='r5'){G.rounds=+b.id[1];menu()}
-  else if(b.id==='start'||b.id==='rematch')begin();
+  else if(d.intro){M.introSetting?.(d.intro);menu()}
+  else if(b.id==='start'||b.id==='rematch'){begin();M.intro?.(G.s)}
   else if(b.id==='again'){newOpp();show('menu')}
 });
 if(!calm)setInterval(()=>{tick++;
