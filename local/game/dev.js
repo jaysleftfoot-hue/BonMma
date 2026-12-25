@@ -6,7 +6,7 @@ const D=M.dev={taps:[],red:'p-soto',blue:'dom',method:'KO',winner:0,bar:false,hu
 const METHODS=['KO','TKO','Submission','DQ','Unanimous decision','Split decision','Majority decision','Unanimous draw'];
 const read=k=>{try{return localStorage.getItem(k)}catch{return null}},write=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
 const guard=()=>{if(!read(BACK))write(BACK,JSON.stringify(T.save))};
-const all=()=>C.BOSSES.every(id=>T.save.unlocked.includes(id));
+const all=()=>C.UNLOCKS.every(id=>T.save.unlocked.includes(id));
 const pick=(id,side)=>id==='random'?M.maker.make({seed:M.maker.seed(),ovr:75+Math.floor(Math.random()*15)}):id;
 const bout=()=>{const s=M.create(pick(D.red),pick(D.blue),T.G.rounds,(Math.random()*2**31)|0);if(D.hurt)Object.assign(s.f[1],{head:12,body:12,legs:30});return s};
 const move=(c,to)=>{c.ladder=c.ladder.filter(id=>id!=='me');c.ladder.splice(to,0,'me');c.pick=null};
@@ -16,7 +16,7 @@ function secret(id){const f=M.roster.find(f=>f.id===id);if(!f)return 'A new rand
 function html(){
   const c=T.save.career,r=c?C.rank(c):0,busy=!!c?.bout;
   return `<header><strong>DEV MENU</strong>${btn('close','Close')}</header><p class="devnote" role="status">${D.note||'Changes here are for testing. Your real save is backed up first.'}</p>
-  <h3>Unlock fighters</h3><p>Tap a name to unlock him without beating him. Tap again to lock him.</p>${btn('unlock',all()?'Everyone is unlocked. Undo':'Unlock everyone',all())}<div class="g2">${C.BOSSES.map(id=>btn('open-'+id,T.esc(M.roster.find(f=>f.id===id)?.name||id),T.save.unlocked.includes(id))).join('')}</div>
+  <h3>Unlock fighters</h3><p>Tap a name to unlock him without beating him. Tap again to lock him.</p>${btn('unlock',all()?'Everyone is unlocked. Undo':'Unlock everyone',all())}<div class="g2">${C.UNLOCKS.map(id=>btn('open-'+id,T.esc(M.roster.find(f=>f.id===id)?.name||id),T.save.unlocked.includes(id))).join('')}</div>
   <h3>Any matchup</h3>${btn('hurt','Blue starts hurt',D.hurt)}
   <div class="g2">${people('devred',D.red)}${people('devblue',D.blue)}</div><p>${secret(D.red)}</p><p>${secret(D.blue)}</p>${btn('fight','Fight this matchup')}
   <h3>Cutscenes</h3><div class="g2">${btn('intro','Bon and Cheese intro')}${btn('card','Ty Ty round card')}</div>
@@ -38,7 +38,7 @@ function forced(run){const was=T.save.intro;if(was==='off')T.save.intro='sound';
 function act(a){
   const c=T.save.career;D.note='';if(a!=='wipe')D.wipe=false;
   if(a==='close')return close();
-  if(a==='unlock'){guard();if(all()){T.save.unlocked=D.had||JSON.parse(read(BACK)||'{}').unlocked||[];D.note='Locks are back the way they were.'}else{D.had=[...T.save.unlocked];T.save.unlocked=[...C.BOSSES];D.note='Everyone is unlocked, and so is New Game Plus.'}if(c)c.open=[...T.save.unlocked]}
+  if(a==='unlock'){guard();if(all()){T.save.unlocked=D.had||JSON.parse(read(BACK)||'{}').unlocked||[];D.note='Locks are back the way they were.'}else{D.had=[...T.save.unlocked];T.save.unlocked=[...C.UNLOCKS];D.note='Everyone is unlocked, and so is New Game Plus.'}if(c)c.open=[...T.save.unlocked]}
   if(a.startsWith('open-')){guard();const id=a.slice(5),on=T.save.unlocked.includes(id);T.save.unlocked=on?T.save.unlocked.filter(x=>x!==id):[...T.save.unlocked,id];D.had=null;if(c)c.open=[...T.save.unlocked];D.note=M.roster.find(f=>f.id===id).name+(on?' is locked again.':' is unlocked.')}
   if(a==='hurt')D.hurt=!D.hurt;
   if(a==='fight'||a==='card'){const s=bout();close();$('app').classList.remove('theater');T.begin(s);if(a==='card')M.roundCard(1);return}

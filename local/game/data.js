@@ -45,7 +45,7 @@ const hidden = (f,k) => f.hidden?.[k] ?? (hiddenByStyle[f.style]||hiddenByStyle[
 const hiddenBy = {
  vance:{iq:80,agg:52,fat:46},dunmo:{iq:78,agg:54,fat:46},quill:{iq:48,agg:92,fat:68},'p-soto':{iq:74,agg:28,fat:50},'p-mann':{iq:52,agg:66,fat:54},
  brusk:{iq:76,agg:66,fat:36},dom:{iq:68,agg:76,fat:62},'p-hale':{iq:62,agg:58,fat:30},'p-kove':{iq:70,agg:44,fat:48},'p-york':{iq:40,agg:80,fat:74},
- callo:{iq:92,agg:48,fat:42},renn:{iq:88,agg:36,fat:42},'p-ferr':{iq:72,agg:62,fat:55},'p-aldo':{iq:84,agg:22,fat:52},'p-stra':{iq:56,agg:70,fat:58},crab:{iq:88,agg:56,fat:50},manager:{iq:90,agg:46,fat:42},
+ callo:{iq:92,agg:48,fat:42},renn:{iq:88,agg:36,fat:42},'p-ferr':{iq:72,agg:62,fat:55},'p-aldo':{iq:84,agg:22,fat:52},'p-stra':{iq:56,agg:70,fat:58},crab:{iq:88,agg:56,fat:50},manager:{iq:90,agg:46,fat:42},king:{iq:58,agg:86,fat:54},
 };
 const tend = (f,k) => HIDDEN.includes(k) ? hidden(f,k) : f.tend?.[k] ?? (tendTable[f.style]||tendTable['All-rounder'])[TENDS.indexOf(k)] ?? 50;
 // How each habit reads on the menu: [when high, when low]
@@ -85,6 +85,7 @@ const kits = {
  brusk:['overdrop','single','blast'],dom:['uppower','overdrop','suplex','blast'],'p-hale':['single','blast'],'p-kove':['upshovel','slam','single'],'p-york':['overloop','slam'],
  callo:['upquick','teep','single','heelhook','armbarG'],renn:['darce','gogoplata','armbarG','anklepick','twister'],'p-ferr':['armbarG','toehold'],'p-aldo':['northsouth','darce'],'p-stra':['armbarG','northsouth','hiptoss'],
  crab:['uppower','overcounter'],
+ king:['overdrop','blast','single','anklepick'],
  manager:['upshovel','darce','northsouth','armbarG','single','anklepick'],
 };
 // One signature each: [the move it is built on, its name]
@@ -93,7 +94,7 @@ const signatures = {
  brusk:['slam','Piano Drop'],dom:['slam','Dinner Is Served'],'p-hale':['anklepick','Whistle Stop'],'p-kove':['hiptoss','Front Seat'],'p-york':['suplex','Barn Raiser'],
  callo:['darce','Version 604'],renn:['heelhook','Closing Time'],'p-ferr':['gogoplata','The Paid Course'],'p-aldo':['armbarG','Left Elbow'],'p-stra':['flyknee','Double Speed'],crab:['overhand','The Claw'],
  // Christian's own hold. See finisher in the moves below: only there once the other man is nearly done, and then it is over
- manager:['goodboys','Good Boys Resolution'],
+ manager:['goodboys','Good Boys Resolution'],king:['blast','Double or Nothing'],
 };
 const signed = f => {const [k,name]=signatures[f.id]||[];return k?{...f,sigs:[k],sigName:name,kit:[...(f.kit||[]),...(moves[k].tech&&!f.kit?.includes(k)?[k]:[])]}:f};
 // HEAD OR BODY. The engine picks for every punch thrown at range. base: chance for a neutral habit, swing: habit points per doubling
@@ -148,7 +149,7 @@ const styleEdge = {
  "All-rounder":{"Boxer":-8.8,"Kickboxer":-6.2,"Brawler":-11.3,"Wrestler":2,"Power wrestler":-4.2,"Submission":7.9},
 };
 // Same idea per fighter: cancels what his quirks and habits add or cost, so results follow overall and style. From balance.cjs roster.
-const trim = {"vance":-3.3,"brusk":-5.7,"renn":7,"dunmo":-3.6,"quill":-3,"callo":0.1,"p-soto":-4.7,"p-mann":-1.8,"p-hale":-5.6,"p-kove":-5.5,"p-york":-1.8,"p-ferr":8.5,"p-aldo":7.8,"p-stra":3.2,"dom":-3.3,"crab":-2.4,"manager":4.1};
+const trim = {"vance":-3.3,"brusk":-5.7,"renn":7,"dunmo":-3.6,"quill":-3,"callo":0.1,"p-soto":-4.7,"p-mann":-1.8,"p-hale":-5.6,"p-kove":-5.5,"p-york":-1.8,"p-ferr":8.5,"p-aldo":7.8,"p-stra":3.2,"dom":-3.3,"crab":-2.4,"manager":4.1,"king":-4};
 const line = (t,x) => {let i=1;while(i<t.length-1&&x>t[i][0])i++;const [a,b]=t[i-1],[c,d]=t[i];return b+(d-b)*Math.max(0,Math.min(1,(x-a)/(c-a)))};
 const chance = L => 100/(1+Math.exp(-L)),logit = p => Math.log(p/(100-p));
 // Better overall by this much, same style, equal decisions, average night
@@ -172,7 +173,7 @@ const make = ({ovr,twist,career,...f}) => ({...f,...(career?{career:ratings(f.st
 const twists = {
  vance:{jab:88},dunmo:{kicks:92,parry:48},quill:{power:94},'p-soto':{parry:94,jab:58,finish:40},'p-mann':{body:94,jab:60},
  brusk:{shoot:90},dom:{clinch:78,power:82},'p-hale':{shoot:96,clinch:40,subs:20},'p-kove':{clinch:92,shoot:60},'p-york':{power:88,shoot:66},
- callo:{jab:62,parry:62,subs:68},renn:{subs:94,clinch:40},'p-ferr':{subs:96,shoot:40,scramble:8},'p-aldo':{subs:78,parry:55},'p-stra':{shoot:90,clinch:70,finish:70},crab:{power:92,parry:66,scramble:84,shoot:8,subs:6},manager:{subs:92,shoot:80,clinch:56,parry:54},
+ callo:{jab:62,parry:62,subs:68},renn:{subs:94,clinch:40},'p-ferr':{subs:96,shoot:40,scramble:8},'p-aldo':{subs:78,parry:55},'p-stra':{shoot:90,clinch:70,finish:70},crab:{power:92,parry:66,scramble:84,shoot:8,subs:6},manager:{subs:92,shoot:80,clinch:56,parry:54},king:{shoot:94,finish:92,power:70,parry:20},
 };
 // THE ROSTER: six boxers, five wrestlers, five jiu-jitsu artists (Dom is added from ringside/dom.js).
 // spec = the group on the menu, tag = what the menu calls him, style = the engine profile, ovr = overall,
@@ -196,6 +197,8 @@ const roster = [
  {id:'p-stra',name:'Milo Strand',  nick:'Fast Forward', spec:'Jiu-jitsu', tag:'Scrambler',      style:'Submission',     ovr:68, twist:{tsp:15,tpw:3,ksp:8,kpw:6,psp:3,gdf:-6,tdd:-8}, rig:{skin:'vance'}, skin:'#c98a5e',hair:'#2a1a12'},
  {id:'crab',  name:'Jacob Crabtree',nick:'Crab',         spec:'Boxing',    tag:'Heavy hitter',   style:'Boxer',          ovr:94, twist:{ppw:6,psp:-13,ksp:-8,tdd:8,gdf:18,tsp:-26,tpw:-16,gof:-38,sub:-28}, career:74, rig:{skin:'vance'}, skin:'#f0bfa0',hair:'#2d1e19'},
  {id:'manager',name:'Christian Morrissey',nick:'The Manager',spec:'Jiu-jitsu',tag:'Submission closer',style:'Submission',     ovr:91, twist:{sub:6,gof:7,tsp:4,tpw:4,chin:6,def:4,ksp:-8,kpw:-6}, rig:{skin:'renn'}, skin:'#f2c4a8',hair:'#1d1519'},
+ // gamble: his signature takedown hits twice as hard, and costs him when it is stopped
+ {id:'king',  name:'Josh King',    nick:'Short King',   spec:'Wrestling', tag:'High roller',    style:'Wrestler',       ovr:92, twist:{tsp:2,tpw:3,ppw:4,car:-4,tdd:4,sub:-10}, gamble:true, rig:{skin:'brusk'}, skin:'#eeb39a',hair:'#5a4030'},
 ].map(make).map(f=>({...f,tend:twists[f.id],hidden:hiddenBy[f.id],kit:kits[f.id]}));
 
 // MOVES. from: roles where it is legal. Roles: range, clinch, and guard/side/mount/back + Top/Bot.

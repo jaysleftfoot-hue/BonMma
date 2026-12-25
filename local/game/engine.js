@@ -146,6 +146,7 @@ function step(s,mv0,mv1){
   if(s.top!=null)cur(s.f[s.top]).ctrl+=secs;
   const tire=(i,c)=>{const f=s.f[i];f.stam=clamp(f.stam-gasCost(s,f,c,f.order?.gas||1),0,100)};
 
+  if(s.fall!=null){tank(s.fall);return out}
   if(s.top!=null&&!s.g)pin(50,0);
   if(held)contest(held);else if(s.sub)lock(); else exchange();
   if(s.top==null)s.g=null;else if(!s.g)pin(58,.3);                // knocked down and followed to the mat
@@ -157,6 +158,13 @@ function step(s,mv0,mv1){
   if(s.phase==='fight'&&s.clock<=0)bell();
   return out;
 
+  // He was paid to lose. On the feet a light tap puts him down, on the mat he taps to nothing
+  function tank(i){
+    const o=1-i;s.shot=null;s.fall=null;
+    if(s.top!=null){s.sub=null;say('{a} taps. {d} looks just as surprised as everybody else.',i,'end');end(o,'Submission','Nothing at all')}
+    else{s.pos='range';say('{a} paws at him. It barely lands.',o,'hit','punch',{clean:.05});say('{d} goes down like a folding chair! The crowd is not buying it.',o,'end');end(o,'TKO','A light breeze')}
+    s.result.dive=true;
+  }
   function pin(hold,lean,flow=null){s.g={hold:clamp(hold,4,96),lean:clamp(lean,-1,1),flow}}
   // What one ground move leaves behind. ok: it worked, c: 0 clean to 1 barely, or for a miss 0 nearly to 1 nowhere near
   function shift(i,m,ok,c,was){
@@ -273,11 +281,11 @@ function step(s,mv0,mv1){
     if(roll<p){
       if(D==='roll'&&1-won<clamp(.30+(blend(d,{gdf:1})-blend(a,{gof:1}))/120,.08,.7)){s.pos='guard';s.top=1-i;pin(46,.2);say(pick(s,M.shots.scramble),x,'big',null,{action:T.id,stage:'finish'});return}
       s.pos=A==='lift'?'side':m.to[0];s.top=i;pin(38+34*(1-won),.4);cur(a).td++;a.shy=0;
-      const slam=Math.max(m.slam||0,atk.slam||0);
+      const bet=a.gamble&&a.sigs?.includes(T.id),slam=Math.max(m.slam||0,atk.slam||0)*(bet?2:1);
       if(slam){const h=slam*(1.35-.7*won)*power;d.body=clamp(d.body-h,1,100);cur(a).dmg+=h;cur(a).slams++}
       say(sig(a,T.id)+(A==='lift'&&!m.slam?'{a} lifts {d} up and DUMPS him!':pick(s,m.hit)),x,'move',m.pose,{action:T.id,stage:'finish',force:+(power*(1.3-.6*won)).toFixed(2)});return;
     }
-    a.shy=M.shots.shy;tire(i,3);
+    a.shy=M.shots.shy;tire(i,a.gamble&&a.sigs?.includes(T.id)?26:3);      // Double or Nothing: this is the nothing
     if(D==='neck'){s.pos='guard';s.top=i;s.sub={n:++s.locks,by:1-i,id:'guillotine',grip:34+Math.round(rnd(s)*14)};cur(d).subs++;say(pick(s,M.shots.stop.neck),x,'big',null,{action:T.id,stage:'finish'});return}
     if(D==='sprawl'&&from==='range'&&lost<clamp(.07+edge/160,0,.35)){s.pos='back';s.top=1-i;pin(50+20*lost,0);say(pick(s,M.shots.spin),x,'big',null,{action:stop,stage:'stop'});return}
     if(D==='whizzer')s.pos='clinch';else if(from==='clinch')s.pos='range';

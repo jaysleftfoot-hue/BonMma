@@ -19,7 +19,7 @@ for(const h of K.homes)for(const n of h.l.split(' ')){assert(!pro.test(n),n);ass
 // they fight full fights against everyone
 for(let i=0;i<250;i++){const s=M.create(K.make({seed:i*31+5,ovr:64+i%30}),i%3?K.make({seed:i*77+9,ovr:64+i%30}):M.roster[i%M.roster.length],3,i);while(s.phase!=='over'){if(s.phase==='plan')M.startRound(s,M.planAI(s,0),M.planAI(s,1));else{for(const j of [0,1]){const m=M.moment(s,j);if(m)M.choose(s,j,m,M.chooseAI(s,j,m))}for(const e of M.step(s,M.think(s,0),M.think(s,1)))assert(!/undefined|[{}]/.test(e.text),e.text)}}}
 // Fight Now: six starters, two a specialty, the other eleven are career bosses
-assert.equal(C.STARTERS.length,6);assert.equal(C.BOSSES.length,11);assert.equal(C.BOSSES[0],'dom');for(const sp of M.specs)assert.equal(C.STARTERS.filter(id=>M.roster.find(f=>f.id===id).spec===sp).length,2)
+assert.equal(C.STARTERS.length,6);assert.equal(C.BOSSES.length,11);assert.equal(C.BOSSES[0],'dom');assert(!C.BOSSES.includes('king')&&C.UNLOCKS.includes('king'));for(const sp of M.specs)assert.equal(C.STARTERS.filter(id=>M.roster.find(f=>f.id===id).spec===sp).length,2)
 {const s=C.normalize({});for(const f of M.roster)assert.equal(C.isOpen(s,f.id),C.STARTERS.includes(f.id))}
 // every career is a different division with all eleven bosses in it
 const start=()=>{const s=C.normalize({});return [s,C.start(s,{face:K.seed(),name:'Test Man',style:'Boxer'})]}
@@ -37,6 +37,17 @@ const beat=(s,c,id,res)=>{c.bout={opp:id,title:false,rival:false,s:null};const f
  // unlocks outlive the career, and the next one no longer marks him
  C.start(s,{face:3,name:'Next',style:'Wrestler'});assert.deepEqual(s.unlocked,['renn']);assert(!C.locked(s.career,'renn')&&C.locked(s.career,'dom'));assert(C.start(s,{base:'renn',name:'As Renn'}))}
 // a boss you climbed past stays on offer
+// THE BOOKIE: never before the third fight, only outside New Game Plus. Five bars end the career
+{const [s,c]=start();assert(!c.ladder.includes('king'));for(let i=0;i<2;i++){assert(!c.bets.offer);c.pick=C.offers(c)[0].id;const f=C.book(c,i);assert(!c.bout.fix);f.f.forEach(x=>x.rs.push({kicks:0,td:0,kd:0,slams:0}));f.phase='over';f.result={winner:0,method:'KO',round:1};C.finish(s,f,0,()=>0)}
+ assert(c.bets.offer,'he calls');assert(C.passBet(c)&&!c.bets.offer&&c.bets.taken===0&&!C.takeBet(c));
+ const run=(res,extra={})=>{c.bets.offer=true;c.bets.mad=0;assert(C.takeBet(c)&&c.bets.on);c.pick=C.offers(c)[0].id;const pay=C.betPay(c,C.offers(c)[0]),f=C.book(c,9);assert(f&&c.bout.fix===pay&&pay>=600);assert.equal(JSON.stringify(C.normalize(clone(s)).career.bets),JSON.stringify(c.bets));f.f.forEach(x=>x.rs.push({kicks:0,td:0,kd:0,slams:0}));f.phase='over';f.result={winner:res,method:'TKO',round:2,...extra};const m=c.money,r=C.finish(s,f,0,()=>0);assert.equal(c.money,m+r.total);return [r,pay]}
+ let [r,pay]=run(1,{dive:true});assert(r.pay.some(p=>/services rendered/.test(p.label)&&p.amt===pay)&&c.bets.taken===1&&!c.bets.on&&!c.revoked);
+ [r]=run(0);assert(r.pay.some(p=>/collecting/.test(p.label)&&p.amt<0)&&c.bets.taken===2&&c.bets.mad===4&&!c.bets.offer,'he is angry');
+ [r]=run(1,{dive:true,round:1});assert(c.bets.taken===4&&r.news.some(x=>/Final warning/.test(x)),'round one counts twice');
+ const open=[...s.unlocked];[r]=run(1);assert(c.revoked&&r.news.some(x=>/CONTRACT REVOKED/.test(x)));assert.equal(C.book(c,1),null);assert.equal(C.retire(s),null);assert(!C.takeBet(c));assert(C.normalize(clone(s)).career.revoked);assert.deepEqual(s.unlocked,open)}
+// in New Game Plus he fights instead: a boss on the ladder, beaten once and he is yours, and nobody calls
+{const [s]=start();s.unlocked=['dom'];s.hall=[{name:'Old Man',nick:'x',style:'Boxer',face:3,base:'p-soto',rec:[14,3,0],titles:1,defenses:1,best:88,kit:[],lvl:3,cash:900,gen:1}];const c=C.start(s,{face:9,name:'Plus Man',style:'Boxer',coach:0});assert.equal(c.gen,2);assert(c.ladder.includes('king')&&c.ladder.length===C.SIZE&&C.locked(c,'king'));assert.equal(JSON.stringify(C.normalize(clone(s))),JSON.stringify(s));
+ for(let i=0;i<8;i++){const r=beat(s,c,c.ladder.find(id=>c.pool[id]),0);assert(!c.bets.offer)}c.bets.offer=true;assert(!C.takeBet(c));beat(s,c,'king',0);assert(s.unlocked.includes('king'))}
 // Christian is always the last man before Dom: #1 from the start, hidden until you are close, and there is no title shot around him
 for(let t=0;t<40;t++){const [s,c]=start();assert.equal(c.ladder[1],C.LAST);c.h2h.crab=[1,0,0];s.unlocked.push('crab');c.open.push('crab');const at=r=>{c.ladder=c.ladder.filter(x=>x!=='me');c.ladder.splice(r,0,'me')}
  c.streak=5;for(const r of [12,8,5,4]){at(r);assert(!C.offers(c).some(o=>o.id===C.LAST||o.id==='dom'),'too early '+r)}

@@ -150,18 +150,20 @@ function add(e){                                   // keeps your place if you sc
   const l=$('log'),end=l.scrollHeight-l.scrollTop-l.clientHeight<60;
   G.log.push(e);l.insertAdjacentHTML('beforeend',line(e));if(end)l.scrollTop=1e6}
 
+// Josh King paid for this one
+const fixed=()=>G.mode==='career'&&save.career?.bout?.fix&&G.s.fall==null?'<button id="dive">Take the dive</button>':'';
 function buttons(){
   const s=G.s,el=$('acts'),P=G.plan;el.className=s.phase==='fight'?'live':'';
   if(s.phase==='over'){el.innerHTML='<button class="go" id="res" data-res="1">Official result</button>';return}
   if(s.phase==='fight'){
     if(ask){
       el.innerHTML=`<h2>${esc(ask.title)}</h2>${ask.mat?`<p class="mat-cue">${esc(ask.cue||"Watch their movement")}${ask.opening?" · You have momentum!":""}</p>${ask.hold!=null?`<div class="mat-state ${ask.top?'mine':'theirs'}"><span>${ask.top?'Your':'Their'} control</span><i><u style="width:${ask.hold}%"></u></i><b>${ask.hold}</b><em>Weight ${ask.lean>.25?'forward ▶':ask.lean<-.25?'◀ back':'centered'}</em></div>`:''}`:""}${tip?says('“'+ask.options.find(o=>o.id===tip).name+'!”'):''}${G.clock?`<div id="tm"><u style="animation:drain ${G.clock}s linear forwards"></u></div>`:''}`+
-        `<div class="choices ${ask.mat?'mat':''} ${ask.options.length>8?'many':''}">${ask.options.map(o=>`<button class="opt4" id="o-${o.id}" data-call="${o.id}">${o.name}<small>${ask.mat?`${o.hint||o.kind} · ${o.net>0?"+":""}${o.net} gas`:o.note}</small></button>`).join('')}</div>${ask.mat?'<button id="instinct">Go on instinct</button>':""}`;return}
+        `<div class="choices ${ask.mat?'mat':''} ${ask.options.length>8?'many':''}">${ask.options.map(o=>`<button class="opt4" id="o-${o.id}" data-call="${o.id}">${o.name}<small>${ask.mat?`${o.hint||o.kind} · ${o.net>0?"+":""}${o.net} gas`:o.note}</small></button>`).join('')}</div>${ask.mat?'<button id="instinct">Go on instinct</button>':""}${fixed()}`;return}
     const [a,b]=s.f,where=p=>M.areas[p.area].name.toLowerCase(),sw=a.switches;
     el.innerHTML=`<p class="${s.edge===0?'edge':''}">You ${where(a.plan)}, ${last(b)} ${where(b.plan)}: ${s.edge===0?'you have the edge':s.edge===1?'they have the edge':'even'}</p>
      <div class="three">${Object.entries(M.areas).map(([k,x])=>`<button class="area" id="a-${k}" data-area="${k}" aria-pressed="${a.plan.area===k}" ${!sw&&a.plan.area!==k?'disabled':''}>${x.name}</button>`).join('')}</div>
      <p class="pace-line">${sw} switch${sw===1?"":"es"} left · Pace locked: ${M.tempos[a.plan.tempo].name}</p>
-     <div class="row"><button id="pause">${paused?'Resume':'Pause'}</button><button id="horn">Skip to horn</button></div>`;return}
+     <div class="row"><button id="pause">${paused?'Resume':'Pause'}</button><button id="horn">Skip to horn</button></div>${fixed()}`;return}
   const read=M.lean(s,1),fit=a=>{const v=M.fit(s,0,a);return v>5?'Your edge':v<-5?'Their edge':'Even'};
   const pt=planAdvice();
   el.innerHTML=`<p class="opt">Where do you want round ${s.round+1}?</p>${pt?says(`“${{feet:'Keep it standing',clinch:'Tie him up',ground:'Take him down'}[pt.area]}, ${{safe:'and save your gas',normal:'nice and steady',push:'and go get him'}[pt.tempo]}.”`):''}
@@ -352,6 +354,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='pickme'||b.id==='pickopp'){G.slot=b.id==='pickopp'?'opp':'me';G.setup='roster';menu()}
   else if(d.call)answer?.(d.call);
   else if(b.id==='instinct')answer?.(null);
+  else if(b.id==='dive'){G.s.fall=0;b.remove();answer?.(null)}
   else if(d.area||d.tempo){
     if(G.s.phase==='fight'){if(d.area)note(M.adjust(G.s,0,{area:d.area}),0);}
     else Object.assign(G.plan,d.area?{area:d.area}:{tempo:d.tempo});

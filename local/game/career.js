@@ -9,8 +9,10 @@ const template=id=>M.roster.find(f=>f.id===id)||(M.dom?.fighter.id===id?M.dom.fi
 // FIGHT NOW. These six are open from the start, two per specialty. The rest of the roster are the bosses of career mode:
 // beat one there, in any fight, and he is unlocked for good. Dom is the champion.
 const PLUS_CHAMP=null;                              // see NEW GAME PLUS below
+// Josh King. Before New Game Plus he is the bookie, see BETS. From New Game Plus on he is one of the bosses instead
+const BOOKIE='king';
 const STARTERS=['p-soto','p-mann','p-kove','p-york','p-aldo','p-stra'];
-const BOSSES=[...M.roster.filter(f=>f.id!=='dom'),M.dom.fighter].filter(f=>!STARTERS.includes(f.id)&&f.id!==PLUS_CHAMP).sort((a,b)=>M.overall(b)-M.overall(a)).map(f=>f.id);
+const BOSSES=[...M.roster.filter(f=>f.id!=='dom'),M.dom.fighter].filter(f=>!STARTERS.includes(f.id)&&f.id!==PLUS_CHAMP&&f.id!==BOOKIE).sort((a,b)=>M.overall(b)-M.overall(a)).map(f=>f.id);
 // Every generation the division has heard of you: opponents get a little better, up to a point
 const harder=c=>Math.min(5,(c?.gen||1)-1);
 const isOpen=(save,id)=>STARTERS.includes(id)||!!save.unlocked?.includes(id);
@@ -23,15 +25,16 @@ const FIRST='crab',CALLOUT=2;
 // The second to last boss. He holds the #1 spot, and nobody fights Dom for the belt until he has been beaten
 const LAST='manager',NEAR=3;
 const TARGETS=[91,87,82,79,77,74,72,70],SIZE=BOSSES.length+TARGETS.length+1;
+const plus=c=>(c?.gen||1)>1,bosses=c=>plus(c)?[...BOSSES,BOOKIE]:BOSSES;
 const lastName=f=>f.name.split(' ').pop();
 function recruit(c,ovr){
-  const taken=new Set([...BOSSES.map(id=>lastName(template(id))),...Object.values(c.pool).map(p=>lastName(M.maker.make(p))),last(c.me.name)]);
+  const taken=new Set([...[...BOSSES,BOOKIE].map(id=>lastName(template(id))),...Object.values(c.pool).map(p=>lastName(M.maker.make(p))),last(c.me.name)]);
   let p,f;do{p={seed:M.maker.seed(),ovr};f=M.maker.make(p)}while(taken.has(lastName(f))||c.pool[f.id]);
   c.pool[f.id]=p;return f.id;
 }
 function division(c){
-  c.pool={};const made=TARGETS.map(o=>{const v=Math.min(95,o+Math.round(Math.random()*2-1)+harder(c));return [recruit(c,v),v]});
-  const all=[...BOSSES.map(id=>[id,M.overall(tuned(template(id)))]),...made].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  c.pool={};const made=TARGETS.filter((o,i)=>!plus(c)||i!==1).map(o=>{const v=Math.min(95,o+Math.round(Math.random()*2-1)+harder(c));return [recruit(c,v),v]});
+  const all=[...bosses(c).map(id=>[id,M.overall(tuned(template(id)))]),...made].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
   // The first career always ends at Dom. In New Game Plus the new champion sits above him
   const champ=(c.gen||1)>1&&PLUS_CHAMP&&template(PLUS_CHAMP)?PLUS_CHAMP:'dom';
   return [champ,LAST,...all.filter(id=>id!==champ&&id!==PLUS_CHAMP&&id!==LAST)];
@@ -235,7 +238,9 @@ function normalize(save){
     c.pool=c.pool&&typeof c.pool==='object'?c.pool:{};
     c.ladder=[...new Set(c.ladder)].filter(id=>id==='me'||fighter(id,c));
     for(const id in c.pool)if(!c.ladder.includes(id))delete c.pool[id];
-    for(const id of BOSSES)if(!c.ladder.includes(id))c.ladder.push(id);   // bosses added in later versions
+    for(const id of bosses(c))if(!c.ladder.includes(id))c.ladder.push(id);   // bosses added in later versions
+    while(c.ladder.length>SIZE){const i=c.ladder.findLastIndex(id=>c.pool[id]&&id!==c.pick&&id!==c.bout?.opp);if(i<0)break;delete c.pool[c.ladder[i]];c.ladder.splice(i,1)}
+    c.bets={taken:0,offer:false,on:false,mad:0,...(c.bets&&typeof c.bets==='object'?c.bets:{})};
     while(c.ladder.length<SIZE)c.ladder.push(recruit(c,70));
     c.open=[...s.unlocked];c.gen=c.gen||1;c.limit=Number.isFinite(c.limit)?c.limit:Math.max(LIMIT,fights(c)+12);
     for(const t of ['punch','kick'])c.equip[t]=[...new Set(c.equip?.[t]||[])].filter(k=>c.kit.includes(k)&&M.typeOf(k)===t).slice(0,M.types[t].slots);
@@ -247,7 +252,7 @@ function normalize(save){
 }
 const cleanName=n=>String(n||'').replace(/[^\p{L}\p{N} .'-]/gu,'').replace(/\s+/g,' ').trim().slice(0,22);
 // The player wears a face from the maker, or the look of any roster fighter he has unlocked. Any style with any look.
-const playable=save=>[...STARTERS,...BOSSES].map(id=>({id,open:isOpen(save,id)}));
+const playable=save=>[...STARTERS,...BOSSES,BOOKIE].map(id=>({id,open:isOpen(save,id)}));
 
 function start(save,{base,name,style,nick,face,coach}){
   coach=(plusOpen(save)&&save.hall?.[coach])||null;const p=coach&&perks(coach);
@@ -255,7 +260,7 @@ function start(save,{base,name,style,nick,face,coach}){
   const t=template(base);style=style||t?.style;
   if(!t||!M.styles[style]||!playable(save).some(p=>p.id===base&&p.open))return null;
   const c=save.career={v:5,base,face:Number.isFinite(face)?face:null,me:{name:cleanName(name)||(Number.isFinite(face)?M.maker.make({seed:face}):t).name,nick:cleanName(nick)||'The Prospect',style},coach:coach&&JSON.parse(JSON.stringify(coach)),gen:coach?(coach.gen||1)+1:1,limit:LIMIT,most:0,best:0,stats:M.ratings(style,START+(p?p.start:0)),wear:{head:0,body:0,legs:0},
-    ladder:[],pool:{},open:[...save.unlocked],rec:[0,0,0],streak:0,belt:false,defenses:0,titles:0,h2h:{},log:[],equip:{punch:[],kick:[]},sig:null,camp:SESSIONS,did:[],pick:null,bout:null,...fresh()};
+    ladder:[],pool:{},open:[...save.unlocked],rec:[0,0,0],streak:0,belt:false,defenses:0,titles:0,h2h:{},log:[],equip:{punch:[],kick:[]},sig:null,camp:SESSIONS,did:[],pick:null,bout:null,...fresh(),bets:{taken:0,offer:false,on:false,mad:0}};
   if(p){c.hidden.iq+=p.iq;c.money+=p.cash}
   c.ladder=[...division(c),'me'];
   save.career.pick=offers(save.career)[0].id;
@@ -281,7 +286,7 @@ function me(c){
     start:Object.fromEntries(['head','body','legs'].map(z=>[z,Math.round(100-c.wear[z])]))};
 }
 // Still to be unlocked by beating him
-const prize=id=>BOSSES.includes(id)||id!=null&&id===PLUS_CHAMP;
+const prize=id=>BOSSES.includes(id)||id===BOOKIE||id!=null&&id===PLUS_CHAMP;
 const locked=(c,id)=>prize(id)&&!c.open?.includes(id);
 const isRival=(c,id)=>{const h=c.h2h[id];return !!h&&(h[1]>0||h[0]+h[1]+h[2]>1)};
 // Up to three fights to choose from. A title shot needs #1, or #2 on a two-fight streak.
@@ -344,10 +349,29 @@ function learn(c,id){
 // How a matchup looks on paper, in words only. The overall itself stays hidden.
 function outlook(c,id){const p=M.expected(me(c),fighter(id,c));return p>62?'Favoured':p<20?'Big step up':p<40?'Underdog':'Even fight'}
 // Sign the fight. bout.s holds the engine state between rounds, so a closed app resumes instead of losing the fight.
+// THE BOOKIE. Now and then Josh King pays you to lose. Every bet you take fills one bar at the commission, taken is taken whether you
+// go through with it or not. BETS bars and your contract is gone: the career is over and you start from nothing.
+const BETS=5,DIVE_ROUND=1;
+const betPay=(c,o)=>{const p=purse(c,o);return round(Math.max(600,(p.show+p.win)*1.5))};
+const heat=['','Nobody noticed a thing.','Somebody at the commission is asking questions.','You are under investigation.','Final warning. One more and your contract is gone.'];
+function takeBet(c){if(c.bout||c.revoked||!c.bets.offer||plus(c))return false;c.bets.offer=false;c.bets.on=true;c.bets.taken++;return true}
+function passBet(c){if(c.bout||!c.bets.offer)return false;c.bets.offer=false;return true}
+// After a fight: settle up, then maybe he calls again
+function settleBet(c,s,res,add,news,rnd){
+  const b=c.bets,fix=c.bout.fix;
+  if(fix){
+    b.on=false;
+    if(res===1){add('Josh King, for services rendered',fix);if(s.result.dive&&s.result.round<=DIVE_ROUND){b.taken++;news.push('Going down in round one? Even the popcorn guy saw that. The commission counts it twice.')}else news.push('Josh King: “Beautiful. An artist. We never met.”')}
+    else{const back=Math.min(c.money,round(fix*.5));if(back)add('Josh King, collecting what he lost',-back);b.mad=4;news.push('Josh King: “You had ONE job. ONE.” He will not be calling for a while.')}
+    if(b.taken>=BETS){c.revoked=true;news.push('CONTRACT REVOKED. The commission has your phone records, and his.')}
+    else news.push('Commission: '+heat[b.taken]);
+  }else if(b.mad>0)b.mad--;
+  b.offer=!c.revoked&&!plus(c)&&!b.mad&&fights(c)>=2&&rnd()<.4;
+}
 function book(c,seed){
   const o=offers(c).find(o=>o.id===c.pick);
-  if(!o||c.bout||needsContract(c)||done(c))return null;
-  c.bout={opp:o.id,title:o.title,rival:o.rival,purse:purse(c,o),s:null};
+  if(!o||c.bout||c.revoked||needsContract(c)||done(c))return null;
+  c.bout={opp:o.id,title:o.title,rival:o.rival,purse:purse(c,o),s:null};if(c.bets.on)c.bout.fix=betPay(c,o);c.bets.offer=false;
   return M.create(me(c),fighter(o.id,c),o.title?5:3,seed);
 }
 // New blood. A made fighter you have beaten may walk away, and a new prospect signs. Bosses never leave.
@@ -393,7 +417,7 @@ function finish(save,s,corner=0,rnd=Math.random){
   const had=save.unlocked;
   save.unlocked=M.dom.afterFight({mode:'career',unlocked:had,fight:s,playerCorner:corner});
   if(res===0&&prize(opp)&&!save.unlocked.includes(opp))save.unlocked=[...save.unlocked,opp];
-  if(save.unlocked.length>had.length){const f=template(opp);news.push(`${f.name} is unlocked! Play as ${opp==='dom'?'The Dinner Demolisher':'him'} in Fight Now. ${STARTERS.length+save.unlocked.length} of ${STARTERS.length+BOSSES.length} fighters open.`);if(opp==='dom')news.push('New Game Plus is unlocked! When this career ends, he can coach the next one.')}
+  if(save.unlocked.length>had.length){const f=template(opp);news.push(`${f.name} is unlocked! Play as ${opp==='dom'?'The Dinner Demolisher':'him'} in Fight Now. ${STARTERS.length+save.unlocked.length} of ${STARTERS.length+BOSSES.length+1} fighters open.`);if(opp==='dom')news.push('New Game Plus is unlocked! When this career ends, he can coach the next one.')}
   c.open=[...save.unlocked];
   if(opp==='dom'&&res===0)c.beatDom=true;
   for(const y of c.sponsors){
@@ -405,6 +429,7 @@ function finish(save,s,corner=0,rnd=Math.random){
   }
   if(c.beatDom&&c.sponsors.some(y=>y.id==='dom'))news.push("Dom's Dinner Service has cancelled your account.");
   if(burned(c,LAST)&&c.sponsors.some(y=>y.id===LAST))news.push("The Manager's Special is off the menu. So are you.");
+  settleBet(c,s,res,add,news,rnd);
   c.sponsors=c.sponsors.filter(y=>y.left>0&&!burned(c,y.id));
   c.skid=res===1?c.skid+1:0;
   if(c.skid>=3&&c.sponsors.length){const y=c.sponsors.pop();news.push(sponsor(y.id).name+' pulls out after three straight losses.')}
@@ -433,5 +458,5 @@ function finish(save,s,corner=0,rnd=Math.random){
   c.extra=res===0&&rival?1:0;c.bout=null;c.did=[];c.camp=gym(c.gym).sessions+c.extra;c.pick=offers(c)[0]?.id||null;
   return {res,news,pay,total:pay.reduce((t,p)=>t+p.amt,0),from:r0,to:rank(c),title};
 }
-M.career={LAST,NEAR,FIRST,CALLOUT,tuned,PLUS_CHAMP,plusOpen,LIMIT,PRIME,EARLY,fights,age,left,done,retire,perks,coachLevel,advice,coached,STARTERS,BOSSES,SIZE,isOpen,skinOf,locked,normalize,start,playable,STYLES,offers,fighter,me,train,preview,lessons,learn,equip,sigMoves,sigOpen,setSig,SIG_WINS,book,finish,rank,rankName,isRival,drills,gyms,gym,gymCost,changeGym,sponsors,sponsor,sponsorPay,sponsorOffers,signSponsor,dropSponsor,SPONSOR_SLOTS,SPONSOR_FIGHTS,contracts,signContract,needsContract,purse,template,gain,SESSIONS,MOVE_SESSIONS,TRAVEL,cap,outlook,cleanName};
+M.career={BOOKIE,BETS,betPay,takeBet,passBet,heat,UNLOCKS:[...BOSSES,BOOKIE],LAST,NEAR,FIRST,CALLOUT,tuned,PLUS_CHAMP,plusOpen,LIMIT,PRIME,EARLY,fights,age,left,done,retire,perks,coachLevel,advice,coached,STARTERS,BOSSES,SIZE,isOpen,skinOf,locked,normalize,start,playable,STYLES,offers,fighter,me,train,preview,lessons,learn,equip,sigMoves,sigOpen,setSig,SIG_WINS,book,finish,rank,rankName,isRival,drills,gyms,gym,gymCost,changeGym,sponsors,sponsor,sponsorPay,sponsorOffers,signSponsor,dropSponsor,SPONSOR_SLOTS,SPONSOR_FIGHTS,contracts,signContract,needsContract,purse,template,gain,SESSIONS,MOVE_SESSIONS,TRAVEL,cap,outlook,cleanName};
 }

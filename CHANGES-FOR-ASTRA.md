@@ -8,6 +8,13 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 
 **Current focus (from Alex): career mode.** It is on and playable. See `CAREER-PLAN.md`.
 
+## New: Josh "Short King" King, bookie first, fighter later (from Alex, 25 December, 02:17)
+
+- **Normal careers:** he is not a fighter. He calls now and then and pays the player to lose (`BETS` in `career.js`). Each bet taken fills one of five bars at the commission. Five bars: contract revoked, the career is over and starts from nothing. Going down in round one counts twice. Winning anyway makes him angry.
+- During a fixed fight there is a **Take the dive** button.
+- **New Game Plus:** he is a boss on the ladder instead, and nobody calls. Beating him unlocks him in Fight Now. Wrestler, Texas, id `king`, signature **Double or Nothing** (a blast double with twice the slam, and it costs him when it is stopped).
+- **His look** (`looks.js`): Dom-style face, camo cap with a small gold crown, navy pinstripe shorts, drawn shorter than everybody else (`tall`). Based on a photo that is not in the repo. Please do not put a real team logo on the cap. A phone or napkin picture for the call card (`.bet` in `eightbit.css`) would be great.
+
 ## Bon has his real voice (from Alex, 25 December, 01:20)
 
 - **Bon is Alex, in his own voice.** All 21 calls and the 17 roster names are his real recordings. The made-up career opponents use a voice model taught from his takes. The old computer voice is gone.

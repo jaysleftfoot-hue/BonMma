@@ -44,6 +44,11 @@ add('manager','Marshfield, MA, USA','Runs a restaurant. Handles every complaint 
 // bare chest, broad shoulders and one thing nobody else wears. face: rows for the head, drawn 8 left and 9 up of the neck joint
 Object.assign(cast.manager,{e:'#4f7fa3',v:'#a8534f','1':'#8f9bb8','2':'#c3cde0','3':'#eef3fb','4':'#ffffff',
  face:'.....kkkkkk..... ...kkbbabbbkk... ..kbbaaaabbaak.. .kbaaaaaaaaaaak. .kaaaaaaaaaaaak. .kaaamtttaattak. .kaamtttthhhthk. .kaskaaathhaakk. ksdsmwettthwetk. ksdsmmttthhhthhk .kksmmttttshhsk. ..ksmmttvvvvtk.. ..kdsmmttttttk.. ...kkdsmmmtkk... .....kkkkkkk....'})
+add('king','Texas, USA','Yankees fan. Will bet on anything, including the national anthem. Five foot nothing, and he will give you odds on that too.',
+ '7c3f3c b3625a d88e78 efb59c ffdcc6 5a4030 8a6a50 101b3a 22356b f4f6ff','short','','pins')
+// Camo cap with a little gold crown, navy shorts with white pinstripes. tall: he is drawn shorter than everybody else
+Object.assign(cast.king,{o:'#c2ae8b',p:'#7b7050',q:'#59613f',u:'#94826f',v:'#a5534e',c:'#ffd257',e:'#5b3a22',tall:.88,
+ face:'.....kkkkkk..... ...kkopoqokkk... ..kopcqcocpokk.. .kqoopcccccoopk. .koqoopooqpoqokk .kpookkkkkkkkkkk .kaakuuuuuuuuuuk ksaammkkkkkkkkk. ksdsmwettthwetk. .kdsmmttthhhthhk .kksmmttttshhsk. ..ksmmtttvvvtk.. ..kdsmmttttttk.. ...kkdsmmmtkk... .....kkkkkkk....'})
 add('dom','Dom’s Dinner Service','The only heavyweight with a rematch clause in his all-you-can-eat contract.',
  '70353c aa5346 d98166 f0a780 ffcf9c 281d22 58413a 6d0e2f c91639 ffd997','buzz','','glasses')
 Object.assign(cast.dom,{k:'#100f21',w:'#ffefcc',v:'#76343b',j:'#a5d7ec',e:'#ff424c',u:'#48485b'})
@@ -109,6 +114,7 @@ const build={
  curls:[.45,'..l.. .l.l. l...l .l.l. ..l..'],buzz:[.7,'ll.ll ll.ll ll.ll ll.ll'],
  mullet:[.48,'..w.. wwwww .www. w...w'],fro:[-.22,'..l.. .lll. llwll .lll. ..l..'],
  cap:[.2,'l...l l.l.l .lll. l...l'],
+ short:[.85,'..... c.c.c ccccc ccccc'],
  full:[.6,'l.l.l l.l.l .lll. ..l.. ..l..'],
  rows:[.14,'l.l.l l.l.l l.l.l l.l.l'],spikes:[-.45,'ll... .ll.. ..ll. ...ll']
 }
@@ -150,7 +156,7 @@ const live=(f,corner,row)=>available(f)?render(who(f.id)==='dom'?domIn[corner]:c
 // tilt turns the head in 15 degree steps. lying: a limp body draws like one on the mat
 function render(C,[p,mode,part,tilt=0,lying=null],blue,heavy){
  const cv=canvas(72,64),ctx=cv.getContext('2d')
- const pt=([x,y])=>[36+Math.round(x),58+Math.round(y)]
+ const pt=([x,y])=>[36+Math.round(x),58+Math.round(y*(C.tall||1))]
  const H=pt(p.h),P=pt(p.p),N=pt(p.n),flat=lying??['bottom','flat','out'].includes(mode)
  const S=plus(N,0,flat?0:2),sleeve=C.detail==='rash',near='smth',far='dsmt'
  const [bulk,emblem]=build[C.frame||C.cut] // made fighters roll their frame apart from their hair
@@ -196,6 +202,7 @@ function render(C,[p,mode,part,tilt=0,lying=null],blue,heavy){
   if(C.detail==='wrap')mark(plus(mix(K,B,.77),-2,-1),'kwwwk klllk')
   const hem=mix(P,K,.68)
   tube(P,hem,4,3.5,back?'rrgg':'rggg')
+  if(C.detail==='pins')for(let t=.1;t<1.05;t+=.1)mark(plus(mix(P,hem,t),-3,0),'l..l..l');
   if(!back&&C.detail==='apron'){                            // a white waist apron over the front leg, down to the knee
    const end=mix(P,K,.93);tube(mix(P,K,.12),end,3.6,4.1,'1234')
    mark(plus(mix(P,K,.62),-2,-2),emblem)

@@ -25,6 +25,7 @@ function draw(){
   dress();
   const c=save.career;
   if(c&&!c.bout&&!C.offers(c).some(o=>o.id===c.pick))c.pick=C.offers(c)[0].id;
+  if(c?.revoked)tab='fight';
   $('cbody').innerHTML=c?({fight:fightTab,gym:gymTab,money:moneyTab,me:meTab}[tab])(c):create();
   $('ctabs').hidden=!c;
   if(c)$('ctabs').innerHTML=[['fight','Fight'],['gym','Gym'+(c.camp&&!c.bout?` (${c.camp})`:'')],['money','Money'],['me','Fighter']].map(([k,n])=>btn('ct-'+k,'tab',k,n,{on:tab===k})).join('');
@@ -70,13 +71,28 @@ function scout(f){
   const kit=(f.kit||[]).filter(k=>M.knows({sub:f.sub,kit:f.kit},k)).map(k=>M.moves[k].name).join(', ');
   return `<div class="card"><h4>${esc(M.billed(f))}<b>${M.overall(f)}</b></h4><p class="tags">${f.tag} from ${esc(look.home||'parts unknown')}</p><p>${esc(look.bio||'')}</p><p class="tags">${read}${kit?' Carries: '+kit+'.':''}${f.sigName?` Signature: ${esc(f.sigName)} (${M.moves[f.sigs[0]].name.toLowerCase()}).`:''}</p></div>`;
 }
+// Josh King and his napkin
+const bars=n=>`<div class="heat"><span>Commission</span>${Array.from({length:C.BETS},(_,i)=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>`;
+function bookie(c,o){
+  const b=c.bets,josh=`${face(C.BOOKIE)}`;
+  if(c.bout)return c.bout.fix?`<div class="bet on"><strong>THE FIX IS IN</strong>${josh}<div><p>Lose this one and ${cash(c.bout.fix)} is yours. There is a button for it in the fight.</p></div></div>`:'';
+  if(!b.offer&&!b.on)return b.taken?bars(b.taken):'';
+  const pay=cash(C.betPay(c,o));
+  if(b.on)return `<div class="bet on"><strong>THE FIX IS IN</strong>${josh}<div><b>Josh “Short King” King</b><p>“${pay} when you lose. Make it look good. Not in round one, please.”</p></div>${bars(b.taken)}</div>`;
+  return `<div class="bet"><strong>JOSH KING IS CALLING</strong>${josh}<div><b>Josh “Short King” King</b><p>“I have a feeling about your next fight. A bad one. ${pay} says you have it too.”</p><p class="tags">${b.taken+1>=C.BETS?'This is the bet that ends your career.':`Taking it fills a bar at the commission. ${C.BETS} bars and your contract is revoked.`}</p></div>${bars(b.taken)}<div class="g2">${btn('cbet','bet','take','Take the bet',{cls:'warn'})}${btn('cnobet','bet','pass','Hang up')}</div></div>`;
+}
+function revoked(c){
+  return head(c)+`<div class="bet on"><strong>CONTRACT REVOKED</strong>${face(C.BOOKIE)}<div><p>${esc(M.billed(c.me))} took ${C.BETS} bars’ worth of bets, and the commission can count. Banned for life at ${record(c.rec)}.</p><p>Josh King: “Who is this? New phone.”</p></div>${bars(C.BETS)}</div>
+   <p>The money, the gyms and the ranking are gone. Fighters you unlocked stay unlocked.</p>${btn('crestart','restart','','Start over from nothing',{cls:'go'})}`;
+}
 function fightTab(c){
+  if(c.revoked)return revoked(c);
   const of=C.offers(c),foe=C.fighter(c.bout?.opp||c.pick,c),wear=Object.entries(c.wear).filter(x=>x[1]>=1),o=of.find(o=>o.id===c.pick);
   if(C.done(c))return head(c)+farewell(c);
   if(C.needsContract(c)&&!c.bout)return head(c)+`<h3>You hold the belt. Pick your contract.</h3>${C.contracts.map(k=>`<div class="card on"><h4>${k.name}<b>${cash(k.show+k.hype*c.hype)}</b></h4><p>${k.note}.</p><p class="tags">${k.fights} fights, plus ${cash(k.win)} for every win</p>${btn('ck-'+k.id,'contract',k.id,'Sign it',{cls:'go2'})}</div>`).join('')}`;
   const p=c.bout?.purse||C.purse(c,o),sp=c.sponsors.reduce((t,x)=>t+x.pay,0);
-  return head(c)+`${c.bout?`<p>You are in a fight with ${esc(M.billed(foe))}. It picks up at round ${(c.bout.s?.round||0)+1}.</p>`:`
-   ${of.some(o=>o.first)?`<div class="boss"><strong>BOSS FIGHT</strong>${face(C.FIRST)}<div><b>${esc(M.billed(C.fighter(C.FIRST,c)))}</b><p>“You skipped your homework. See me in the cage.”</p><p class="tags">Heavy hands, and hard to hit anywhere. He has no idea what to do on top of you.</p></div></div>`:''}${of.some(o=>o.last)?`<div class="boss"><strong>BOSS FIGHT</strong>${face(C.LAST)}<div><b>${esc(M.billed(C.fighter(C.LAST,c)))}</b><p>“You asked for the manager. That’s me.”</p><p class="tags">Beat him and Dom is next. Protect your body. Under 25% body health, Good Boys Resolution cannot be escaped.</p></div></div>`:''}<h3>Pick your next fight</h3>
+  return head(c)+`${c.bout?`<p>You are in a fight with ${esc(M.billed(foe))}. It picks up at round ${(c.bout.s?.round||0)+1}.</p>${bookie(c)}`:`
+   ${of.some(o=>o.first)?`<div class="boss"><strong>BOSS FIGHT</strong>${face(C.FIRST)}<div><b>${esc(M.billed(C.fighter(C.FIRST,c)))}</b><p>“You skipped your homework. See me in the cage.”</p><p class="tags">Heavy hands, and hard to hit anywhere. He has no idea what to do on top of you.</p></div></div>`:''}${of.some(o=>o.last)?`<div class="boss"><strong>BOSS FIGHT</strong>${face(C.LAST)}<div><b>${esc(M.billed(C.fighter(C.LAST,c)))}</b><p>“You asked for the manager. That’s me.”</p><p class="tags">Beat him and Dom is next. Protect your body. Under 25% body health, Good Boys Resolution cannot be escaped.</p></div></div>`:''}${bookie(c,o)}<h3>Pick your next fight</h3>
    ${of.map(o=>{const f=C.fighter(o.id,c),h=c.h2h[o.id];return btn('cf-'+o.id,'pick',o.id,`<b>${o.rank===0?'C':'#'+o.rank}</b>${face(o.id)||'<span></span>'}<span>${esc(M.billed(f))}<small>${f.tag}${h?', you are '+record(h)+' against him':f.record?', '+f.record.join('-'):''}</small></span><em>${o.boss?'<i>Unlocks him</i><br>':''}${o.title?'Title fight<br>':o.rival?'Rival<br>':''}${C.outlook(c,o.id)}</em>`,{on:c.pick===o.id,cls:'foe'})}).join('')}`}
    <details class="bout-info"><summary>Scouting &amp; purse</summary>${scout(foe)}
    <div class="card"><h4>${p.name}${c.contract?`<b>${c.contract.left} left</b>`:''}</h4><div class="purse"><span>To show up</span><b>${cash(p.show)}</b><span>To win</span><b>+${cash(p.win)}</b><span>To finish him</span><b>+${cash(p.finish)}</b><span>Sponsors</span><b class="money">+${cash(sp)}</b></div></div>
@@ -167,6 +183,8 @@ function act(a,v){
     if(a==='train')C.train(c,v);
     if(a==='learn'){const had=c.kit.length;C.learn(c,v);news=c.kit.length>had?[`You learned the ${M.moves[v].name.toLowerCase()}.`]:null}
     if(a==='gym'&&C.changeGym(c,v)){news=[`Welcome to ${C.gym(v).name}.`];top()}
+    if(a==='bet'){if(v==='take'?C.takeBet(c):C.passBet(c))news=[v==='take'?'Deal. Josh King hangs up before you can change your mind.':'You hang up. He is already calling somebody else.']}
+    if(a==='restart'&&c.revoked){save.career=null;draft=roll();tab='fight';news=null;store();draw();top();return}
     if(a==='sponsor'&&C.signSponsor(c,v))news=[`${C.sponsor(v).name} is on your shorts and the cage banner.`];
     if(a==='drop')C.dropSponsor(c,v);
     if(a==='contract'&&C.signContract(c,v))news=['Signed. Now defend it.'];
