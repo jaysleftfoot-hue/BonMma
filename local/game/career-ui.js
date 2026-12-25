@@ -40,16 +40,52 @@ function coachCard(h){
   return `<div class="card on roll">${face(C.skinOf(h).id)}<div><h4>Coach ${esc(M.billed(h))}<b>Level ${p.level}</b></h4><p class="tags">${legacy(h)}, ${record(h.rec)}, generation ${h.gen}</p></div></div>
    <p class="dim">Starts you ${p.start} overall higher${p.cash?` with ${cash(p.cash)} from his savings`:''}. Drills ${p.drills.map(plain).join(', ')} better.${p.moves.length?` Teaches ${p.moves.map(k=>M.moves[k].name.toLowerCase()).join(', ')} in one session.`:''} Calls advice in fights, right about ${Math.round(p.right*100)}% of the time.</p>`;
 }
+// THE LEGACY CARD. Grade, feats, and a few lines to send to friends
+const legacyCard=g=>`<div class="card on legacy"><h4>${esc(g.name)}<b>Grade ${esc(g.grade)}</b></h4><p>${esc(g.record)}. ${esc(g.title)}. ${g.beat} boss${g.beat===1?'':'es'} beaten.</p><p class="tags">${esc(g.end)}.</p>${g.feats.length?`<p>${g.feats.map(f=>'★ '+esc(f)).join('<br>')}</p>`:''}
+   ${btn('ccopy','copy','','Copy to send friends',{cls:'go2'})}<p class="tags" id="copied" role="status"></p><textarea id="copytext" readonly rows="6" hidden aria-label="Career summary">${esc(g.text)}</textarea></div>`;
+const endCard=()=>save.career?C.legacy(save.career):save.legacy;
+// No clipboard, or it said no: show the text so it can be selected by hand
+function copy(){
+  const g=endCard();if(!g)return;
+  const said=t=>{const el=$('copied');if(el)el.textContent=t};
+  const byHand=()=>{const t=$('copytext');if(t){t.hidden=false;t.focus?.();t.select?.()}said('Could not copy. Press and hold the text below to copy it.')};
+  try{const c=globalThis.navigator?.clipboard;if(!c?.writeText)return byHand();return c.writeText(g.text).then(()=>said('Copied. Now go brag.'),byHand)}catch{byHand()}
+}
+// Call your shot, and the tape
+function preFight(c,o){
+  if(!o)return '';
+  const a=C.arc(c,o.id),f=C.fighter(o.id,c),mine=C.called(c,o.id);
+  let h=a?`<div class="card arc"><h4>${a.label}<b>Bigger purse</b></h4><p>${esc(last(f))}: ${a.line}</p></div>`:'';
+  if(C.canCall(c,o))h+=`<h3>Call your shot <small>(optional)</small></h3><div class="g2 shots">${Object.entries(C.SHOTS).map(([k,x])=>btn('cshot-'+k,'shot',k,`${x.name}<small>${x.note}</small>`,{on:mine===k})).join('')}</div>${mine?`<p class="dim">You: ${C.SHOTS[mine].said}</p>`:''}`;
+  if(c.tape===o.id){const p=C.tapePreview(c);h+=`<div class="card on"><h4>Tape studied</h4><p>Expect him ${{feet:'on the feet',clinch:'in the clinch',ground:'on the mat'}[p.his]}. Start with ${M.areas[p.area].name.toLowerCase()}, ${M.tempos[p.tempo].name.toLowerCase()}. You read him better tonight.</p></div>`}
+  else h+=btn('ctape','study','',`Study the tape<small>${c.camp?'1 camp session. One-fight edge and a plan.':'No sessions left'}</small>`,{off:!c.camp});
+  return h;
+}
+// Things waiting for an answer. All can be ignored
+function inbox(c){
+  let h='';
+  if(C.shortOpen(c)){const f=C.fighter(c.short.opp,c),p=C.shortPurse(c);h+=`<div class="boss short"><strong>SHORT NOTICE</strong>${face(c.short.opp)}<div><b>${esc(M.billed(f))} (${C.rankName(C.rank(c,c.short.opp))})</b><p>His opponent dropped out. Fight him now: no camp, your damage comes with you.</p><p class="tags">${cash(p.show)} to show, +${cash(p.win)} to win, and a bigger jump up the rankings.</p></div></div><div class="g2">${btn('cshort','short','take','Take it and fight',{cls:'warn'})}${btn('cnoshort','short','pass','Pass')}</div>`}
+  const d=C.dilemma(c);
+  if(d){h+=`<div class="card on dilemma"><h4>${d.title}</h4><div class="roll">${face(d.who)}<p>${C.FRIEND[d.who]}: ${d.text}</p></div>
+     <div class="g2">${C.choices(c).map(o=>btn('cdil-'+o.id,'dilemma',o.id,`${o.label}<small>${o.gain}</small><small class="nums">Cost: ${o.cost}</small>`,{off:!o.ok})).join('')}</div>${btn('cdil-pass','dilemma','pass','Not today',{cls:'quiet'})}</div>`}
+  if(c.injury){const x=C.INJURIES[c.injury.type],cost=C.healCost(c);h+=`<div class="card injury"><h4>${x.name}<b>${c.injury.left} fight${c.injury.left>1?'s':''}</b></h4><p>${x.note}</p>${btn('cheal','heal','',`Pay the doctor ${cash(cost)}`,{off:c.money<cost})}</div>`}
+  return h;
+}
+function guests(c){
+  const list=C.partners(c);if(!list.length)return '';
+  return `<h3>Guest training partner</h3><p class="dim">A boss you beat joins one camp. Fee plus 1 session, and you learn his move.</p><div class="g2">${list.map(p=>btn('cgp-'+p.id,'hire',p.id,`${face(C.fighter(p.id,c).id)}${esc(last(C.fighter(p.id,c)))}<small>${M.moves[p.move].name}, ${cash(p.fee)}</small>${p.why?`<small>${p.why}</small>`:''}`,{off:!!c.bout||!!p.why})).join('')}</div>`;
+}
 // The end of the road: what he did, and who is next
 function farewell(c){
   const lvl=C.coachLevel(c),h={...c,rec:c.rec,defenses:c.most||0};
   return `<div class="card on"><h4>${esc(M.billed(c.me))} retires<b>${C.age(c)}</b></h4><p>${legacy(h)}. ${record(c.rec)}. Best overall ${Math.max(c.best||0,M.overall(C.me(c)))}.</p><p class="tags">Career earnings ${cash(c.earned.purse+c.earned.sponsor)}. ${C.plusOpen(save)?` He will be a level ${lvl} coach.`:''}</p></div>
+   ${legacyCard(C.legacy(c))}
    <p>${C.plusOpen(save)?'The gloves come off, but he is not done. Find him a fighter and he takes the corner.':'The gloves come off. His name goes on the wall, but Dom still has the belt. Beat him to unlock New Game Plus, and your retired fighters can coach.'}</p>
    ${btn('cretire','retire','yes',C.plusOpen(save)?'Become the coach':'Start the next career',{cls:'go'})}`;
 }
 function create(){
   const looks=C.playable(save).filter(l=>l.open),me=C.skinOf(draft);
-  return `<h2>Start a career</h2><p>You start at the bottom of ${C.SIZE===18?'an':'a'} ${C.SIZE}-man division with ${cash(500)}, a free gym and no sponsors. Every career gets a new set of opponents. Beat the named fighters among them to unlock them in Fight Now.</p>
+  return `${save.legacy?`<details class="past"><summary>Last career: ${esc(save.legacy.name)}, grade ${esc(save.legacy.grade)}</summary>${legacyCard(save.legacy)}</details>`:''}<h2>Start a career</h2><p>You start at the bottom of ${C.SIZE===18?'an':'a'} ${C.SIZE}-man division with ${cash(500)}, a free gym and no sponsors. Every career gets a new set of opponents. Beat the named fighters among them to unlock them in Fight Now.</p>
    <div class="card on roll">${face(me.id)}<div><h4>${esc(M.billed({name:draft.name||me.name,nick:draft.nick||'The Prospect'}))}</h4><p class="tags">${draft.face!=null?me.home:''}</p></div></div>
    ${btn('croll','roll','all','Random fighter<small>New face, name and style</small>',{cls:'go2'})}
    <div class="g2">${btn('crface','roll','face','New face only')}${btn('crname','roll','name','New name only')}</div>
@@ -83,6 +119,7 @@ function bookie(c,o){
 }
 function revoked(c){
   return head(c)+`<div class="bet on"><strong>CONTRACT REVOKED</strong>${face(C.BOOKIE)}<div><p>${esc(M.billed(c.me))} took ${C.BETS} bars’ worth of bets, and the commission can count. Banned for life at ${record(c.rec)}.</p><p>Josh King: “Who is this? New phone.”</p></div>${bars(C.BETS)}</div>
+   ${legacyCard(C.legacy(c))}
    <p>The money, the gyms and the ranking are gone. Fighters you unlocked stay unlocked.</p>${btn('crestart','restart','','Start over from nothing',{cls:'go'})}`;
 }
 function fightTab(c){
@@ -91,9 +128,10 @@ function fightTab(c){
   if(C.done(c))return head(c)+farewell(c);
   if(C.needsContract(c)&&!c.bout)return head(c)+`<h3>You hold the belt. Pick your contract.</h3>${C.contracts.map(k=>`<div class="card on"><h4>${k.name}<b>${cash(k.show+k.hype*c.hype)}</b></h4><p>${k.note}.</p><p class="tags">${k.fights} fights, plus ${cash(k.win)} for every win</p>${btn('ck-'+k.id,'contract',k.id,'Sign it',{cls:'go2'})}</div>`).join('')}`;
   const p=c.bout?.purse||C.purse(c,o),sp=c.sponsors.reduce((t,x)=>t+x.pay,0);
-  return head(c)+`${c.bout?`<p>You are in a fight with ${esc(M.billed(foe))}. It picks up at round ${(c.bout.s?.round||0)+1}.</p>${bookie(c)}`:`
-   ${of.some(o=>o.first)?`<div class="boss"><strong>BOSS FIGHT</strong>${face(C.FIRST)}<div><b>${esc(M.billed(C.fighter(C.FIRST,c)))}</b><p>“You skipped your homework. See me in the cage.”</p><p class="tags">Heavy hands, and hard to hit anywhere. He has no idea what to do on top of you.</p></div></div>`:''}${of.some(o=>o.last)?`<div class="boss"><strong>BOSS FIGHT</strong>${face(C.LAST)}<div><b>${esc(M.billed(C.fighter(C.LAST,c)))}</b><p>“You asked for the manager. That’s me.”</p><p class="tags">Beat him and Dom is next. Protect your body. Under 25% body health, Good Boys Resolution cannot be escaped.</p></div></div>`:''}${bookie(c,o)}<h3>Pick your next fight</h3>
-   ${of.map(o=>{const f=C.fighter(o.id,c),h=c.h2h[o.id];return btn('cf-'+o.id,'pick',o.id,`<b>${o.rank===0?'C':'#'+o.rank}</b>${face(o.id)||'<span></span>'}<span>${esc(M.billed(f))}<small>${f.tag}${h?', you are '+record(h)+' against him':f.record?', '+f.record.join('-'):''}</small></span><em>${o.boss?'<i>Unlocks him</i><br>':''}${o.title?'Title fight<br>':o.rival?'Rival<br>':''}${C.outlook(c,o.id)}</em>`,{on:c.pick===o.id,cls:'foe'})}).join('')}`}
+  const booked=c.bout?.tape?'<p class="dim">Tape studied: your plan shows before each round.</p>':'';
+  return head(c)+`${c.bout?`<p>You are in a fight with ${esc(M.billed(foe))}. It picks up at round ${(c.bout.s?.round||0)+1}.</p>${booked}${bookie(c)}`:`
+   ${inbox(c)}${of.some(o=>o.first)?`<div class="boss"><strong>BOSS FIGHT</strong>${face(C.FIRST)}<div><b>${esc(M.billed(C.fighter(C.FIRST,c)))}</b><p>“You skipped your homework. See me in the cage.”</p><p class="tags">Heavy hands, and hard to hit anywhere. He has no idea what to do on top of you.</p></div></div>`:''}${of.some(o=>o.last)?`<div class="boss"><strong>BOSS FIGHT</strong>${face(C.LAST)}<div><b>${esc(M.billed(C.fighter(C.LAST,c)))}</b><p>“You asked for the manager. That’s me.”</p><p class="tags">Beat him and Dom is next. Protect your body. Under 25% body health, Good Boys Resolution cannot be escaped.</p></div></div>`:''}${bookie(c,o)}<h3>Pick your next fight</h3>
+   ${of.map(o=>{const f=C.fighter(o.id,c),h=c.h2h[o.id];return btn('cf-'+o.id,'pick',o.id,`<b>${o.rank===0?'C':'#'+o.rank}</b>${face(o.id)||'<span></span>'}<span>${esc(M.billed(f))}<small>${f.tag}${h?', you are '+record(h)+' against him':f.record?', '+f.record.join('-'):''}</small></span><em>${o.boss?'<i>Unlocks him</i><br>':''}${o.title?'Title fight<br>':o.rival?'Rival<br>':''}${C.arc(c,o.id)?C.arc(c,o.id).label+'<br>':''}${C.outlook(c,o.id)}</em>`,{on:c.pick===o.id,cls:'foe'})}).join('')}${preFight(c,o)}`}
    <details class="bout-info"><summary>Scouting &amp; purse</summary>${scout(foe)}
    <div class="card"><h4>${p.name}${c.contract?`<b>${c.contract.left} left</b>`:''}</h4><div class="purse"><span>To show up</span><b>${cash(p.show)}</b><span>To win</span><b>+${cash(p.win)}</b><span>To finish him</span><b>+${cash(p.finish)}</b><span>Sponsors</span><b class="money">+${cash(sp)}</b></div></div>
    </details>
@@ -111,6 +149,7 @@ function gymTab(c){
    <h3>Techniques taught here</h3>
    <p class="dim">Two sessions each${c.coach?', one if your coach knew it':''}. Yours for life once learned. Fill your slots in the Fighter tab.</p>
    <div class="g2">${C.lessons(c).map(l=>btn('cl-'+l.id,'learn',l.id,`${M.moves[l.id].name}${l.coach?' (coach)':''}${['punch','kick'].includes(M.typeOf(l.id))?tell(l.id):''}<small>${l.state==='known'?'Learned':l.state==='locked'?l.why:l.done?`${l.done} of ${l.need} sessions done`:{strike:M.moves[l.id].area==='head'?'Strike to the head':M.moves[l.id].area==='legs'?'Kick to the legs':'Strike to the body',grapple:'Takedown',sub:'Submission'}[M.moves[l.id].kind]}</small>`,{off:busy||l.state!=='ready'||c.camp<1})).join('')}</div>
+   ${guests(c)}
    <h3>Other gyms</h3>
    ${C.gyms.filter(x=>x.id!==c.gym).map(x=>{const own=c.joined.includes(x.id),cost=C.gymCost(c,x.id),can=c.money>=cost;return `<div class="card"><h4>${x.name}<b>${['Free','Local','Pro','Elite'][x.tier]}</b></h4><p>${x.line}</p><p class="tags">${x.city}. ${x.spec}. ${x.sessions} sessions a camp, up to about ${x.level} overall.</p><p class="tags">Teaches ${x.moves.map(k=>M.moves[k].name.toLowerCase()+(c.kit.includes(k)?' (known)':'')).join(', ')}.</p>
      ${btn('cg-'+x.id,'gym',x.id,`${own?'Move back':'Join'}${cost?' for '+cash(cost):''}<small>${x.join&&!own?cash(x.join)+' to join, then '+cash(x.dues)+' a camp':x.dues?cash(x.dues)+' a camp':'Always free'}</small>`,{off:busy||!can})}${can?'':`<p class="tags">You need ${cash(cost-c.money)} more.</p>`}</div>`}).join('')}`;
@@ -173,6 +212,7 @@ function act(a,v){
     news=r?[r.res===0?(r.to<r.from?`You move up to ${C.rankName(r.to)}.`:'You get the win.'):r.res===1?(r.to>r.from?`You drop to ${C.rankName(r.to)}.`:'You take the loss.'):'A draw. Nobody moves.',`Payday: ${cash(r.total)}.`,...r.news]:null;
     T.G.report=null;tab='fight';T.show('career');top();return}
   if(a==='quick'){T.show('menu');return}
+  if(a==='copy'){copy();return}
   if(a==='tab'){tab=v;news=null;build=null;draw();top();return}
   if(a==='base'){draft.base=v;draft.face=null}
   if(a==='roll'){const n=roll();if(v==='all')draft={...n,coach:draft.coach};if(v==='face'){draft.face=n.face;draft.base=null}if(v==='name'){draft.name=n.name;draft.nick=n.nick}}
@@ -184,11 +224,17 @@ function act(a,v){
     if(a==='learn'){const had=c.kit.length;C.learn(c,v);news=c.kit.length>had?[`You learned the ${M.moves[v].name.toLowerCase()}.`]:null}
     if(a==='gym'&&C.changeGym(c,v)){news=[`Welcome to ${C.gym(v).name}.`];top()}
     if(a==='bet'){if(v==='take'?C.takeBet(c):C.passBet(c))news=[v==='take'?'Deal. Josh King hangs up before you can change your mind.':'You hang up. He is already calling somebody else.']}
-    if(a==='restart'&&c.revoked){save.career=null;draft=roll();tab='fight';news=null;store();draw();top();return}
+    if(a==='restart'&&c.revoked){save.legacy=C.legacy(c);save.career=null;draft=roll();tab='fight';news=null;store();draw();top();return}
     if(a==='sponsor'&&C.signSponsor(c,v))news=[`${C.sponsor(v).name} is on your shorts and the cage banner.`];
     if(a==='drop')C.dropSponsor(c,v);
     if(a==='contract'&&C.signContract(c,v))news=['Signed. Now defend it.'];
     if(a==='equip')swap(c,v);
+    if(a==='shot')C.callShot(c,v);
+    if(a==='study'&&C.study(c))news=null;
+    if(a==='dilemma'){const said=C.decide(c,v);if(said){news=[said];top()}}
+    if(a==='heal'&&C.healInjury(c))news=['The doctor signs you off.'];
+    if(a==='hire'){const p=C.partners(c).find(p=>p.id===v);if(C.hire(c,v)){news=[`${last(C.fighter(v,c))} came to camp. You learned the ${M.moves[p.move].name.toLowerCase()}.`];top()}}
+    if(a==='short'){if(v==='pass')c.short=null;else if(C.takeShort(c))a='fight'}
     if(a==='sigtype'&&build){build.type=v;build.move=null}
     if(a==='sigmove'&&build)build.move=v;
     if(a==='build'){

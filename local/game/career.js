@@ -62,7 +62,7 @@ function retire(save){
   const c=save.career;if(!c||c.bout||fights(c)<EARLY)return null;
   const h={name:c.me.name,nick:c.me.nick,style:c.me.style,face:c.face,base:c.base,rec:[...c.rec],titles:c.titles,defenses:c.most||0,belt:c.belt,best:Math.max(c.best||0,M.overall(me(c))),kit:[...new Set([...c.kit,...(c.sig&&M.moves[c.sig.move].tech?[c.sig.move]:[])])],
     sig:c.sig?{...c.sig}:null,lvl:coachLevel(c),gen:c.gen||1,coach:c.coach?.name||null,cash:Math.min(6000,round(c.money*.1))};
-  save.hall=[h,...save.hall].slice(0,HALL);save.career=null;return h;
+  save.hall=[h,...save.hall].slice(0,HALL);save.legacy=legacy(c);save.career=null;return h;
 }
 // What the coach shouts. Better coaches are right more often. pickOf grades every option; roll is 0 to 1.
 function advice(c,options,roll=Math.random()){
@@ -146,10 +146,15 @@ const contracts=[
  {id:'ppv',   name:'Pay-per-view cut', fights:3,show:45000,win:20000,hype:1900,note:'A smaller check plus a cut that grows with your hype'},
 ];
 const TRAVEL=120;                                    // corner, flights, tape
-function purse(c,o){
+function basePurse(c,o){
   if(c.belt){const k=contracts.find(k=>k.id===c.contract?.id)||contracts[0];return {name:k.name,show:round(k.show+k.hype*c.hype),win:k.win,finish:round(k.show*.3)}}
   const r=rank(c),d=o?.title?deals[0]:deals.slice(1).find(d=>r<=d.max);
   return {name:d.name,show:d.show,win:d.win,finish:round(d.show*.5)};
+}
+// Boss rematches and short notice pay more
+function purse(c,o){
+  const p=basePurse(c,o),a=o?.id?arc(c,o.id):null,m=(a?.mult||1)*(o?.short?SHORT_PAY:1);
+  return m===1?p:{name:(a?a.label+', ':o?.short?'Short notice, ':'')+p.name,show:round(p.show*m),win:round(p.win*m),finish:round(p.finish*m)};
 }
 function signContract(c,id){if(!c.belt||c.bout||c.contract?.left>0||!contracts.some(k=>k.id===id))return false;c.contract={id,left:contracts.find(k=>k.id===id).fights};return true}
 const needsContract=c=>c.belt&&!(c.contract?.left>0);
@@ -247,7 +252,9 @@ function normalize(save){
     if(c.sig&&(!M.typeOf(c.sig.move)||!M.knows(known(c),c.sig.move)))c.sig=null;
     if(c.bout&&(!c.ladder.includes(c.bout.opp)||c.bout.s&&c.bout.s.v!==M.STATE))c.bout=null;
     if(c.pick&&!c.ladder.includes(c.pick))c.pick=null;
+    tidy(c);
   }
+  if(s.legacy&&!(typeof s.legacy.text==='string'&&typeof s.legacy.grade==='string'&&Array.isArray(s.legacy.feats)))delete s.legacy;
   return s;
 }
 const cleanName=n=>String(n||'').replace(/[^\p{L}\p{N} .'-]/gu,'').replace(/\s+/g,' ').trim().slice(0,22);
@@ -262,7 +269,7 @@ function start(save,{base,name,style,nick,face,coach}){
   const c=save.career={v:5,base,face:Number.isFinite(face)?face:null,me:{name:cleanName(name)||(Number.isFinite(face)?M.maker.make({seed:face}):t).name,nick:cleanName(nick)||'The Prospect',style},coach:coach&&JSON.parse(JSON.stringify(coach)),gen:coach?(coach.gen||1)+1:1,limit:LIMIT,most:0,best:0,stats:M.ratings(style,START+(p?p.start:0)),wear:{head:0,body:0,legs:0},
     ladder:[],pool:{},open:[...save.unlocked],rec:[0,0,0],streak:0,belt:false,defenses:0,titles:0,h2h:{},log:[],equip:{punch:[],kick:[]},sig:null,camp:SESSIONS,did:[],pick:null,bout:null,...fresh(),bets:{taken:0,offer:false,on:false,mad:0}};
   if(p){c.hidden.iq+=p.iq;c.money+=p.cash}
-  c.ladder=[...division(c),'me'];
+  extras(c);c.ladder=[...division(c),'me'];
   save.career.pick=offers(save.career)[0].id;
   return save.career;
 }
@@ -283,7 +290,8 @@ function me(c){
   const t=skinOf(c);
   return {id:'me',skin:t.skin,hair:t.hair,...c.stats,name:c.me.name,nick:c.me.nick,style:c.me.style,ai:{...M.styles[c.me.style].ai},rig:{skin:t.rig?.skin||t.id},sigs:c.sig?[c.sig.move]:[],sigName:c.sig?.name,
     kit:[...new Set([...c.kit.filter(k=>!slotted(k)),...c.equip.punch,...c.equip.kick,...(c.sig&&M.moves[c.sig.move].tech?[c.sig.move]:[])])],hidden:{...c.hidden},
-    start:Object.fromEntries(['head','body','legs'].map(z=>[z,Math.round(100-c.wear[z])]))};
+    start:Object.fromEntries(['head','body','legs'].map(z=>[z,Math.min(z==='head'&&c.injury?.type==='cut'?88:100,Math.round(100-c.wear[z]))])),
+    ...(c.injury?.type==='hand'?{ppw:Math.max(10,c.stats.ppw-6)}:null)};
 }
 // Still to be unlocked by beating him
 const prize=id=>BOSSES.includes(id)||id===BOOKIE||id!=null&&id===PLUS_CHAMP;
@@ -332,7 +340,7 @@ function train(c,k){
   else if(d.iq&&!d.up)c.hidden.iq=Math.min(g.level,c.hidden.iq+d.iq*b);
   else if(d.stamina)c.hidden.fat=Math.max(100-g.level,c.hidden.fat-d.stamina*b);
   else{if(d.iq)c.hidden.iq=Math.max(c.hidden.iq,Math.min(g.level,c.hidden.iq+d.iq*b));for(const s in d.up)c.stats[s]+=gain(c,s,k)*d.up[s]}
-  c.camp--;c.did.push(k);return true;
+  c.camp--;c.did.push(k);c.short=null;return true;
 }
 // Techniques taught here: {id, state: known | locked | ready, done, need, why}
 const lessons=c=>[...new Set([...gym(c.gym).moves,...(c.coach?.kit||[]).filter(k=>!c.kit.includes(k))])].map(id=>{
@@ -342,7 +350,7 @@ const lessons=c=>[...new Set([...gym(c.gym).moves,...(c.coach?.kit||[]).filter(k
 });
 function learn(c,id){
   const l=lessons(c).find(l=>l.id===id);if(!l||l.state!=='ready'||c.camp<1||c.bout)return false;
-  c.learn[id]=(c.learn[id]||0)+1;c.camp--;c.did.push('move');
+  c.learn[id]=(c.learn[id]||0)+1;c.camp--;c.did.push('move');c.short=null;
   if(c.learn[id]>=l.need){delete c.learn[id];c.kit.push(id);if(slotted(id)&&c.equip[M.typeOf(id)].length<M.types[M.typeOf(id)].slots)c.equip[M.typeOf(id)].push(id)}
   return true;
 }
@@ -369,10 +377,19 @@ function settleBet(c,s,res,add,news,rnd){
   b.offer=!c.revoked&&!plus(c)&&!b.mad&&fights(c)>=2&&rnd()<.4;
 }
 function book(c,seed){
-  const o=offers(c).find(o=>o.id===c.pick);
+  const short=!!c.short?.go&&c.short.opp===c.pick&&shortOpen(c);
+  const o=short?{id:c.pick,title:false,rival:isRival(c,c.pick),short:true}:offers(c).find(o=>o.id===c.pick);
   if(!o||c.bout||c.revoked||needsContract(c)||done(c))return null;
   c.bout={opp:o.id,title:o.title,rival:o.rival,purse:purse(c,o),s:null};if(c.bets.on)c.bout.fix=betPay(c,o);c.bets.offer=false;
-  return M.create(me(c),fighter(o.id,c),o.title?5:3,seed);
+  const you=me(c);
+  if(short)c.bout.short=true;
+  if(canCall(c,o)&&called(c,o.id))c.bout.shot=called(c,o.id);
+  if(c.tape===o.id)c.bout.tape=true;
+  c.shot=c.tape=c.short=c.dilemma=null;
+  const s=M.create(you,fighter(o.id,c),o.title?5:3,seed);
+  // The read is added after the matchup is staged, or the engine would count it as part of his overall and cancel it
+  if(c.bout.tape)s.f[0].hidden={...s.f[0].hidden,iq:Math.min(99,s.f[0].hidden.iq+TAPE_IQ)};
+  return s;
 }
 // New blood. A made fighter you have beaten may walk away, and a new prospect signs. Bosses never leave.
 function turnover(c,opp,res,rnd,news){
@@ -390,6 +407,7 @@ function finish(save,s,corner=0,rnd=Math.random){
   const c=save.career;
   if(!c?.bout||s?.phase!=='over'||s.f[1-corner].id!==c.bout.opp||s.f[corner].id!=='me')return null;
   const {opp,title,rival}=c.bout,deal=c.bout.purse||purse(c,{title}),w=s.result.winner,res=w===corner?0:w==null?2:1,r0=rank(c),o0=rank(c,opp),wasChamp=c.belt;
+  const {shot,short}=c.bout;
   const h=c.h2h[opp]=c.h2h[opp]||[0,0,0];h[res]++;c.rec[res]++;
   // MONEY: the purse first, then the banners
   const pay=[],add=(label,amt,kind)=>{pay.push({label,amt});c.money+=amt;if(kind)c.earned[kind]+=amt};
@@ -404,6 +422,10 @@ function finish(save,s,corner=0,rnd=Math.random){
     if(!wasChamp&&!title&&rank(c)>1){const up=finished?2:1;move('me',Math.max(1,rank(c)-up));if(finished)news.push('A finish gets people talking. You jump the line.')}
     if(title&&!wasChamp){c.belt=true;c.contract=null;c.titles++;c.defenses=0;news.push('New champion!')}
     else if(wasChamp){c.defenses++;c.most=Math.max(c.most||0,c.defenses);news.push('Title defence number '+c.defenses+'.')}
+    if(finished)c.finishes++;
+    if(short&&!wasChamp&&rank(c)>1){move('me',rank(c)-1);news.push('Short notice and you took it. You jump an extra place.')}
+    if(title&&!wasChamp&&!c.beltAge)c.beltAge=21+Math.floor((fights(c)-1)/2);
+    c.bestStreak=Math.max(c.bestStreak,c.streak);
     if(rival)news.push('That one settles a score with '+last(s.f[1-corner].name)+'.');
   }else if(res===1){
     c.streak=0;
@@ -434,6 +456,7 @@ function finish(save,s,corner=0,rnd=Math.random){
   c.skid=res===1?c.skid+1:0;
   if(c.skid>=3&&c.sponsors.length){const y=c.sponsors.pop();news.push(sponsor(y.id).name+' pulls out after three straight losses.')}
   c.hype=clamp(c.hype+(res===0?6+(finished?4:0)+(rival?3:0)+(title?12:0):res===1?-6:1)+Math.min(4,sum(s,corner,'kd')+sum(s,corner,'slams')),0,100);
+  if(shot)c.hype=clamp(c.hype+settleShot(c,s,res,corner,shot,deal.show,add,news),0,100);
   add('Corner and travel',-TRAVEL);
   if(c.contract&&--c.contract.left<1&&c.belt)news.push('Your championship contract is up. Time to negotiate.');
   if(!c.belt)c.contract=null;
@@ -455,8 +478,210 @@ function finish(save,s,corner=0,rnd=Math.random){
    if(left(c)===3)news.push('Three fights left before retirement. Make them count.');if(left(c)===1)news.push('One more. This is the last walk to the cage.')}
   if(fights(c)===CALLOUT&&locked(c,FIRST)&&!c.h2h[FIRST]){const f=template(FIRST);news.push(`BOSS FIGHT: ${M.billed?M.billed(f):f.name} is calling you out. “You skipped your homework. See me in the cage.”`)}
   if(offersNow(c)&&!c.h2h[LAST]){const f=template(LAST);news.push(`BOSS FIGHT: ${M.billed?M.billed(f):f.name} is the last man between you and the belt. “You asked for the manager.”`)}
+  newInjury(c,s,res,corner,rnd,news);
   c.extra=res===0&&rival?1:0;c.bout=null;c.did=[];c.camp=gym(c.gym).sessions+c.extra;c.pick=offers(c)[0]?.id||null;
+  c.shot=c.tape=c.dilemma=c.short=c.guest=null;between(c,rnd);
   return {res,news,pay,total:pay.reduce((t,p)=>t+p.amt,0),from:r0,to:rank(c),title};
 }
-M.career={BOOKIE,BETS,betPay,takeBet,passBet,heat,UNLOCKS:[...BOSSES,BOOKIE],LAST,NEAR,FIRST,CALLOUT,tuned,PLUS_CHAMP,plusOpen,LIMIT,PRIME,EARLY,fights,age,left,done,retire,perks,coachLevel,advice,coached,STARTERS,BOSSES,SIZE,isOpen,skinOf,locked,normalize,start,playable,STYLES,offers,fighter,me,train,preview,lessons,learn,equip,sigMoves,sigOpen,setSig,SIG_WINS,book,finish,rank,rankName,isRival,drills,gyms,gym,gymCost,changeGym,sponsors,sponsor,sponsorPay,sponsorOffers,signSponsor,dropSponsor,SPONSOR_SLOTS,SPONSOR_FIGHTS,contracts,signContract,needsContract,purse,template,gain,SESSIONS,MOVE_SESSIONS,TRAVEL,cap,outlook,cleanName};
+// ---------------------------------------------------------------------------------------------------------------------------
+// CAREER EXTRAS. Everything below is one tap or skipped, so a career stays about an hour.
+const BOSSY=()=>[...BOSSES,BOOKIE];
+// Fields added after v5. Old saves get the empty value.
+const EXTRAS={shot:null,tape:null,dilemma:null,dilAt:0,seen:[],short:null,shortAt:0,guest:null,injury:null,finishes:0,beltAge:null,calls:0,bestStreak:0};
+function extras(c){for(const k in EXTRAS)if(c[k]===undefined)c[k]=Array.isArray(EXTRAS[k])?[]:EXTRAS[k]}
+function tidy(c){
+  extras(c);
+  if(!Array.isArray(c.seen))c.seen=[];
+  if(c.shot&&!(Array.isArray(c.shot)&&SHOTS[c.shot[1]]))c.shot=null;
+  if(c.dilemma&&!dilemmas.some(d=>d.id===c.dilemma))c.dilemma=null;
+  if(c.short&&!c.ladder.includes(c.short.opp))c.short=null;
+  if(c.injury&&!(INJURIES[c.injury.type]&&c.injury.left>0))c.injury=null;
+}
+
+// BOSS ARCS. A boss you meet again brings new words and a bigger purse. Lines: [you lead the series, he leads it, the decider]
+const ARCS={
+  vance:['“I rang the bell once. I can ring it again.”','“Same door, same doorbell. You answered last time.”','“One each. Somebody is getting the last word, and I have been practising mine.”'],
+  brusk:['“Anvils do not move. They wait.”','“You remember the floor. It remembers you.”','“One and one. Heaviest man wins the argument.”'],
+  renn:['“I watched it back. Quietly. Twice.”','“You tapped softly. I liked that. Again?”','“No speeches. Third time.”'],
+  dunmo:['“Tide goes out. Tide comes back.”','“Low tide was the warm-up.”','“Third wave is always the big one.”'],
+  quill:['“Last call was a false alarm. Pull up a chair.”','“Another round? On me. Literally.”','“One each. Closing the tab tonight.”'],
+  callo:['“I redrew the plan. You were in it a lot.”','“Version one worked. You will not like version two.”','“Final draft. No more edits.”'],
+  'p-hale':['“That was regulation. This is overtime.”','“I can do this all night. You looked like you could not.”','“Tied up. Good. Overtime is where I live.”'],
+  'p-ferr':['“The web is bigger this time.”','“You know how it ends if you follow me down.”','“Third lesson. This one is not free either.”'],
+  crab:['“You passed the first test. Nobody said there was only one.”','“Back for extra credit? Good student.”','“One each. This is the final exam, and I wrote it.”'],
+  manager:['“I reviewed your last visit. We can do better.”','“Welcome back. Same table?”','“One and one. Manager’s decision, last one of the night.”'],
+  dom:['“Came back for seconds? So did I.”','“I kept your plate warm.”','“Third course. Somebody is doing the dishes.”'],
+  king:['“Double or nothing, pal. It is in the name.”','“The house won. The house likes you to come back.”','“One each. I would not bet against me. I checked.”'],
+};
+// Meetings so far with this boss, what the next one is called, and what it pays
+function arc(c,id){
+  const h=c.h2h?.[id];if(!h||!BOSSY().includes(id))return null;
+  const n=h[0]+h[1]+h[2];if(!n)return null;
+  const decider=n===2&&h[0]===h[1],l=ARCS[id]||ARCS.crab;
+  return {n,label:n===1?'Rematch':decider?'Trilogy decider':n===2?'Trilogy':'Fight '+(n+1),mult:n===1?1.25:1.5,line:l[decider?2:h[0]>h[1]?0:1]};
+}
+
+// CALL YOUR SHOT, before a boss, title or rival fight. Costs no training. pay: share of the show money.
+const SHOTS={
+  humble:{name:'Stay humble',note:'Small gain, soft landing',hype:2, pay:0,  miss:3,  lose:0,   said:'“He is a good fighter. I will do my best.”'},
+  trash: {name:'Trash talk',  note:'Win or pay for it',     hype:8, pay:.3, miss:-6, lose:.1,  said:'“I have seen better hands on a clock.”'},
+  ko:    {name:'Predict KO',  note:'Big if you finish by KO',hype:12,pay:.6,miss:-5, lose:.15, said:'“He goes to sleep. Set an alarm for him.”'},
+  sub:   {name:'Predict submission',note:'Biggest if he taps',hype:14,pay:.8,miss:-5,lose:.15,said:'“He will tap. I brought him a tissue.”'},
+};
+const canCall=(c,o)=>!!o&&!!(o.boss||o.title||o.rival||arc(c,o.id));
+const called=(c,id)=>c.shot?.[0]===id?c.shot[1]:null;
+function callShot(c,kind){const o=offers(c).find(o=>o.id===c.pick);if(c.bout||!SHOTS[kind]||!canCall(c,o))return false;c.shot=called(c,o.id)===kind?null:[o.id,kind];return true}
+function settleShot(c,s,res,corner,kind,show,add,news){
+  const x=SHOTS[kind],w=res===0,m=s.result.method;
+  if(res===2)return 0;
+  const hit=kind==='ko'?w&&/^T?KO$/.test(m):kind==='sub'?w&&m==='Submission':w;
+  if(hit){c.calls++;if(x.pay)add('You called it',round(show*x.pay));news.push({humble:'Quietly done. People liked that.',trash:'You talked and you backed it up.',ko:'You called the knockout. The clip is everywhere.',sub:'You called the tap. Nobody can believe it.'}[kind]);return x.hype}
+  if(x.lose)add('Eating your words',-round(show*x.lose));
+  news.push(kind==='humble'?'No big words to take back.':w?'You won, but not the way you said. People noticed.':'Those words did not age well.');
+  return x.miss;                                   // humble: a positive number here, it softens the fall
+}
+
+// STUDY THE TAPE. A camp session for one fight of reading this man.
+const TAPE_IQ=10;
+function study(c){if(c.bout||c.camp<1||!c.pick||c.tape===c.pick)return false;c.tape=c.pick;c.camp--;c.did.push('tape');c.short=null;return true}
+// The plan the tape suggests, judged against what he is likely to bring
+function tapePlan(s){
+  const L=M.lean(s,1),v=p=>Object.keys(L).reduce((t,a)=>t+L[a]*M.planGrade(s,0,p,{area:a,tempo:'normal'}),0),best=l=>l.reduce((b,x)=>v(x[1])>v(b[1])?x:b)[0];
+  const area=best(Object.keys(M.areas).map(a=>[a,{area:a,tempo:'normal'}]));
+  return {area,tempo:best(Object.keys(M.tempos).map(t=>[t,{area,tempo:t}])),his:Object.keys(L).reduce((a,b)=>L[b]>L[a]?b:a)};
+}
+const tapePreview=c=>tapePlan(M.create(me(c),fighter(c.pick,c),3,1));
+
+// CUTMAN. Between rounds, only when hurt, one area once.
+const CUT_HURT=65,CUT_HEAL=8;
+const cutZones=s=>s?.phase==='plan'&&s.round>0&&s.cut!==s.round?['head','body','legs'].filter(z=>s.f[0][z]<CUT_HURT):[];
+function cutman(s,z){if(!cutZones(s).includes(z))return false;s.f[0][z]=Math.min(100,s.f[0][z]+CUT_HEAL);s.cut=s.round;return true}
+
+// SHORT NOTICE. Somebody dropped out. No camp, the damage comes with you, more money and a bigger jump.
+const SHORT_PAY=1.6;
+const shortOpen=c=>!c.bout&&!!c.short&&!c.did.length&&!c.belt&&c.ladder.includes(c.short.opp)&&rank(c,c.short.opp)<rank(c);
+const shortPurse=c=>purse(c,{id:c.short.opp,short:true});
+function takeShort(c){if(!shortOpen(c)||needsContract(c)||done(c))return false;c.short.go=true;c.pick=c.short.opp;c.camp=0;return true}
+
+// GUEST PARTNER. A boss you beat this career joins one camp for a fee and teaches a move of his.
+const partnerFee=t=>Math.max(1500,round((M.overall(t)-70)*150));
+function partners(c){
+  return BOSSY().filter(id=>c.h2h[id]?.[0]>0).map(id=>{
+    const t=template(id),move=[...(t.sigs||[]),...(t.kit||[])].find(k=>M.moves[k]?.tech&&!M.moves[k].own&&!M.moves[k].finisher&&!M.retired.includes(k)&&!c.kit.includes(k));
+    if(!move)return null;
+    const fee=partnerFee(t),need=M.subNeed[move];
+    return {id,move,fee,why:c.guest?'One guest a camp':c.camp<1?'No sessions left':need&&c.stats.sub<need?'Needs jiu-jitsu '+need:c.money<fee?'Not enough money':''};
+  }).filter(Boolean);
+}
+function hire(c,id){
+  const p=partners(c).find(p=>p.id===id);if(!p||p.why||c.bout)return false;
+  c.money-=p.fee;c.camp--;c.did.push('guest');c.guest=id;c.short=null;delete c.learn[p.move];c.kit.push(p.move);
+  const t=M.typeOf(p.move);if(slotted(p.move)&&c.equip[t].length<M.types[t].slots)c.equip[t].push(p.move);
+  return true;
+}
+
+// INJURIES. Rare and mild. Pay the doctor, or fight with it: it heals by itself after two fights.
+const INJURIES={
+  cut: {name:'Cut over the eye',note:'You start fights with your head at 88%.'},
+  hand:{name:'Bad hand',note:'Punch power is down 6 until it heals.'},
+};
+const healCost=c=>Math.max(150,round(basePurse(c).show*.3));
+function healInjury(c){if(c.bout||!c.injury||c.money<healCost(c))return false;c.money-=healCost(c);c.injury=null;return true}
+function newInjury(c,s,res,corner,rnd,news){
+  if(c.injury){if(--c.injury.left<1){news.push(INJURIES[c.injury.type].name+': healed up.');c.injury=null}return}
+  const f=s.f[corner],r=rnd();
+  const type=f.head<55&&r<.2?'cut':r>.97?'hand':null;
+  if(type){c.injury={type,left:2};news.push('Injury: '+INJURIES[type].name.toLowerCase()+'. See the Fight tab.')}
+}
+
+// DILEMMAS. Now and then a friend needs an answer between fights. Every choice gives something and takes something.
+const bump=(c,k,n)=>{c.stats[k]=Math.max(35,n>0?Math.max(c.stats[k],Math.min(cap(c,k),c.stats[k]+n)):c.stats[k]+n)};
+const mind=(c,n)=>{c.hidden.iq=Math.min(99,c.hidden.iq+n)};
+const hurtBy=(c,z,n)=>{c.wear[z]=clamp(c.wear[z]+n,0,35)};
+const hyped=(c,n)=>{c.hype=clamp(c.hype+n,0,100)};
+const stake=c=>Math.max(200,round(basePurse(c).show*.35));
+const session=c=>c.camp>0;
+const skipSession=c=>{c.camp--;c.did.push('life')};
+const money$=n=>'$'+n.toLocaleString('en-US');
+const opt=(label,gain,cost,run,need)=>({label,gain,cost,run,need});
+const dilemmas=[
+ {id:'spar',who:'crab',title:'Crab wants rounds',text:'“Full speed. Friendly. Mostly friendly.”',
+  a:opt('Spar him','Punch power +2, defense +2','Head damage',c=>{bump(c,'ppw',2);bump(c,'def',2);hurtBy(c,'head',14)}),
+  b:opt('Just hold pads','Kick power +1','A camp session',c=>{bump(c,'kpw',1);skipSession(c)},session)},
+ {id:'quiz',who:'crab',title:'Crab’s pop quiz',text:'“It is tonight. It counts. Bring a pencil.”',
+  a:opt('Study all night','Fight IQ +6','Cardio -2',c=>{mind(c,6);bump(c,'car',-2)}),
+  b:opt('Get a tutor','Fight IQ +4',c=>money$(stake(c)),c=>{mind(c,4);c.money-=stake(c)},c=>c.money>=stake(c))},
+ {id:'shift',who:'manager',title:'Christian is short a server',text:'“One dinner shift. The tips are yours.”',
+  a:opt('Tie on an apron',c=>money$(stake(c))+' in tips','A camp session',c=>{c.money+=stake(c);skipSession(c)},session),
+  b:opt('Work the double',c=>money$(stake(c)*2)+' in tips','Leg damage and cardio -1',c=>{c.money+=stake(c)*2;hurtBy(c,'legs',10);bump(c,'car',-1)})},
+ {id:'meal',who:'manager',title:'Staff meal at Christian’s',text:'“Sit. Eat. You look like a before picture.”',
+  a:opt('Eat everything','Heals damage, chin +1','Kick speed -1',c=>{for(const z in c.wear)c.wear[z]=Math.max(0,c.wear[z]-15);bump(c,'chin',1);bump(c,'ksp',-1)}),
+  b:opt('Roll with him after','Jiu-jitsu +3','Body damage',c=>{bump(c,'sub',3);hurtBy(c,'body',10)})},
+ {id:'dinner',who:'dom',title:'Dom cooked',text:'“There is a lot of it. There is always a lot of it.”',
+  a:opt('Have thirds','Chin +3','Punch and kick speed -1',c=>{bump(c,'chin',3);bump(c,'psp',-1);bump(c,'ksp',-1)}),
+  b:opt('Help deliver it','Cardio +3','Leg damage',c=>{bump(c,'car',3);hurtBy(c,'legs',12)})},
+ {id:'slams',who:'dom',title:'Dom wants a partner',text:'“I need somebody to slam. You seem available.”',
+  a:opt('Be the dummy','Takedown defense +3','Body damage',c=>{bump(c,'tdd',3);hurtBy(c,'body',14)}),
+  b:opt('Slam him back','Shot power +3','Head damage and a camp session',c=>{bump(c,'tpw',3);hurtBy(c,'head',6);skipSession(c)},session)},
+ {id:'promo',who:'king',title:'Josh has a promo idea',text:'“Me, you, a camera and a very large novelty check.”',
+  a:opt('Film it','Hype +10','A camp session',c=>{hyped(c,10);skipSession(c)},session),
+  b:opt('Pay for the good camera','Hype +14',c=>money$(stake(c)),c=>{hyped(c,14);c.money-=stake(c)},c=>c.money>=stake(c))},
+ {id:'cards',who:'king',title:'Josh’s card night',text:'“Friendly game. I only shuffle a little.”',
+  a:opt('Buy in','Win or lose '+'on the night',c=>'Risks '+money$(stake(c)),(c,rnd)=>{const n=stake(c);if(rnd()<.5){c.money+=n;return 'You cleaned him out: '+money$(n)+'.'}c.money=Math.max(0,c.money-n);return 'He shuffled a little. You are down '+money$(n)+'.'},c=>c.money>=stake(c)),
+  b:opt('Just watch and learn','Fight IQ +3','Hype -3',c=>{mind(c,3);hyped(c,-3)})},
+ {id:'road',who:'crab',title:'Road trip to Kentucky',text:'“Come see the gym. I will drive. You will pay for gas.”',
+  a:opt('Go','Defense +3',c=>money$(stake(c))+' and a camp session',c=>{bump(c,'def',3);c.money-=stake(c);skipSession(c)},c=>session(c)&&c.money>=stake(c)),
+  b:opt('Video lesson','Fight IQ +3','Hand speed -1',c=>{mind(c,3);bump(c,'psp',-1)})},
+ {id:'karaoke',who:'dom',title:'Dom picked a duet',text:'“You are singing the high part.”',
+  a:opt('Sing it','Hype +8','Cardio -1',c=>{hyped(c,8);bump(c,'car',-1)}),
+  b:opt('Hit the road work instead','Cardio +2','Hype -4',c=>{bump(c,'car',2);hyped(c,-4)})},
+];
+const FRIEND={crab:'Crab',manager:'Christian',dom:'Dom',king:'Josh'};
+const dilemma=c=>!c.bout&&dilemmas.find(d=>d.id===c.dilemma)||null;
+const say$=(v,c)=>typeof v==='function'?v(c):v;
+const choices=c=>{const d=dilemma(c);return d?['a','b'].map(k=>({id:k,label:d[k].label,gain:say$(d[k].gain,c),cost:say$(d[k].cost,c),ok:!d[k].need||d[k].need(c)})):[]};
+function decide(c,k,rnd=Math.random){
+  const d=dilemma(c);if(!d)return null;
+  if(k==='pass'){c.dilemma=null;return 'Not this time.'}
+  const o=d[k];if(!o?.run||o.need&&!o.need(c))return null;
+  const said=o.run(c,rnd);c.dilemma=null;c.short=c.did.length?null:c.short;
+  return said||`${o.label}: ${say$(o.gain,c)}. It cost you: ${say$(o.cost,c).toLowerCase()}.`;
+}
+// After a fight: at most one of a dilemma or a short-notice call
+function between(c,rnd){
+  const n=fights(c);
+  if(c.revoked||left(c)<1)return;
+  if(n>=3&&n-c.dilAt>=4&&rnd()<.45){
+    let pool=dilemmas.filter(d=>!c.seen.includes(d.id));if(!pool.length){c.seen=[];pool=dilemmas}
+    const d=pool[Math.floor(rnd()*pool.length)];c.dilemma=d.id;c.seen.push(d.id);c.dilAt=n;return;
+  }
+  const r=rank(c);
+  if(n>=4&&!c.belt&&r>2&&n-c.shortAt>=6&&rnd()<.25){
+    const up=c.ladder.slice(Math.max(1,r-4),r).filter(id=>c.pool[id]);
+    if(up.length){c.short={opp:up[Math.floor(rnd()*up.length)]};c.shortAt=n}
+  }
+}
+
+// LEGACY. The card at the end of a career, with something to send to friends.
+function legacy(c){
+  const [w,l,d]=c.rec,n=w+l+d,beat=BOSSY().filter(id=>c.h2h[id]?.[0]>0).length,def=c.most||0,feats=[];
+  if(c.titles&&c.beltAge&&c.beltAge<=27)feats.push('Champion young, at '+c.beltAge);
+  if(c.beatDom)feats.push('Beat Dom');
+  if(def>=3)feats.push(def+' title defenses');
+  if(n>=EARLY&&!l)feats.push('Never lost');
+  if(n>=EARLY&&!c.bets?.taken)feats.push('Never took a dive');
+  if(c.finishes>=10)feats.push(c.finishes+' finishes');
+  if(c.calls>=3)feats.push('Called the shot '+c.calls+' times');
+  if(c.bestStreak>=8)feats.push(c.bestStreak+' wins in a row');
+  if(beat>=8)feats.push('Boss collector');
+  const score=(n?w/n*30:0)+Math.min(25,w)+(c.titles?15:0)+Math.min(12,def*3)+Math.min(16,beat*2)+(c.beatDom?8:0);
+  const grade=c.revoked?'F':score>=85?'S':score>=68?'A':score>=50?'B':score>=32?'C':'D';
+  const name=M.billed?M.billed(c.me):c.me.name,record=w+'-'+l+(d?'-'+d:''),title=c.titles?(c.titles>1?c.titles+'-time champion':'Champion')+(def?', '+def+' defense'+(def>1?'s':''):''):'Never held the belt';
+  const end=c.revoked?'Banned for taking bets':'Retired at '+age(c);
+  const text=`BonMMA career: ${name}\nGrade ${grade}. ${record}. ${title}.\nBosses beaten: ${beat}. ${end}.${feats.length?'\nFeats: '+feats.join(', ')+'.':''}\nThink you can do better?`;
+  return {name,grade,record,title,end,beat,feats,text};
+}
+M.careerExtras={EXTRAS,SHOTS,INJURIES,ARCS,TAPE_IQ,CUT_HURT,CUT_HEAL,SHORT_PAY,dilemmas,FRIEND,arc,canCall,called,callShot,study,tapePlan,tapePreview,cutZones,cutman,shortOpen,shortPurse,takeShort,partners,hire,healCost,healInjury,dilemma,choices,decide,between,legacy};
+
+M.career={...M.careerExtras,BOOKIE,BETS,betPay,takeBet,passBet,heat,UNLOCKS:[...BOSSES,BOOKIE],LAST,NEAR,FIRST,CALLOUT,tuned,PLUS_CHAMP,plusOpen,LIMIT,PRIME,EARLY,fights,age,left,done,retire,perks,coachLevel,advice,coached,STARTERS,BOSSES,SIZE,isOpen,skinOf,locked,normalize,start,playable,STYLES,offers,fighter,me,train,preview,lessons,learn,equip,sigMoves,sigOpen,setSig,SIG_WINS,book,finish,rank,rankName,isRival,drills,gyms,gym,gymCost,changeGym,sponsors,sponsor,sponsorPay,sponsorOffers,signSponsor,dropSponsor,SPONSOR_SLOTS,SPONSOR_FIGHTS,contracts,signContract,needsContract,purse,template,gain,SESSIONS,MOVE_SESSIONS,TRAVEL,cap,outlook,cleanName};
 }

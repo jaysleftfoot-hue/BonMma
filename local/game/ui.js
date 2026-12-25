@@ -166,7 +166,7 @@ function buttons(){
      <div class="row"><button id="pause">${paused?'Resume':'Pause'}</button><button id="horn">Skip to horn</button></div>${fixed()}`;return}
   const read=M.lean(s,1),fit=a=>{const v=M.fit(s,0,a);return v>5?'Your edge':v<-5?'Their edge':'Even'};
   const pt=planAdvice();
-  el.innerHTML=`<p class="opt">Where do you want round ${s.round+1}?</p>${pt?says(`“${{feet:'Keep it standing',clinch:'Tie him up',ground:'Take him down'}[pt.area]}, ${{safe:'and save your gas',normal:'nice and steady',push:'and go get him'}[pt.tempo]}.”`):''}
+  el.innerHTML=cornerWork(s)+`<p class="opt">Where do you want round ${s.round+1}?</p>${pt?says(`“${{feet:'Keep it standing',clinch:'Tie him up',ground:'Take him down'}[pt.area]}, ${{safe:'and save your gas',normal:'nice and steady',push:'and go get him'}[pt.tempo]}.”`):''}
    <div class="three">${Object.entries(M.areas).map(([k,a])=>`<button class="area" id="a-${k}" data-area="${k}" aria-pressed="${P.area===k}">${a.name}<small>beats ${a.beats}</small><small>${fit(k)}</small></button>`).join('')}</div>
    <div id="read">${Object.keys(M.areas).map(k=>`<div>${last(s.f[1])} ${Math.round(read[k]*100)}%<i><u style="width:${read[k]*100}%"></u></i></div>`).join('')}</div>
    <div class="three t3">${Object.entries(M.tempos).map(([k,t])=>`<button class="tempo" id="t-${k}" data-tempo="${k}" aria-pressed="${P.tempo===k}">${t.name}</button>`).join('')}</div>
@@ -213,6 +213,15 @@ function planAdvice(){
     planTip={s,round:s.round,area:corner(Object.keys(M.areas).map(a=>[a,v({area:a,tempo:'normal'})])),tempo:corner(Object.keys(M.tempos).map(t=>[t,v({area:'feet',tempo:t})]))};
   }
   return planTip;
+}
+// Your corner between rounds: the cutman when you are hurt, the tape if you studied it
+function cornerWork(s){
+  if(G.mode!=='career'||!save.career?.bout)return '';
+  const C=M.career,zones=C.cutZones(s);let h='';
+  if(zones.length)h+=`<p class="edge">Cutman: what gets the ice? <small>(optional)</small></p><div class="three">${zones.map(z=>`<button class="cut" id="cut-${z}" data-cut="${z}">${z[0].toUpperCase()+z.slice(1)}<small>${Math.round(s.f[0][z])}% +${C.CUT_HEAL}</small></button>`).join('')}</div>`;
+  else if(s.round&&s.cut===s.round)h+='<p class="edge">The cutman did what he could.</p>';
+  if(save.career.bout.tape){const p=C.tapePlan(s);h+=`<p class="coach">Tape says: ${M.areas[p.area].name.toLowerCase()}, ${M.tempos[p.tempo].name.toLowerCase()}. Watch for ${{feet:'him to stay standing',clinch:'the clinch',ground:'the takedown'}[p.his]}.</p>`}
+  return h;
 }
 const says=t=>`<p class="coach">Coach ${esc(last(mine().coach))}: ${t}</p>`;
 // Put a decision in front of the player. Resolves with an option id, or null when the clock runs out.
@@ -353,6 +362,7 @@ document.addEventListener('click',e=>{
     store();menu()}
   else if(b.id==='pickme'||b.id==='pickopp'){G.slot=b.id==='pickopp'?'opp':'me';G.setup='roster';menu()}
   else if(d.call)answer?.(d.call);
+  else if(d.cut){if(M.career.cutman(G.s,d.cut)){keep();hud();buttons()}}
   else if(b.id==='instinct')answer?.(null);
   else if(b.id==='dive'){G.s.fall=0;b.remove();answer?.(null)}
   else if(d.area||d.tempo){

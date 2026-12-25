@@ -8,6 +8,24 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 
 **Current focus (from Alex): career mode.** It is on and playable. See `CAREER-PLAN.md`.
 
+## New: career mode extras (from Alex, 25 December)
+
+All use existing art. Rules are under `CAREER EXTRAS` in `local/game/career.js`, tests in `ringside/featurestest.cjs`. Old saves load, and a career is still 26 fights.
+
+- Legacy card at the end of a career (grade, feats, copy to send friends).
+- Call your shot before boss, title and rival fights. Boss rematches and trilogy deciders have new lines and bigger purses.
+- Dilemmas from Crab, Christian, Dom and Josh. Short-notice fights. Guest training partners (beaten bosses).
+- Study the tape, cutman between rounds, and two mild injuries (cut, bad hand).
+- New CSS hooks: `.legacy`, `.dilemma`, `.short`, `.injury`, `.arc`, `.shots`, `.cut`.
+
+**Art wishes** (nothing is blocked on these):
+
+- A cut over the eye and a taped hand on the player's fighter while injured.
+- A cutman with an ice pack for the round break.
+- A small picture for each dilemma (today it is the friend's portrait): kitchen apron shift, Dom's dinner, Crab's quiz, Josh's card table, karaoke.
+- A short-notice phone call card and a frame for the legacy card with a grade stamp.
+- Newspaper and belt scenes for the legacy card were left out until there is art for them.
+
 ## New: Josh "Short King" King, bookie first, fighter later (from Alex, 25 December, 02:17)
 
 - **Normal careers:** he is not a fighter. He calls now and then and pays the player to lose (`BETS` in `career.js`). Each bet taken fills one of five bars at the commission. Five bars: contract revoked, the career is over and starts from nothing. Going down in round one counts twice. Winning anyway makes him angry.
@@ -279,3 +297,6 @@ The menu is now three columns with a You / Opponent switch. Dom keeps his portra
 - Your six submissions and AI weighting are kept as you set them.
 - Parry numbers are in `parry` in `data.js`.
 - Played on autopilot, careers that win the belt take about 36 fights, and about 28 with good decisions.
+
+## Josh and Christian faces (25 Dec)
+They shared one base face. Each now has his own `face` rows in ringside/looks.js, drawn from Alex's pictures (pictures not in the repo).
