@@ -186,6 +186,7 @@ function knockoutShot(x,w,f,ex,beat,ms,bg){
  }
  x.restore()
 }
+const matClip=k=>/guard$|side$|mount$|back$|^(upelbow|rain|turnin|bridge|sweep)$/.test(k)&&!/^getup|^standup|(out|in)side$|(pull|lean)-?back$/.test(k)
 function exchange(menu,v,acts,t){
  if(menu){
   if(mode!=='motion')return
@@ -231,6 +232,12 @@ function exchange(menu,v,acts,t){
  return [k,lead,reduce?kind==='miss'?0:kind==='move'||k==='down'?40:16:j,avoid]
 }
 function playExchange(x,w,f,[k,who,j,avoid],menu){
+ if(physical(f)&&M.looks.bank.moves['exchange/'+k]?.frames){
+  const key='exchange/'+k,mat=matClip(k),y=73-2*(mat?1:/^(standup|getup)/.test(k)?Math.max(0,1-j/40*1.7):k==='down'?Math.max(0,j/20-1):0)
+  const rows=clipRows(f,key,j,who,{avoid}),t=tracks[k][j]
+  for(const r of rows)r.cell=c=>rigs.paint(c,f[r.i],r.i,key,avoid&&!r.lead?0:j,r.lead?'lead':'partner','body',sheet(skinOf(f[r.i])+r.i),r.lead?t[0]:avoid?tracks[k][0][2]:t[2])
+  return bodies(x,w,f,key,j,rows,y,{menu})
+ }
  let [a,ax,b,bx,z,rev]=tracks[k][j]
  if(avoid){b=tracks[k][0][2];bx+=avoid}
  const actors=[[b,bx,1-who],[a,ax,who]]

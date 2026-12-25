@@ -122,11 +122,28 @@ function portrait(id){
  }
  return faces.get(id)
 }
+// A head at any angle, sampled pixel by pixel so it never blurs
+const tilts=new Map()
+function turned(ctx,C,[x,y],deg,out){
+ const key=[Object.keys(cast).find(k=>cast[k]===C),deg,out].join()
+ if(!tilts.has(key)){
+  const a=canvas(48,48),o=canvas(48,48),q=a.getContext('2d'),z=o.getContext('2d'),r=deg*Math.PI/180,c=Math.cos(r),s=Math.sin(r)
+  head(q,C,[24,24],'stand');if(out){q.fillStyle=C.k;q.fillRect(25,24,3,1)}
+  const src=q.getImageData(0,0,48,48),to=z.createImageData(48,48)
+  for(let v=0;v<48;v++)for(let u=0;u<48;u++){const i=Math.round(c*(u-24)+s*(v-24))+24,j=Math.round(-s*(u-24)+c*(v-24))+24;if(i<0||j<0||i>47||j>47)continue;for(let k=0;k<4;k++)to.data[(v*48+u)*4+k]=src.data[(j*48+i)*4+k]}
+  z.putImageData(to,0,0);if(tilts.size>400)tilts.clear();tilts.set(key,o)
+ }
+ ctx.drawImage(tilts.get(key),x-24,y-24)
+}
+// Dom's own sheets swap his shorts with the corner, so his skeleton does too
+const domIn=[{r:'#821835',g:'#e92641'},{r:'#143578',g:'#217ddd'}].map(c=>({...cast.dom,...c}))
+const live=(f,corner,row)=>available(f)?render(who(f.id)==='dom'?domIn[corner]:cast[who(f.id)],row,corner,MMA.rigs.heavy(f)):null
 // Tapered pixel brushes. Draw the silhouette first, then the shaded centres.
-function render(C,[p,mode,part],blue,heavy){
+// tilt turns the head in 15 degree steps. lying: a limp body draws like one on the mat
+function render(C,[p,mode,part,tilt=0,lying=null],blue,heavy){
  const cv=canvas(72,64),ctx=cv.getContext('2d')
  const pt=([x,y])=>[36+Math.round(x),58+Math.round(y)]
- const H=pt(p.h),P=pt(p.p),N=pt(p.n),flat=['bottom','flat','out'].includes(mode)
+ const H=pt(p.h),P=pt(p.p),N=pt(p.n),flat=lying??['bottom','flat','out'].includes(mode)
  const S=plus(N,0,flat?0:2),sleeve=C.detail==='rash',near='smth',far='dsmt'
  const [bulk,emblem]=build[C.frame||C.cut] // made fighters roll their frame apart from their hair
  const gloves=blue?{r:'#163486',g:'#2375ef',l:'#68dfff'}:{r:'#8c1231',g:'#ee203b',l:'#ff7361'}
@@ -138,9 +155,11 @@ function render(C,[p,mode,part],blue,heavy){
    for(let v=-Math.floor(w);v<=w;v++){
     const u=Math.floor(Math.sqrt(w*w-v*v))
     if(rim){ctx.fillStyle=C.k;ctx.fillRect(x-u,y+v,2*u+1,1);continue}
-    for(let j=-u;j<=u;j++){
-     const f=(v-.43*j)/w
-     ctx.fillStyle=C[pal[f>.64?0:f>.18?1:f>-.57?2:3]];ctx.fillRect(x+j,y+v,1,1)
+    for(let j=-u,from=-u,was=-1;j<=u+1;j++){              // one rectangle per run of the same shade
+     const f=(v-.43*j)/w,c=j>u?-1:f>.64?0:f>.18?1:f>-.57?2:3
+     if(c===was)continue
+     if(was>=0){ctx.fillStyle=C[pal[was]];ctx.fillRect(x+from,y+v,j-from,1)}
+     from=j;was=c
     }
    }
   }
@@ -181,7 +200,8 @@ function render(C,[p,mode,part],blue,heavy){
  if(!flat)mark(plus(S,-3,-1),sleeve?'......... ..c...c.. ...c.c... ..ccccc.. .c.ccc.c. ..c...c..':'ttthhttth tmttttttt smmmmsmmm ssmtmstmt .smtmstt. .ssmmsmm.')
  leg(false)
  if(!flat)stamp(ctx,{...C,...gloves},plus(P,-5,-3),'kkkkkkkkkkk krrgggglllk kkkkwwwkkkk .rrggrgggr.')
- head(ctx,C,H,mode,H[0]>N[0]);arm(false)
+ if(tilt||mode==='free')turned(ctx,C,H,tilt,mode==='free');else head(ctx,C,H,mode,H[0]>N[0])
+ arm(false)
  return cv
 }
 // A made fighter brings his own look (local/game/maker.js). Learn it the first time he shows up
@@ -322,6 +342,6 @@ function ceremony(ctx,fighters,winner,frame,bg){
  ctx.fillText('REF · CODY',152,169)
  ctx.restore()
 }
-return {cast,portrait,sprite,transition,available,wear,meet,bank,ceremony}
+return {cast,portrait,sprite,transition,live,available,wear,meet,bank,ceremony}
 })()
 

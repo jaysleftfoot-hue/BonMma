@@ -39,7 +39,9 @@ function createBonRig(skins, fallback) {
   if(z>=0)result.push(layer(result[0].role,z,result[0].offset))
   return result
  }
- return {sample,register,remove:id=>profiles.delete(id),skin,heavy:f=>skins[skin(f)].heavy,paint}
+ // Bespoke career art keeps its own frames
+ const custom=(f,key)=>!!profile(f).moves?.[key]
+ return {sample,register,custom,remove:id=>profiles.delete(id),skin,heavy:f=>skins[skin(f)].heavy,paint}
 }
 if(typeof module!=='undefined'&&module.exports)module.exports=createBonRig
 

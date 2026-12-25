@@ -56,6 +56,10 @@ function displaySub(ctx,w,f,item,bg){
   ctx.drawImage(scan,step*192,idx*136,192,136,-width/2,-width*68/192,width,width*136/192)
   ctx.restore()
  }else{
+  if(physical(f)&&M.looks.bank.moves['sub/'+key]?.frames){
+   const rows=clipRows(f,'sub/'+key,j,top);if(key==='rnc'){rows.reverse();rows[0].over=rows[1].over;delete rows[1].over}
+   bodies(ctx,w,f,'sub/'+key,j,rows,71,{menu:film})
+  }else{
   const [p,ax,r,bx,z]=s.frames[j],actors=[[r,bx,1-top],[p,ax,top]]
   if(key==='rnc')actors.reverse()
   actors.push([z,...actors[0].slice(1)])
@@ -69,7 +73,7 @@ function displaySub(ctx,w,f,item,bg){
    if(sheet.naturalWidth)rigs.paint(ctx,f[i],i,'sub/'+key,j,i===top?'lead':'partner',id===z?'overlay':'body',sheet,cell,cols)
    ctx.restore()
   }
-  ctx.restore()
+  ctx.restore()}
   ctx.fillStyle='#080d17';ctx.fillRect(0,0,w,13)
   ctx.drawImage(bg,0,4,180,10,0,0,w,7)
  }

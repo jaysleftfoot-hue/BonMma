@@ -53,7 +53,11 @@ function grabScene(menu,v,acts,t){
  if(action==='breakoff')return ['tieup',who,24-step]
  if(holds[action])return [action,who,step]
 }
-function renderGrip(x,w,f,[clip,who,j]){
+function renderGrip(x,w,f,[clip,who,j],menu){
+ if(physical(f)&&M.looks.bank.moves['grab/'+clip]?.frames){
+  const floor=['hold','pin','neck','pass','mount','takeback'].includes(clip)?1:['trip','takedown'].includes(clip)?Math.max(0,(j-12)/12):0,rows=clipRows(f,'grab/'+clip,j,who)
+  return bodies(x,w,f,'grab/'+clip,j,rows,74-3*floor,{menu})
+ }
  let [first,ax,second,bx,overlay]=holds[clip][j]
  const ground=['hold','pin','neck','pass','mount','takeback'].includes(clip)
  const mat=ground?1:['trip','takedown'].includes(clip)?Math.max(0,(j-12)/12):0
@@ -105,11 +109,16 @@ function draw(now){
   if(acts.event?.koBeat)knockoutShot(x,w,f,ex,acts.event.koBeat,t/.06,bg);else{x.drawImage(bg,Math.floor(w/2)-90,-2);playExchange(x,w,f,ex,menu)}
  }else if(hold&&f.every(p=>(gripSheets[skinOf(p)]||gripSheets.base).naturalWidth)){
   x.drawImage(bg,Math.floor(w/2)-90,-2)
-  state.actors=null;renderGrip(x,w,f,hold)
+  state.actors=null;renderGrip(x,w,f,hold,menu)
  }else if(!active){
   state.actors=null;original(tmp,f.map(p=>skinOf(p)==='dom'?{...p,id:'dom'}:M.looks.available(p)?p:{...p,id:skinOf(p)}),v,acts,tick);x.drawImage(tmp,Math.floor(w/2)-90,-2)
  }else{
   x.drawImage(bg,Math.floor(w/2)-90,-2)
+  if(n<0&&physical(f)){                                             // standing and waiting: guard, breathing, footwork
+   const rows=[0,1].map(i=>{const q=rigs.heavy(f[i]),at=M.looks.bank.moves['strike/idle'][q?'heavy':'standard'],frame=Math.floor(time*(q?.035:.047)+i*19)%48
+    return {i,id:at[frame%at.length][0],x:i?15:-15,lead:true,cell:c=>rigs.paint(c,f[i],i,'strike/idle',frame,'lead','body',sheet(skinOf(f[i])+'-strike'),clips[Number(q)+''+i+'idle'][frame])}})
+   bodies(x,w,f,'strike/idle',0,rows,74,{menu})
+  }else{
   state.actors=null;const u=n<0?0:Math.max(0,Math.min(1,(t-8)/15,(54-t)/18)),drive=u*u*(3-2*u)
   const walk=0,contact=n<2?25:27
   const elapsed=t-contact
@@ -133,6 +142,7 @@ function draw(now){
     const r=4+elapsed*1.65
     x.fillRect(Math.round(w/2+walk+(a?-1:1)*11+r*Math.cos(j*.785)),Math.round([36,49,62,49,37][n]+r*Math.sin(j*.785)),2,1)
    }
+  }
   }
  }
  x.drawImage(bg,0,14,180,2,0,0,w,12);x.setTransform(1,0,0,1,0,0);x.drawImage(bg,0,4,180,10,0,0,w*2,14)

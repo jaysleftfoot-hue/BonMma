@@ -22,7 +22,7 @@ function html(){
   <h3>Cutscenes</h3><div class="g2">${btn('intro','Bon and Cheese intro')}${btn('card','Ty Ty round card')}</div>
   <div class="g2"><select id="devmethod" aria-label="Result">${METHODS.map(m=>`<option ${m===D.method?'selected':''}>${m}</option>`).join('')}</select>${btn('winner','Winner: '+(D.winner?'blue':'red'))}</div>
   <div class="g3">${btn('out-','Result')}${btn('out-new','And new')}${btn('out-still','And still')}</div>
-  <h3>Fight tools</h3>${btn('bar','Instant win and lose buttons',D.bar)}<p>One round lasts</p><div class="g3">${[60,30,10].map(n=>btn('len-'+n,n+' sec',M.ROUND_REAL===n*1000)).join('')}</div>
+  <h3>Fight tools</h3><div class="g2">${btn('bar','Instant win buttons',D.bar)}${btn('phys','Body physics',M.physics!==false)}</div><p>One round lasts</p><div class="g3">${[60,30,10].map(n=>btn('len-'+n,n+' sec',M.ROUND_REAL===n*1000)).join('')}</div>
   <h3>Career</h3>${c?`<p>${T.esc(M.billed(c.me))}, ${C.rankName(r)}, ${T.cash(c.money)}, overall ${M.overall(C.me(c))}${busy?'. Finish the open fight first to change rank.':''}</p>
   <div class="g2">${btn('cash','Add $10,000')}${btn('rate','All ratings +5')}${btn('heal','Heal and refill camp')}${btn('boss','First boss calls me out',null,busy)}${btn('one','Move to #1',null,busy||r===1)}${btn('belt','Give me the belt',null,busy||c.belt)}${btn('goto','Open career')}</div>`:`${btn('newcareer','Start a test career')}`}
   <h3>Save</h3><div class="g2">${btn('restore','Restore my real save',null,!read(BACK))}${btn('wipe',D.wipe?'Tap again to erase':'Erase everything')}</div>
@@ -45,6 +45,7 @@ function act(a){
   if(a==='intro'){forced(()=>M.intro(bout()));return}
   if(a==='winner')D.winner=1-D.winner;
   if(a.startsWith('out-')){const s=bout();s.result={winner:/draw/.test(D.method)?null:D.winner,method:D.method,detail:D.method==='Submission'?'Guillotine':'Cross',round:2,time:94};forced(()=>M.outro(s,a.slice(4)||null,()=>{}));return}
+  if(a==='phys')M.physics=M.physics===false;
   if(a==='bar'){D.bar=!D.bar;bar()}
   if(a.startsWith('len-'))M.ROUND_REAL=a.slice(4)*1000;
   if(a==='newcareer'){guard();const n=M.maker.make({seed:M.maker.seed()});C.start(T.save,{face:M.maker.seed(),name:n.name,nick:n.nick,style:n.style});D.note='Test career started.'}

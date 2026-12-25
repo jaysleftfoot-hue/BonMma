@@ -8,6 +8,18 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 
 **Current focus (from Alex): career mode.** It is on and playable. See `CAREER-PLAN.md`.
 
+## Body physics (from Alex, 24 December, 21:45)
+
+**Fighters are active ragdolls now.** Your clips are still the source of every move. They tell the muscles where to go, and physics decides what happens to the body.
+
+- `ringside/physics.js` is the simulation: 11 weighted joints, bones, gravity, footwork, the fence and the mat. No game rules. `ringside/stage.js` joins it to your clips and draws the result.
+- **Results still come from the ratings.** The engine decides who lands, how hard and who wins. Physics only decides how the bodies react.
+- A strike that lands homes in on where the target is. The hit uses the limb's real direction, the move's damage and the fighter's Power. The man who is hit no longer plays an authored reaction. Knockouts and knockdowns are ragdolls, so no two are the same.
+- **What this means for art:** lead (attacker) clips matter most. Partner reactions are used for misses, blocks, clinch and ground. The contact frame is found automatically: the furthest reach of the striking limb.
+- **Dom's sheets are still used** whenever physics has not moved him. While he is being hit he is drawn from the skeleton, with shorts in his corner's color. Career art registered with `rigs.register` also keeps its frames.
+- `M.physics = false` turns it off (there is a switch in the dev menu). Reduced motion uses the old drawing.
+- `ringside/physicstest.cjs` checks stability, force, falls and recovery.
+
 ## Takedowns you can fight (from Alex, 24 December, 20:40)
 
 **Nobody goes straight to the mat from a shot any more.** A takedown that gets in stops at the hips. Then both fighters answer, and Takedowns against Takedown defense decides it. The numbers are in `shots` in `data.js`, the rules in `contest()` in `engine.js`.
