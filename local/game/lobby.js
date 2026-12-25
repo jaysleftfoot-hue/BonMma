@@ -75,11 +75,12 @@ function enter(i){
  home.hidden=true;app.inert=false;app.classList.toggle('theater',i===2)
  strip.querySelector('strong').textContent=i===2?'DEFENSE REEL':'QUICK FIGHT';
  if(i===1){$('gocareer').click();return}
+ if(i===3){MMA.online.open();return}
  if($('tech')){$('tech').value=i===2?'m-parry-jab':'motion';$('tech').onchange?.()}
  $('menu').scrollTop=0;back.focus({preventScroll:true})
 }
 let selected=0
-const options=['QUICK FIGHT','CAREER','DEFENSE REEL']
+const options=['QUICK FIGHT','CAREER','DEFENSE REEL','PLAY A FRIEND']
 function select(n){
  selected=n
  Array.from(nav.children).forEach((b,i)=>{
@@ -87,7 +88,8 @@ function select(n){
   const palettes=[
    ['#ffb89b','#ff6555','#df3437','#b61c35','#731933','#3f0d24'],
    ['#fff7b2','#ffdf59','#ffbd30','#f69419','#b75214','#6a291b'],
-   ['#acf6ff','#45cfff','#1395e9','#1564c7','#133677','#101f4b']
+   ['#acf6ff','#45cfff','#1395e9','#1564c7','#133677','#101f4b'],
+   ['#d9ffc2','#7df07a','#2fb96a','#1b8a58','#125443','#0b2b2c']
   ]
   const [light,shine,top,mid,edge,base]=palettes[i]
   b.dataset.lit=String(a);b.style.setProperty('--glow',top+'65')
@@ -107,7 +109,8 @@ function select(n){
   const icons=[
    ['..#####..','.#.#.#.#.','.#######.','.#######.','##.#####.','########.','.######..','..####...','..####...'],
    ['#########','#.#####.#','#.#####.#','.#######.','..#####..','....#....','....#....','...###...','..#####..'],
-   ['....#....','..#####..','#########','#..###..#','#...#...#','.##...##.','.###.###.','..#####..','...###...','....#....']
+   ['....#....','..#####..','#########','#..###..#','#...#...#','.##...##.','.###.###.','..#####..','...###...','....#....'],
+   ['.##...##.','####.####','####.####','.##...##.','.........','####.####','####.####','####.####','####.####']
   ]
   for(const shadow of [1,0]){
    const ink=shadow?base:i===1?'#31182a':'#fffae7'
@@ -122,11 +125,11 @@ options.forEach((s,i)=>{
  b.innerHTML='<canvas width="208" height="30" aria-hidden="true"></canvas>'
  b.onfocus=b.onpointerenter=()=>select(i);b.onclick=()=>enter(i);nav.append(b)
 })
-back.onclick=open
+back.onclick=MMA.lobby=open
 document.addEventListener('keydown',e=>{
  if(home.hidden){if(e.key==='Escape'&&T.G.screen==='menu'&&!app.classList.contains('focus')&&e.target.tagName!=='SELECT')open();return}
  if(['ArrowDown','ArrowUp','Enter',' '].includes(e.key)){
-  e.preventDefault();if(e.key.startsWith('Arrow'))nav.children[(selected+(e.key==='ArrowUp'?2:1))%3].focus()
+  e.preventDefault();if(e.key.startsWith('Arrow'))nav.children[(selected+(e.key==='ArrowUp'?3:1))%4].focus()
   else if(!e.repeat)enter(selected)
  }
 })

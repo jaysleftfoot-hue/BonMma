@@ -273,7 +273,7 @@ function step(s,mv0,mv1){
   // Both answers are in. Settle the takedown
   function contest(T){
     const i=T.by,a=s.f[i],d=s.f[1-i],m=M.moves[T.id],[A,D]=[T.call[i],T.call[1-i]],atk=M.shots.attack[A],def=M.shots.defend[D],from=s.pos;
-    for(const k of [i,1-i])credit(s.f[k],shotGrade(s,k,T.call[k]),T.manual&&!k?1:M.decide.auto);
+    for(const k of [i,1-i])credit(s.f[k],shotGrade(s,k,T.call[k]),T.manual?.[k]?1:M.decide.auto);
     const p=shotOdds(s,A,D),x=i;s.shot=null;s.stall=0;tire(i,atk.cost);tire(1-i,def.cost);
     const stop=from==='clinch'?'trip':'takedown',edge=hips(d,{tdd:1})-shove(a);
     // One struggle. won: 0 he ran straight through him, 1 he only just got there. lost: the same for the man defending
@@ -429,7 +429,7 @@ function startRound(s,p0,p1){
   });
   [p0,p1].forEach((p,i)=>credit(s.f[i],planGrade(s,i,p,i?p0:p1),1));
   s.cue=[null,null];s.asked=[{},{}];s.lastAsk=[-9,-9];s.asks=[{all:0,small:0},{all:0,small:0}];s.n=0;setEdge(s);
-  s.mat=null;s.g=null;s.shot=null;s.clock=R.roundSecs;s.pos='range';s.top=null;s.sub=null;s.stall=0;s.phase='fight';
+  s.mat=null;delete s.mats;s.g=null;s.shot=null;s.clock=R.roundSecs;s.pos='range';s.top=null;s.sub=null;s.stall=0;s.phase='fight';
   const n=i=>s.f[i].name.split(' ').pop(),w=s.edge;
   return w==null?M.openers.same[p0.area]:M.openers[s.f[w].plan.area].replaceAll('{a}',n(w)).replaceAll('{d}',n(1-w));
 }
@@ -459,13 +459,15 @@ function shotGrade(s,i,pick){
   return clamp(((v.find(q=>q[0]===pick)?.[1]??mean)-mean)/.13,-1,1);
 }
 // The question for the player, shaped like the ground prompts. Null when he has answered enough this round
-function shotPrompt(s){
-  if(!s.shot||(s.asks[0].shots||0)>=M.shots.asks)return null;
-  const at=s.shot.by===0,T=at?M.shots.attack:M.shots.defend,o=(at?M.shots.defend:M.shots.attack)[s.shot.call[1]],n=s.f[1].name.split(' ').pop();
+// i: whose question it is. duel: the other man is a person choosing at the same moment, so there is nothing to read yet
+const SECRET='They are choosing right now too.';
+function shotPrompt(s,i=0,duel=false){
+  if(!s.shot||(s.asks[i].shots||0)>=M.shots.asks)return null;
+  const at=s.shot.by===i,T=at?M.shots.attack:M.shots.defend,o=duel?{cue:SECRET}:(at?M.shots.defend:M.shots.attack)[s.shot.call[1-i]],n=s.f[1-i].name.split(' ').pop();
   return {mat:true,shot:true,title:at?(s.shot.deep>.7?'You are deep on the hips!':s.shot.deep<.3?(s.pos==='clinch'?'Your grip is loose!':'You only have one leg!'):'You are in on the takedown!'):n+(s.shot.deep>.7?' is deep on your hips!':s.shot.deep<.3?(s.pos==='clinch'?' has a loose grip!':' only has one leg!'):s.pos==='clinch'?' has your hips!':' is in on your legs!'),cue:o.cue,
-    options:shotWays(s,0).map(id=>({id,name:T[id].name,kind:'grapple',hint:T[id].hint,net:-Math.round(gasCost(s,s.f[0],T[id].cost,1))}))};
+    options:shotWays(s,i).map(id=>({id,name:T[id].name,kind:'grapple',hint:T[id].hint,net:-Math.round(gasCost(s,s.f[i],T[id].cost,1))}))};
 }
-function shotCall(s,pick){s.asks[0].shots=(s.asks[0].shots||0)+1;if(pick&&shotWays(s,0).includes(pick)){s.shot.call[0]=pick;s.shot.manual=true}}
+function shotCall(s,pick,i=0){s.asks[i].shots=(s.asks[i].shots||0)+1;if(pick&&shotWays(s,i).includes(pick)){s.shot.call[i]=pick;s.shot.manual={...s.shot.manual,[i]:true}}}
 // DECISIONS
 const swing=(s,i)=>{const v=s.f.map(f=>f.rs.reduce((t,r)=>t+r.dmg+r.kd*14+r.td*3+r.ctrl/30,0));return v[i]-v[1-i]};
 // The call fighter i has to make right now, or null
@@ -686,28 +688,28 @@ function gasCost(s,f,c,mult){
 // Fighters with a good head hide what they are about to do. Fixed by the seed, so asking twice gives the same answer
 const hidden=s=>{const a=M.hidden(s.f[0],'iq'),b=M.hidden(s.f[1],'iq');return ((s.seed>>>9)%100)/100<clamp((b-a*.5-12)/110,.05,.55)};
 // What the player sees: who has control, where the weight is, what they seem to be doing, and his real chance with every option
-function matPrompt(s,rival){
-  const r=role(s,0),prev=s.mat?.role===r?s.mat:{},blind=hidden(s),foe=blind?null:rival,enemy=M.moves[rival],f=s.f[0],top=s.top===0,g=matState(s),lock=!!s.sub;
-  const cue=blind?'Hard to read. They give nothing away':({tap:'They’re tapping',adjust:'They’re changing the angle',squeeze:'They’re squeezing hard',letgo:'Their grip is slipping',peel:'They’re prying at your hands',explode:'They’re coiling for a burst',cover:'Their hands are high',fightarm:'They’re tying up your wrists',control:'They’re settling their weight',getup:'They’re building up to stand',sweep:'Their hips are loading under you',bridge:'They’re planting their feet to roll you',standup:'They’re backing away'})[rival]||
+function matPrompt(s,rival,i=0,duel=false){
+  const r=role(s,i),was0=duel?s.mats?.[i]:s.mat,prev=was0?.role===r?was0:{},blind=duel||hidden(s),foe=blind?null:rival,enemy=M.moves[rival],f=s.f[i],top=s.top===i,g=matState(s),lock=!!s.sub;
+  const cue=duel?SECRET:blind?'Hard to read. They give nothing away':({tap:'They’re tapping',adjust:'They’re changing the angle',squeeze:'They’re squeezing hard',letgo:'Their grip is slipping',peel:'They’re prying at your hands',explode:'They’re coiling for a burst',cover:'Their hands are high',fightarm:'They’re tying up your wrists',control:'They’re settling their weight',getup:'They’re building up to stand',sweep:'Their hips are loading under you',bridge:'They’re planting their feet to roll you',standup:'They’re backing away'})[rival]||
     ({strike:top?'An elbow is coming':'They’re posturing up to hit',sub:'They’re hunting a submission',grapple:top?'Their hips are moving':'Their weight comes forward'})[enemy.kind];
-  const title=lock?M.moves[s.sub.id].name+' · '+(s.sub.by?'Escape':'Finish')+' · '+s.sub.grip+'%':
-    ({guard:'Guard',side:'Side control',mount:'Mount',back:'Back control'})[s.pos]+' · '+(s.top?'Bottom':'Top');
-  const options=legal(s,0).filter(k=>k!=='tap').map(id=>{
+  const title=lock?M.moves[s.sub.id].name+' · '+(s.sub.by!==i?'Escape':'Finish')+' · '+s.sub.grip+'%':
+    ({guard:'Guard',side:'Side control',mount:'Mount',back:'Back control'})[s.pos]+' · '+(top?'Top':'Bottom');
+  const options=legal(s,i).filter(k=>k!=='tap').map(id=>{
     const m=M.moves[id],repeat=!lock&&prev.last===id&&m.kind!=='defend',gas=repeat?1.25:1,recovery=(m.rec||0)*f.car/75,net=Math.round(recovery-gasCost(s,f,m.cost||0,gas));
     let hint=({control:'Get heavier',cover:'Block shots',fightarm:'Make space',letgo:'Reset'})[id]||'',odd=null;
     if(m.finisher)hint='Ends it now';
     else if(lock&&!m.release){                                       // how far this moves the hold
-      const other=foe?[foe]:s.sub.by===0?['peel','explode']:['squeeze','adjust'],mean=other.reduce((t,o)=>{const [x,y]=s.sub.by===0?tug(s,id,o):tug(s,o,id);return t+(M.moves[o].release?-s.sub.grip:M.moves[o].tap?100:(x+y)*M.checks.grip)},0)/other.length;
+      const other=foe?[foe]:s.sub.by===i?['peel','explode']:['squeeze','adjust'],mean=other.reduce((t,o)=>{const [x,y]=s.sub.by===i?tug(s,id,o):tug(s,o,id);return t+(M.moves[o].release?-s.sub.grip:M.moves[o].tap?100:(x+y)*M.checks.grip)},0)/other.length;
       const move=Math.round(clamp(mean,-s.sub.grip,100-s.sub.grip));hint='Hold '+(move>0?'+':'')+(move||0)+'%';
     }else if(m.acc!=null){
-      const was=f.order;f.order={land:repeat?-.1:0};odd=Math.round(100*clamp(odds(s,0,id,foe)-(foe&&enemy.kind==='defend'?enemy.vs[m.kind]||0:0),.03,.96));f.order=was;
+      const was=f.order;f.order={land:repeat?-.1:0};odd=Math.round(100*clamp(odds(s,i,id,foe)-(foe&&enemy.kind==='defend'?enemy.vs[m.kind]||0:0),.03,.96));f.order=was;
       hint=odd+'%'+(repeat?' · again':'');
     }
     return {id,name:m.name,kind:m.kind,repeat,setup:false,net,hint,odds:odd,order:{n:1,gas,matRepeat:repeat,land:repeat?-.1:0,open:repeat?.05:0}};
   });
   // Where the weight will be while he makes that move, when it can be seen coming
   const lean=lock||top?g.lean:foe?leaning(s,foe):g.lean;
-  return {mat:true,title,cue,blind,options,opening:!lock&&g.flow?.who===0,role:r,...(lock?{}:{hold:Math.round(g.hold),lean:+lean.toFixed(2),top})};
+  return {mat:true,title,cue,blind,options,opening:!lock&&g.flow?.who===i,role:r,...(lock?{}:{hold:Math.round(g.hold),lean:+lean.toFixed(2),top})};
 }
 function matStep(s,key,rival){
   const p=matPrompt(s,rival),o=p.options.find(x=>x.id===key);
@@ -717,7 +719,15 @@ function matStep(s,key,rival){
   s.mat=s.phase==='fight'&&role(s,0)===p.role?{role:p.role,last:key}:null;
   return events;
 }
-Object.assign(M,{matOdds,tug,matPrompt,matStep,shotPrompt,shotCall,shotOdds,shotWays,answerShot});
+// Two people on the mat. pick: what each chose, null for instinct. auto: what each fighter would do on his own
+function matDuel(s,pick,auto,prompts){
+  const key=pick.map((k,i)=>prompts[i].options.some(o=>o.id===k)?k:null);
+  key.forEach((k,i)=>{if(k)s.f[i].order=prompts[i].options.find(o=>o.id===k).order});
+  const events=step(s,key[0]||auto[0],key[1]||auto[1]);
+  s.mats=[0,1].map(i=>key[i]&&s.phase==='fight'&&role(s,i)===prompts[i].role?{role:prompts[i].role,last:key[i]}:null);
+  return events;
+}
+Object.assign(M,{matOdds,tug,matPrompt,matStep,matDuel,shotPrompt,shotCall,shotOdds,shotWays,answerShot});
 Object.assign(M,{dive,shove,hips,flight,reaction,headStart,impact,create,role,legal,odds,step,startRound,fit,lean,planAI,think,moment,wants,choose,chooseAI,grade,planGrade,breakdown,follow,iq,adjust,adjustAI});
 }
 

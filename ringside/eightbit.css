@@ -255,3 +255,32 @@ html #app .heat{display:flex;gap:4px;align-items:center;font:15px/1 "Bon Text";c
 html #app #acts #dive{width:100%;margin-top:6px;background:#1c6b3c!important;color:#eafff0!important;box-shadow:inset 0 0 0 3px #3fbf6c!important}
 
 #career .scene{display:block;width:100%;height:auto;aspect-ratio:8/5;image-rendering:pixelated;border:3px solid #000;flex:none}
+
+/* PLAY A FRIEND */
+#online{position:fixed;inset:0;z-index:450;background:repeating-linear-gradient(0deg,#0a1024 0 3px,#0d1530 3px 6px);overflow:auto;color:#e9eeff;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#online[hidden],#netbar[hidden]{display:none}
+#online,#online *,#netbar,#netbar *{font-family:"Bon Text",ui-monospace,monospace;font-weight:400;border-radius:0;box-sizing:border-box}
+#online .arcade-top{display:flex;align-items:center;gap:12px;padding:6px 8px;background:#151c31;border-bottom:3px solid #ba913b}
+#online .arcade-top strong{font:12px "Bon Block";color:#ffe080}#online .arcade-top button{font-size:9px;min-height:40px}
+.net-pad{display:grid;gap:14px;padding:16px 14px 24px;max-width:540px;margin:0 auto}
+.net-pad p{margin:0;font-size:20px;line-height:1.2}.net-pad .dim{color:#a9b6dc;font-size:18px}.net-pad label{font-size:20px}
+#online button,#netbar button{--mid:#34486f;--rim:#7f95c4;--low:#182440;background:var(--mid);color:#fff;border:0;clip-path:var(--notch);box-shadow:inset 0 0 0 3px var(--ink0),inset 6px 6px 0 0 var(--rim),inset -6px -6px 0 0 var(--low);font:11px/1.45 "Bon Block",monospace;padding:12px 10px;min-height:48px;cursor:pointer;touch-action:manipulation}
+#online button.go,#online button[aria-pressed=true]{--mid:#ffb52e;--rim:#fff0a0;--low:#b9560f;color:#1d1220}
+#online button:disabled{--mid:#262d44;--rim:#454f70;--low:#161b2c;color:#98a2bf}#online button[aria-pressed=true]:disabled{--mid:#a87a2a;--rim:#d9b860;--low:#6b3d12;color:#1d1220}
+#online .go{min-height:58px;font-size:13px}
+#online input{width:100%;min-height:58px;padding:0 12px;background:#05070f;color:#ffcf3f;border:3px solid var(--line);font:22px "Bon Block",monospace;text-align:center;text-transform:uppercase;user-select:text;-webkit-user-select:text}
+.net-or{text-align:center;color:#a9b6dc;font-size:18px}
+.net-code{font:clamp(26px,9.4vw,46px) "Bon Block",monospace!important;color:#ffcf3f;text-align:center;padding:22px 0;background:#05070f;border:3px solid var(--line);user-select:all;-webkit-user-select:all}
+.net-note{padding:10px 12px;background:#4a1624;border:3px solid #e0566a}
+.net-wait{text-align:center;color:#ffe080;font-size:20px;margin:0}.net-wait:after{content:"...";display:inline-block;overflow:hidden;width:0;vertical-align:bottom;animation:netdots 1.5s steps(4) infinite}
+@keyframes netdots{to{width:1.6em}}
+.net-vs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.net-card{display:grid;justify-items:center;gap:4px;text-align:center;padding:10px 6px;background:#1f63b8;border:3px solid #86d3ff}.net-card.red{background:#a82038;border-color:#ff9a90}
+.net-card img{width:80px;height:80px;object-fit:contain;image-rendering:pixelated}.net-card small{font-size:17px}.net-card strong{font-size:20px;line-height:1.05;min-height:2.1em;display:grid;place-items:center}.net-card b{font:16px "Bon Block"!important;color:#ffe080}.net-card em{font-style:normal;font-size:18px}
+.net-picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#online .net-picks button{display:grid;justify-items:center;gap:2px;padding:8px 2px;min-height:84px}.net-picks img{width:40px;height:40px;object-fit:contain;image-rendering:pixelated}.net-picks span{font-size:16px;line-height:1}.net-picks i{font-style:normal;font-size:16px;line-height:1}
+#online .net-picks~.go{position:sticky;bottom:8px}#online .row{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#netbar{position:fixed;left:0;right:0;top:env(safe-area-inset-top);z-index:460;display:flex;align-items:center;gap:10px;justify-content:space-between;padding:8px 10px;background:#4a1624;border-bottom:3px solid #e0566a;color:#fff;font-size:19px;line-height:1.1}
+@media(prefers-reduced-motion:reduce){.net-wait:after{animation:none;width:auto}}
+@media(max-height:700px){#cabinet nav{gap:7px}#cabinet footer{margin-top:14px}}
+#netbar button{flex:none}#netbar span{flex:1;min-width:0}

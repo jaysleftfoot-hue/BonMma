@@ -303,3 +303,11 @@ They shared one base face. Each now has his own `face` rows in ringside/looks.js
 
 ## Front page and belt scenes (25 Dec)
 Alex asked Claude to draw these. `looks.paper` and `looks.belt` in ringside/looks.js, 160x100: front page on the first Crab win and on the legacy card, belt on a new title. Replace them if you like; your other art is untouched.
+
+## Play a friend, online (from Alex, 25 December)
+
+- New main menu button, **PLAY A FRIEND**. One phone makes a room and sends a six-letter code or a link. Both pick a fighter they have unlocked, both press Ready, and they fight each other. Both corners choose at the same moment.
+- Files: `net.js` (the encrypted line between the phones, over a free public relay), `online.js` (the room screens), the "AGAINST A FRIEND" part of `ui.js`, and `matDuel` in `engine.js`. The red phone runs the fight and the blue phone plays back what it is sent.
+- Bump `M.NET` in `net.js` when a change means an old page could not follow the fight. A change to saved fight state still bumps `M.STATE`.
+- `onlinetest.cjs` tests it, with a pretend relay that loses and repeats messages.
+- **Art wishes:** the menu icon (two small people) and the room screen use plain shapes. A locker room or face-off picture for the room would be great.

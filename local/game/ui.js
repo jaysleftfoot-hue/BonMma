@@ -31,6 +31,8 @@ const open=id=>M.career.isOpen(save,id);
 if(!M.roster.some(f=>f.id===save.me)||!open(save.me))save.me='p-soto';
 const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch{}};
 let G={screen:'menu',opp:'p-kove',rounds:3,s:null,log:[],plan:{area:'feet',tempo:'normal'},clock:10},busy=false,skip=null,paused=false,rush=false,ask=null,answer=null,tick=0,acts=[],view=null;
+// NET, set by online.js in a fight against a friend: {side, send, both, next, plans, waiting}. My corner is 1 when I joined his room
+let net=null;const me=()=>net?net.side:0,foe=()=>1-me();
 const by=id=>M.roster.find(f=>f.id===id);
 const newOpp=()=>{const o=M.roster.filter(f=>f.id!==save.me&&open(f.id));const i=o.findIndex(f=>f.id===G.opp);G.opp=o[(i+1)%o.length].id};
 
@@ -83,7 +85,7 @@ function boutStats(s,index){
 }
 function resultPanel(s){
  const r=s.result,w=r.winner
- return `<section class="tv">${tvTitle('Fight stats',w==null?'DRAW':w===0?'VICTORY':'DEFEAT')}
+ return `<section class="tv">${tvTitle('Fight stats',w==null?'DRAW':w===me()?'VICTORY':'DEFEAT')}
  ${corners(s.f,s.f.map((f,i)=>w==null?'Draw':w===i?'Winner':'Loss'))}
  <div class="verdict">${w==null?esc(r.method):esc(last(s.f[w]))+' by '+esc(r.method)+(r.totals||!r.detail?'':' · '+esc(r.detail))}<small>${r.totals?'After '+s.rounds+' rounds':'Round '+r.round+' &nbsp; / &nbsp; '+mmss(r.time)}</small></div>
  <div class="roundTabs" role="group" aria-label="Fight statistics by round">${['All',...s.f[0].rs.map((_,i)=>'R'+(i+1))].map((n,i)=>`<button data-period="${i-1}" aria-pressed="${!i}">${n}</button>`).join('')}</div>
@@ -152,26 +154,30 @@ function add(e){                                   // keeps your place if you sc
 
 // Josh King paid for this one
 const fixed=()=>G.mode==='career'&&save.career?.bout?.fix&&G.s.fall==null?'<button id="dive">Take the dive</button>':'';
+const timer=()=>net?10:G.clock;                    // against a friend there is always a clock
+const leave=()=>`<button id="netleave" class="quiet">${net.sure?'Tap again to leave the fight':'Leave fight'}</button>`;
+const waiting=t=>`<p class="net-wait" role="status">${t}</p>`;
 function buttons(){
   const s=G.s,el=$('acts'),P=G.plan;el.className=s.phase==='fight'?'live':'';
   if(s.phase==='over'){el.innerHTML='<button class="go" id="res" data-res="1">Official result</button>';return}
   if(s.phase==='fight'){
     if(ask){
-      el.innerHTML=`<h2>${esc(ask.title)}</h2>${ask.mat?`<p class="mat-cue">${esc(ask.cue||"Watch their movement")}${ask.opening?" · You have momentum!":""}</p>${ask.hold!=null?`<div class="mat-state ${ask.top?'mine':'theirs'}"><span>${ask.top?'Your':'Their'} control</span><i><u style="width:${ask.hold}%"></u></i><b>${ask.hold}</b><em>Weight ${ask.lean>.25?'forward ▶':ask.lean<-.25?'◀ back':'centered'}</em></div>`:''}`:""}${tip?says('“'+ask.options.find(o=>o.id===tip).name+'!”'):''}${G.clock?`<div id="tm"><u style="animation:drain ${G.clock}s linear forwards"></u></div>`:''}`+
+      el.innerHTML=`<h2>${esc(ask.title)}</h2>${ask.mat?`<p class="mat-cue">${esc(ask.cue||"Watch their movement")}${ask.opening?" · You have momentum!":""}</p>${ask.hold!=null?`<div class="mat-state ${ask.top?'mine':'theirs'}"><span>${ask.top?'Your':'Their'} control</span><i><u style="width:${ask.hold}%"></u></i><b>${ask.hold}</b><em>Weight ${ask.lean>.25?'forward ▶':ask.lean<-.25?'◀ back':'centered'}</em></div>`:''}`:""}${tip?says('“'+ask.options.find(o=>o.id===tip).name+'!”'):''}${timer()?`<div id="tm"><u style="animation:drain ${timer()}s linear forwards"></u></div>`:''}`+
         `<div class="choices ${ask.mat?'mat':''} ${ask.options.length>8?'many':''}">${ask.options.map(o=>`<button class="opt4" id="o-${o.id}" data-call="${o.id}">${o.name}<small>${ask.mat?`${o.hint||o.kind} · ${o.net>0?"+":""}${o.net} gas`:o.note}</small></button>`).join('')}</div>${ask.mat?'<button id="instinct">Go on instinct</button>':""}${fixed()}`;return}
-    const [a,b]=s.f,where=p=>M.areas[p.area].name.toLowerCase(),sw=a.switches;
-    el.innerHTML=`<p class="${s.edge===0?'edge':''}">You ${where(a.plan)}, ${last(b)} ${where(b.plan)}: ${s.edge===0?'you have the edge':s.edge===1?'they have the edge':'even'}</p>
+    const a=s.f[me()],b=s.f[foe()],where=p=>M.areas[p.area].name.toLowerCase(),sw=a.switches;
+    el.innerHTML=`${net?.waiting?waiting(esc(last(b))+' is deciding'):''}<p class="${s.edge===me()?'edge':''}">You ${where(a.plan)}, ${last(b)} ${where(b.plan)}: ${s.edge===me()?'you have the edge':s.edge===foe()?'they have the edge':'even'}</p>
      <div class="three">${Object.entries(M.areas).map(([k,x])=>`<button class="area" id="a-${k}" data-area="${k}" aria-pressed="${a.plan.area===k}" ${!sw&&a.plan.area!==k?'disabled':''}>${x.name}</button>`).join('')}</div>
      <p class="pace-line">${sw} switch${sw===1?"":"es"} left · Pace locked: ${M.tempos[a.plan.tempo].name}</p>
-     <div class="row"><button id="pause">${paused?'Resume':'Pause'}</button><button id="horn">Skip to horn</button></div>${fixed()}`;return}
-  const read=M.lean(s,1),fit=a=>{const v=M.fit(s,0,a);return v>5?'Your edge':v<-5?'Their edge':'Even'};
+     ${net?leave():`<div class="row"><button id="pause">${paused?'Resume':'Pause'}</button><button id="horn">Skip to horn</button></div>${fixed()}`}`;return}
+  if(net?.plans[me()]){el.innerHTML=waiting('Plan locked in. Waiting for '+esc(last(s.f[foe()])))+leave();return}
+  const read=M.lean(s,1),fit=a=>{const v=M.fit(s,me(),a);return v>5?'Your edge':v<-5?'Their edge':'Even'};
   const pt=planAdvice();
   el.innerHTML=cornerWork(s)+`<p class="opt">Where do you want round ${s.round+1}?</p>${pt?says(`“${{feet:'Keep it standing',clinch:'Tie him up',ground:'Take him down'}[pt.area]}, ${{safe:'and save your gas',normal:'nice and steady',push:'and go get him'}[pt.tempo]}.”`):''}
    <div class="three">${Object.entries(M.areas).map(([k,a])=>`<button class="area" id="a-${k}" data-area="${k}" aria-pressed="${P.area===k}">${a.name}<small>beats ${a.beats}</small><small>${fit(k)}</small></button>`).join('')}</div>
-   <div id="read">${Object.keys(M.areas).map(k=>`<div>${last(s.f[1])} ${Math.round(read[k]*100)}%<i><u style="width:${read[k]*100}%"></u></i></div>`).join('')}</div>
+   ${net?'':`<div id="read">${Object.keys(M.areas).map(k=>`<div>${last(s.f[1])} ${Math.round(read[k]*100)}%<i><u style="width:${read[k]*100}%"></u></i></div>`).join('')}</div>`}
    <div class="three t3">${Object.entries(M.tempos).map(([k,t])=>`<button class="tempo" id="t-${k}" data-tempo="${k}" aria-pressed="${P.tempo===k}">${t.name}</button>`).join('')}</div>
    <p class="opt" style="color:var(--dim)">${M.tempos[P.tempo].note}</p>
-   <button class="go" id="bell">Start round ${s.round+1}</button>`;
+   <button class="go" id="bell">${net?'Lock in plan':'Start round '+(s.round+1)}</button>${net?leave():''}`;
 }
 function fight(){view=null;shown=null;acts=[];hud();buttons();logAll();if(G.s.phase==='fight')live()}
 
@@ -195,6 +201,7 @@ const play=(ms,drain=0)=>rush?Promise.resolve():new Promise(r=>{
 function tickClock(){const el=$('hudclock');if(el)el.innerHTML=fightClock(Math.ceil(shown))}
 const unpaused=async()=>{while(paused&&!rush)await new Promise(r=>setTimeout(r,120))};
 async function ring(){
+  if(net)return lockPlan();
   if(busy)return;busy=true;const current=G.s,plan={...G.plan};const bell=$('bell');if(bell)bell.disabled=true;
   await M.roundCard?.(current.round+1);if(G.s!==current){busy=false;return}busy=false;
   const s=G.s,p=M.planAI(s,1),call=M.startRound(s,plan,p);
@@ -227,10 +234,43 @@ const says=t=>`<p class="coach">Coach ${esc(last(mine().coach))}: ${t}</p>`;
 // Put a decision in front of the player. Resolves with an option id, or null when the clock runs out.
 function decision(m){
   if(rush)return Promise.resolve(m.mat?null:M.chooseAI(G.s,0,m));     // skipping: the fighter goes on instinct
-  ask=m;tip=m.mat?null:corner(m.options.map(o=>[o.id,M.grade(G.s,0,m,o.id)]));buttons();$('log').scrollTop=1e6;
-  return new Promise(r=>{const t=G.clock?setTimeout(()=>answer(null),G.clock*1000):0;answer=v=>{clearTimeout(t);ask=answer=null;r(v)}});
+  ask=m;tip=m.mat?null:net?null:corner(m.options.map(o=>[o.id,M.grade(G.s,0,m,o.id)]));buttons();$('log').scrollTop=1e6;
+  return new Promise(r=>{const t=timer()?setTimeout(()=>answer?.(null),timer()*1000):0;answer=v=>{clearTimeout(t);ask=answer=null;r(v)}});
 }
 const note=(t,who)=>{if(t)add({text:t,who,kind:'call2',t:mmss(G.s.clock)})};
+// Show one exchange. False when the fight on screen has changed meanwhile
+async function replay(s,events){
+  // Share this exchange's real time between its moments
+  const silent=(e,prev)=>['info','bell'].includes(e.kind)||e.kind==='big'&&!e.pose&&!e.view.sub&&!/is DOWN!/.test(e.text)&&prev?.pos===e.view.pos;
+  const waits=events.map((e,i)=>silent(e,i?events[i-1].view:view)||e.kind==='end'?0:M.knockoutBeat?.(e,events[i+1],s.result)?M.koDuration.impact:M.motionTiming(e,events[i+1]).wait);
+  const done=s.phase==='over',{speed,rest}=done?{speed:1,rest:0}:M.pace(s.clock,spent,waits),total=waits.reduce((a,b)=>a+b*speed,0)+rest,drop=(shown??s.clock)-s.clock;
+  const share=ms=>total?drop*ms/total:0;
+  for(const [index,e] of events.entries()){
+    await unpaused();if(G.s!==s)return false;
+    const motion=M.motionTiming(e,events[index+1]);
+    motion.clip*=Math.min(1,speed);
+    if(silent(e,view)){view=e.view;hud();add({text:e.text,who:e.who,kind:e.kind,t:mmss(view.clock)});continue;}
+    view=e.view;acts=[];
+    if(e.pose)acts[e.who]=e.pose;
+    if(['hit','big'].includes(e.kind)&&view.top==null&&e.pose)acts[1-e.who]='hurt';
+    if(e.kind==='end'&&/OUT|folds|stand on/.test(e.text)&&view.top==null){acts[e.who]='win';acts[1-e.who]='out'}
+    const koBeat=M.knockoutBeat?.(e,events[index+1],s.result);
+    if(acts.event){acts.event.koBeat=koBeat;acts.event.motion=motion}
+    hud();add({text:e.text,who:e.who,kind:e.kind,t:mmss(e.view.clock)});
+    if(e.kind==='end'){if(shown!=null){shown=s.clock;tickClock()}await play(koBeat?M.koDuration[koBeat]:1800)}
+    else await play(waits[index]*speed,share(waits[index]*speed));
+    if(G.s!==s)return false;
+  }
+  if(rest>30&&!rush){
+    // Time left over: on the feet one of them circles, on the mat they hold position
+    if(rest>650&&!s.shot&&s.pos==='range'&&!s.f.some(f=>f.stun)&&s.phase==='fight'){
+      acts=[];acts.event={action:'circle',who:s.n%2,kind:'move',pos:'range',top:null,text:'',motion:{clip:rest,blend:130}};hud();
+    }
+    await play(rest,share(rest));if(G.s!==s)return false;
+  }
+  if(shown!=null&&!done){shown=rush?null:s.clock;hud()}
+  return true;
+}
 // The live loop: one exchange at a time until the horn or a finish
 async function live(){
   if(busy)return;busy=true;const s=G.s;
@@ -270,36 +310,11 @@ async function live(){
     buttons();if(stop)$('log').scrollTop=1e6;
     events=M.step(s,M.think(s,0),M.think(s,1));
     }
-    // Share this exchange's real time between its moments
-    const silent=(e,prev)=>['info','bell'].includes(e.kind)||e.kind==='big'&&!e.pose&&!e.view.sub&&!/is DOWN!/.test(e.text)&&prev?.pos===e.view.pos;
-    const waits=events.map((e,i)=>silent(e,i?events[i-1].view:view)||e.kind==='end'?0:M.knockoutBeat?.(e,events[i+1],s.result)?M.koDuration.impact:M.motionTiming(e,events[i+1]).wait);
-    const done=s.phase==='over',{speed,rest}=done?{speed:1,rest:0}:M.pace(s.clock,spent,waits),total=waits.reduce((a,b)=>a+b*speed,0)+rest,drop=(shown??s.clock)-s.clock;
-    const share=ms=>total?drop*ms/total:0;
-    for(const [index,e] of events.entries()){
-      await unpaused();if(G.s!==s)return;
-      const motion=M.motionTiming(e,events[index+1]);
-      motion.clip*=Math.min(1,speed);
-      if(silent(e,view)){view=e.view;hud();add({text:e.text,who:e.who,kind:e.kind,t:mmss(view.clock)});continue;}
-      view=e.view;acts=[];
-      if(e.pose)acts[e.who]=e.pose;
-      if(['hit','big'].includes(e.kind)&&view.top==null&&e.pose)acts[1-e.who]='hurt';
-      if(e.kind==='end'&&/OUT|folds|stand on/.test(e.text)&&view.top==null){acts[e.who]='win';acts[1-e.who]='out'}
-      const koBeat=M.knockoutBeat?.(e,events[index+1],s.result);
-      if(acts.event){acts.event.koBeat=koBeat;acts.event.motion=motion}
-      hud();add({text:e.text,who:e.who,kind:e.kind,t:mmss(e.view.clock)});
-      if(e.kind==='end'){if(shown!=null){shown=s.clock;tickClock()}await play(koBeat?M.koDuration[koBeat]:1800)}
-      else await play(waits[index]*speed,share(waits[index]*speed));
-      if(G.s!==s)return;
-    }
-    if(rest>30&&!rush){
-      // Time left over: on the feet one of them circles, on the mat they hold position
-      if(rest>650&&!s.shot&&s.pos==='range'&&!s.f.some(f=>f.stun)&&s.phase==='fight'){
-        acts=[];acts.event={action:'circle',who:s.n%2,kind:'move',pos:'range',top:null,text:'',motion:{clip:rest,blend:130}};hud();
-      }
-      await play(rest,share(rest));if(G.s!==s)return;
-    }
-    if(shown!=null&&!done){shown=rush?null:s.clock;hud()}
+    if(!await replay(s,events))return;
   }
+  horn(s);
+}
+function horn(s){
   busy=rush=false;ask=null;shown=null;
   const n=i=>{const r=s.f[i].rs[s.f[i].rs.length-1];return `${last(s.f[i])} landed ${r.landed}${r.td?`, ${r.td} takedown${r.td>1?'s':''}`:''}${r.kd?`, ${r.kd} knockdown${r.kd>1?'s':''}`:''}`};
   if(s.phase==='plan')keep();
@@ -307,40 +322,120 @@ async function live(){
   if(s.phase==='over'){finish();buttons()}else{view=null;acts=[];hud();buttons();}
   $('log').scrollTop=1e6;
 }
+
+// AGAINST A FRIEND. The phone that made the room runs the fight and sends every exchange. Both phones play it back.
+// Both corners answer at the same moment, so neither can read the other's choice
+const RED=0,copyOf=x=>JSON.parse(JSON.stringify(x));
+function lockPlan(){
+  const s=G.s;if(busy||s.phase!=='plan'||net.plans[me()])return;
+  net.plans[me()]={...G.plan};net.sure=false;buttons();
+  if(me()===RED)openRound();else net.send({t:'plan',plan:{...G.plan}});
+}
+async function openRound(){                       // red phone only, once both plans are in
+  const s=G.s;if(!net||me()!==RED||s?.phase!=='plan'||!net.plans[0]||!net.plans[1])return;
+  const [p,q]=net.plans,call=M.startRound(s,p,q),want=x=>({feet:'on the feet',clinch:'in the clinch',ground:'on the ground'}[x.area]);
+  const lines=[...[p,q].map((x,i)=>({text:`${i?'':`Round ${s.round}. `}${last(s.f[i])} comes out ${M.tempos[x.tempo].name.toLowerCase()}, and wants it ${want(x)}.`,who:i,kind:'call'})),{text:call,who:s.edge??0,kind:'info'}];
+  net.send({t:'round',s:copyOf(s),lines});
+  if(await bellRings(s,lines))friendly(s);
+}
+async function bellRings(s,lines){
+  net.plans=[null,null];net.sure=net.waiting=false;await M.roundCard?.(s.round);if(G.s!==s||!net)return false;
+  lines.forEach(add);rush=paused=false;ask=null;view=null;acts=[];shown=s.clock;spent=0;busy=true;hud();buttons();$('log').scrollTop=1e6;return true;
+}
+// What each corner called, told to both once it is too late to matter
+function reveal(s,calls){for(const [i,name,g] of calls)note(i===me()?`Your call: ${name}.${g==null?'':g>.4?' Great read.':g>-.15?' Solid.':' Risky one.'}`:`${last(s.f[i])}: ${name}.`,i)}
+async function both(prompts){
+  if(prompts[1])net.send({t:'ask',m:prompts[1]});else if(prompts[0])net.send({t:'wait'});
+  const far=prompts[1]?net.pick():null,ok=(p,id)=>p&&p.options.some(o=>o.id===id)?id:null;
+  if(prompts[1]&&!prompts[0]){net.waiting=true;buttons()}
+  const a=prompts[0]?await decision(prompts[0]):null;
+  if(net&&far){net.waiting=true;buttons()}
+  const b=await far;if(net)net.waiting=false;
+  return [ok(prompts[0],a),ok(prompts[1],b)];
+}
+async function friendly(s){
+  while(s.phase==='fight'){
+    await net?.here();if(G.s!==s||!net)return;
+    let events;const calls=[],name=(p,id)=>p.options.find(o=>o.id===id).name;
+    if(s.shot){
+      const p=[0,1].map(i=>M.shotPrompt(s,i,true)),c=await both(p);if(G.s!==s||!net)return;
+      for(const i of [0,1])if(p[i]){M.shotCall(s,c[i],i);if(c[i])calls.push([i,name(p[i],c[i])])}
+      events=M.step(s);
+    }else if(s.top!=null){
+      const auto=[M.think(s,0),M.think(s,1)],p=[0,1].map(i=>M.matPrompt(s,auto[1-i],i,true)),c=await both(p);if(G.s!==s||!net)return;
+      for(const i of [0,1])if(c[i])calls.push([i,name(p[i],c[i])]);
+      events=M.matDuel(s,c,auto,p);
+    }else{
+      const p=[0,1].map(i=>{const m=M.moment(s,i);return m&&M.wants(s,i,m)?m:null}),c=p[0]||p[1]?await both(p):[null,null];if(G.s!==s||!net)return;
+      for(const i of [0,1]){
+        const m=M.moment(s,i);if(!m)continue;
+        const mine=p[i]?.id===m.id&&c[i],pick=mine||M.chooseAI(s,i,m),g=M.choose(s,i,m,pick,!!mine);
+        if(mine)calls.push([i,name(m,pick).toLowerCase(),g]);
+        else if(p[i]){s.asks[i].all++;s.asked[i]['ask-'+m.id+(s.sub?s.sub.n:'')]=1}
+      }
+      events=M.step(s,M.think(s,0),M.think(s,1));
+    }
+    net.send({t:'step',s:copyOf(s),events,calls});
+    reveal(s,calls);buttons();
+    if(!await replay(s,events))return;
+  }
+  horn(s);
+}
+// The blue phone: everything comes in order, one thing at a time
+async function follow(){
+  const line=net;
+  while(net===line){
+    const m=await line.next();if(!m||net!==line)return;
+    if(m.t==='start'){begin(m.s,'net');M.intro?.(G.s);continue}
+    if(G.mode!=='net'||!G.s)continue;
+    if(m.t==='round'){view=null;G.s=m.s;await bellRings(G.s,m.lines)}
+    else if(m.t==='note'){view=view||G.s;G.s=m.s;note(m.text,m.who);buttons()}
+    else if(m.t==='wait'){line.waiting=true;buttons()}
+    else if(m.t==='ask'){line.waiting=false;const id=await decision(m.m);if(net!==line)return;line.send({t:'pick',id});line.waiting=true;buttons()}
+    else if(m.t==='step'){line.waiting=false;const s=G.s=m.s;reveal(s,m.calls);if(s.phase==='fight')buttons();if(await replay(s,m.events)&&s.phase!=='fight')horn(s)}
+  }
+}
+// Changing the plan mid-round. Red decides when it counts, so blue asks
+function switchArea(i,area){
+  const s=G.s;if(s?.phase!=='fight'||!Object.hasOwn(M.areas,area))return;
+  const text=M.adjust(s,i,{area});if(!text)return;note(text,i);buttons();net.send({t:'note',s:copyOf(s),text,who:i});
+}
+function quitNet(){const a=answer;net=null;G.s=null;G.mode='demo';busy=rush=paused=false;ask=answer=null;a?.(null);skip?.()}
 // Career fights are saved at every round break, so closing the app resumes there
 function keep(){if(G.mode==='career'&&save.career?.bout){save.career.bout.s=JSON.parse(JSON.stringify(G.s));store()}}
 // Dev menu: end the fight in front of you
 function force(w,method){
-  const s=G.s;if(G.screen!=='fight'||!s||s.phase==='over'||busy&&s.phase!=='fight')return;
+  const s=G.s;if(net||G.screen!=='fight'||!s||s.phase==='over'||busy&&s.phase!=='fight')return;
   if(!s.round)M.startRound(s,{...G.plan},M.planAI(s,1));
   s.phase='over';s.sub=null;s.result={winner:w,method,detail:method==='Submission'?'Guillotine':'Cross',round:s.round,time:300-s.clock};
   if(busy){rush=true;paused=M.stop=false;const a=answer;a?.(null);skip?.()}else{finish();view=null;acts=[];hud();buttons()}
 }
 function finish(){
   if(G.mode==='career'){G.report=M.career.finish(save,G.s,0);store();return}
+  if(net){const w=G.s.result.winner,r=save.online=save.online||[0,0,0];r[w==null?2:w===me()?0:1]++;store();net.over?.();return}
   const w=G.s.result.winner,r=save.rec[G.s.f[0].id]=save.rec[G.s.f[0].id]||[0,0,0];r[w===0?0:w===1?1:2]++;store();
 }
 
 // Why it went that way: the four parts of the win engine
 function decided(s){
   if(!s.why)return '';
-  const b=M.breakdown(s,0),row=(n,v,t)=>`<tr><td>${n}<small>${t}</small></td><td class="${v>1?'good':v<-1?'bad':''}">${v>0?'+':''}${Math.round(v)||0}</td></tr>`,say=(v,a,z,m)=>v>2?a:v<-2?z:m;
+  const b=M.breakdown(s,me()),row=(n,v,t)=>`<tr><td>${n}<small>${t}</small></td><td class="${v>1?'good':v<-1?'bad':''}">${v>0?'+':''}${Math.round(v)||0}</td></tr>`,say=(v,a,z,m)=>v>2?a:v<-2?z:m;
   return `<table><tr><th>What decided it</th><th>Points</th></tr>${row('Overall',b.overall,say(b.overall,'You were the better fighter','They were the better fighter','Dead even'))}${row('Style',b.style,say(b.style,'The matchup suited you','The matchup suited them','No edge either way'))}${row('Your decisions',b.player,say(b.player,'You out-thought them','They out-thought you','About level'))}</table>
    <p class="c">Win chance: ${Math.round(b.start)}% at the opening bell, ${Math.round(b.end)}% with your decisions. The rest came down to speed, power and timing.</p>`;
 }
 function over(){
-  const s=G.s,mine=s.calls.filter(c=>c.who===0&&c.manual),auto=s.calls.filter(c=>c.who===0&&!c.manual);
+  const s=G.s,mine=s.calls.filter(c=>c.who===me()&&c.manual),auto=s.calls.filter(c=>c.who===me()&&!c.manual);
   $('ores').innerHTML=resultPanel(s)+scorecards(s)+decided(s)+`
    ${G.report?.pay?`<details><summary>Payday · ${cash(G.report.total)}</summary>${G.report.pay.map(p=>`<div>${esc(p.label)}<b class="${p.amt<0?'bad':''}">${cash(p.amt)}</b></div>`).join('')}</details>`:''}
    ${auto.length?`<p class="c">Instinct calls · ${auto.filter(c=>c.good>0).length} of ${auto.length} paid off</p>`:''}
    ${mine.length?`<details><summary>Your calls · ${mine.filter(c=>c.good>0).length} of ${mine.length} paid off</summary>${mine.map(c=>`<div><div>${esc(c.name)}<small>R${c.round} ${mmss(c.clock)} · ${esc(c.title)}</small></div><b class="${c.good>0?'good':c.good<0?'bad':''}">${c.good>0?'Paid off':c.good<0?'Cost you':'Even'}</b></div>`).join('')}</details>`:''}
-   ${G.mode==='career'?'<button class="go" id="again" data-c="hub">Continue career</button>':'<button class="go" id="again">Next opponent</button><button id="rematch">Rematch</button>'}`;
+   ${net?'<button class="go" id="netagain">Back to the room</button>':G.mode==='career'?'<button class="go" id="again" data-c="hub">Continue career</button>':'<button class="go" id="again">Next opponent</button><button id="rematch">Rematch</button>'}`;
   drawOver();
 }
 const drawOver=()=>{const w=G.s.result.winner,a=[];if(w!=null)a[w]='win';M.draw($('ocv'),G.s.f,{pos:'range',top:null,winner:w,ceremony:true},a,tick)};
 function begin(s,mode='demo'){
   G.mode=mode;M.adPool=mode==='career'?save.career.sponsors.map(x=>M.career.sponsor(x.id).ad):null;G.report=null;view=null;G.s=s||M.create(save.me,G.opp,G.rounds,(Math.random()*2**31)|0);busy=false;paused=rush=false;ask=answer=null;
-  G.log=[{text:`${M.billed(G.s.f[0])} in the red corner. ${M.billed(G.s.f[1])} in the blue.`,who:0,kind:'info'},{text:`Set your plan. The blue bars show where ${last(G.s.f[1])} is likely to take it.`,who:1,kind:'def'}];
+  G.log=[{text:`${M.billed(G.s.f[0])} in the red corner. ${M.billed(G.s.f[1])} in the blue.`,who:0,kind:'info'},{text:net?'Set your plan. Nobody sees it until the bell.':`Set your plan. The blue bars show where ${last(G.s.f[1])} is likely to take it.`,who:1,kind:'def'}];
   if(G.s.round)G.log.push({text:`Back to it. Round ${G.s.round+1} is next.`,who:0,kind:'call'});
   keep();show('fight');
 }
@@ -355,6 +450,7 @@ document.addEventListener('click',e=>{
   }
   if(d.setup){G.setup=d.setup;menu();return}
   if(d.c){M.careerUI.act(d.c,d.v);return}
+  if(b.id==='netagain'||b.id==='netleave'){M.online.fightButton(b.id);return}
   if(d.id){
     // picking the other corner's fighter swaps the two
     if(G.slot==='opp'){if(d.id===save.me)save.me=G.opp;G.opp=d.id}
@@ -366,7 +462,7 @@ document.addEventListener('click',e=>{
   else if(b.id==='instinct')answer?.(null);
   else if(b.id==='dive'){G.s.fall=0;b.remove();answer?.(null)}
   else if(d.area||d.tempo){
-    if(G.s.phase==='fight'){if(d.area)note(M.adjust(G.s,0,{area:d.area}),0);}
+    if(G.s.phase==='fight'){if(d.area&&net){if(me()===RED)switchArea(0,d.area);else net.send({t:'area',area:d.area})}else if(d.area)note(M.adjust(G.s,0,{area:d.area}),0);}
     else Object.assign(G.plan,d.area?{area:d.area}:{tempo:d.tempo});
     buttons()}
   else if(b.id==='k10'||b.id==='k0'){G.clock=+b.id.slice(1);menu()}
@@ -393,8 +489,8 @@ if(!calm)setInterval(()=>{tick++;
 
 const hot=window.claude?.hot;
 hot?.snapshot(()=>({G}));
-const boot=d=>{if(d?.G&&(!d.G.s||d.G.s.v===M.STATE)&&d.G.plan)G=d.G;if(!M.features.career&&(G.mode==='career'||G.screen==='career')){G.mode='demo';G.screen='menu'}if(G.mode==='career'&&!save.career)G.screen='menu';show(G.screen)};
-globalThis.TOTT={get G(){return G},save,store,show,begin,esc,mmss,cash,$,force};
+const boot=d=>{if(d?.G&&(!d.G.s||d.G.s.v===M.STATE)&&d.G.plan)G=d.G;if(!M.features.career&&(G.mode==='career'||G.screen==='career')){G.mode='demo';G.screen='menu'}if(G.mode==='career'&&!save.career||G.mode==='net')G.screen='menu';show(G.screen)};
+globalThis.TOTT={net:{get on(){return net},open(n){net=n},quit:quitNet,follow,openRound,switchArea,redraw:()=>{if(G.screen==='fight'&&G.s)buttons()}},get G(){return G},save,store,show,begin,esc,mmss,cash,$,force};
 M.boot=()=>hot?.ready?hot.ready(boot):boot(hot?.data);   // career-ui.js starts the game once it has loaded
 }
 
