@@ -131,7 +131,8 @@ Soto sˈoʊtoʊ
 Curtis kˈɜːtɪs
 Garrity ɡˈæɹɪti
 Marioni mˌæɹiˈoʊni
-Crabtree kɹˈæbtɹiː'''.split('\n'))
+Crabtree kɹˈæbtɹiː
+Morrissey mˈɔːɹɪsi'''.split('\n'))
 VOW='aeiouæɑɐɔəɚɛɜɪʊʌᵻ'
 kok=Kokoro(sys.argv[1]+'/kokoro-v1.0.int8.onnx',sys.argv[1]+'/voices-v1.0.bin')
 def trim(a,sr,pad=.025):

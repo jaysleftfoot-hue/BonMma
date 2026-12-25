@@ -20,6 +20,8 @@ const isOpen=(save,id)=>STARTERS.includes(id)||!!save.unlocked?.includes(id);
 const tuned=t=>t?.career?{...t,...t.career,career:undefined}:t;
 // The first boss. He calls you out after two fights, and no other boss shows up until you have met him
 const FIRST='crab',CALLOUT=2;
+// The second to last boss. He holds the #1 spot, and nobody fights Dom for the belt until he has been beaten
+const LAST='manager',NEAR=3;
 const TARGETS=[91,87,82,79,77,74,72,70],SIZE=BOSSES.length+TARGETS.length+1;
 const lastName=f=>f.name.split(' ').pop();
 function recruit(c,ovr){
@@ -32,7 +34,7 @@ function division(c){
   const all=[...BOSSES.map(id=>[id,M.overall(tuned(template(id)))]),...made].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
   // The first career always ends at Dom. In New Game Plus the new champion sits above him
   const champ=(c.gen||1)>1&&PLUS_CHAMP&&template(PLUS_CHAMP)?PLUS_CHAMP:'dom';
-  return [champ,...all.filter(id=>id!==champ&&id!==PLUS_CHAMP)];
+  return [champ,LAST,...all.filter(id=>id!==champ&&id!==PLUS_CHAMP&&id!==LAST)];
 }
 // v4 had the whole roster and nobody else. Same relative rank in the new division; bosses already beaten count as unlocked.
 function newDivision(s,c){
@@ -120,6 +122,7 @@ const sponsors=[
  {id:'crabs', ad:4,name:'Crabs Tutoring',          line:'Tutoring done the Kentucky way.',   hype:0, pay:220,bonus:400,goal:'Win on the scorecards',  test:(s,i)=>s.result.winner===i&&!!s.result.totals,perk:'iq',perkNote:'+1 fight IQ a fight'},
  {id:'bows',  ad:1,name:'Bows Sock Co',            line:'Now 100% guaranteed less crust.',   hype:8, pay:280,bonus:320,goal:'Land 4 kicks',           test:(s,i)=>sum(s,i,'kicks')>=4},
  {id:'tyty',  ad:3,name:"Ty Ty's Famous Soul Food",line:'Famous on his street.',             hype:18,pay:360,bonus:300,goal:'Hear the final horn',    test:s=>!!s.result.totals,perk:'heal',perkNote:'Heals a little damage a fight'},
+ {id:'manager',ad:5,name:"The Manager's Special",   line:'Complaints go to him.',             hype:26,pay:480,bonus:500,goal:'Win by submission',     test:(s,i)=>s.result.winner===i&&s.result.method==='Submission',perk:'heal',perkNote:'Staff meal heals a little a fight. Ends the night you beat him'},
  {id:'dom',   ad:2,name:"Dom's Dinner Service",    line:'Delivery if Dom is up.',            hype:35,pay:650,bonus:600,goal:'Score 3 takedowns',      test:(s,i)=>sum(s,i,'td')>=3,perkNote:'Ends the night you beat Dom'},
 ];
 const SPONSOR_SLOTS=2,SPONSOR_FIGHTS=3;
@@ -147,7 +150,9 @@ function purse(c,o){
 }
 function signContract(c,id){if(!c.belt||c.bout||c.contract?.left>0||!contracts.some(k=>k.id===id))return false;c.contract={id,left:contracts.find(k=>k.id===id).fights};return true}
 const needsContract=c=>c.belt&&!(c.contract?.left>0);
-const sponsorOffers=c=>c.bout?[]:sponsors.filter(x=>x.hype<=c.hype&&!c.sponsors.some(y=>y.id===x.id)&&!(x.id==='dom'&&c.beatDom));
+const sponsorOffers=c=>c.bout?[]:sponsors.filter(x=>x.hype<=c.hype&&!c.sponsors.some(y=>y.id===x.id)&&!burned(c,x.id));
+// Two sponsors are also bosses. Beat the man and the money stops
+const burned=(c,id)=>id==='dom'?!!c.beatDom:id===LAST&&c.h2h[LAST]?.[0]>0;
 function signSponsor(c,id){
   if(c.sponsors.length>=SPONSOR_SLOTS||!sponsorOffers(c).some(x=>x.id===id))return false;
   c.sponsors.push({id,...sponsorPay(c,sponsor(id)),left:SPONSOR_FIGHTS});return true;
@@ -282,7 +287,8 @@ const isRival=(c,id)=>{const h=c.h2h[id];return !!h&&(h[1]>0||h[0]+h[1]+h[2]>1)}
 // Up to three fights to choose from. A title shot needs #1, or #2 on a two-fight streak.
 function offers(c){
   const r=rank(c),out=[],waiting=locked(c,FIRST)&&!c.h2h[FIRST],call=locked(c,FIRST)&&fights(c)>=CALLOUT;
-  const early=id=>waiting&&r>0&&locked(c,id)&&rank(c,id)!==0&&!(id===FIRST&&call);
+  const gate=!c.belt&&locked(c,LAST);                      // still has to go through The Manager
+  const early=id=>gate&&(id===LAST?r>NEAR:rank(c,id)===0)||waiting&&r>0&&locked(c,id)&&rank(c,id)!==0&&!(id===FIRST&&call);
   const put=i=>{const id=c.ladder[i];if(id&&id!=='me'&&!out.includes(id)&&!early(id))out.push(id)};
   if(r===0)[1,2,3].forEach(put);
   else{
@@ -295,9 +301,12 @@ function offers(c){
   }
   // A boss you jumped past, or who slipped below you, is always one call away until you beat him
   const missed=c.ladder.find(id=>locked(c,id)&&rank(c,id)>r&&!out.includes(id)&&!early(id));if(missed)out.push(missed);
+  if(gate&&!waiting&&r>0&&r<=NEAR){const i=out.indexOf(LAST);if(i>=0)out.splice(i,1);out.unshift(LAST);out.length=Math.min(out.length,4)}
   if(call&&waiting){const i=out.indexOf(FIRST);if(i>=0)out.splice(i,1);out.unshift(FIRST);out.length=Math.min(out.length,4)}      // the call-out goes on top
-  return out.map(id=>({id,rank:rank(c,id),title:r===0||rank(c,id)===0,rival:isRival(c,id),boss:locked(c,id),first:id===FIRST&&call&&waiting}));
+  return out.map(id=>({id,rank:rank(c,id),title:r===0||rank(c,id)===0,rival:isRival(c,id),boss:locked(c,id),first:id===FIRST&&call&&waiting,last:id===LAST&&gate}));
 }
+// Is The Manager standing in the way right now?
+const offersNow=c=>!c.belt&&locked(c,LAST)&&rank(c)>0&&rank(c)<=NEAR&&!(locked(c,FIRST)&&!c.h2h[FIRST]);
 // Points one session adds to a rating at the current gym, before the drill's own weight
 const coached=(c,drill)=>c.coach&&perks(c.coach).drills.includes(drill)?perks(c.coach).boost:1;
 function gain(c,k,drill){const g=gym(c.gym),room=cap(c,k,g.level)-c.stats[k];if(room<=0)return 0;return Math.min(room,(room>11?5:room>4?4:2)*(g.boost[drill]||1)*coached(c,drill))}
@@ -395,7 +404,8 @@ function finish(save,s,corner=0,rnd=Math.random){
     if(--y.left<1)news.push('Your deal with '+x.name+' is up. They may want to renew.');
   }
   if(c.beatDom&&c.sponsors.some(y=>y.id==='dom'))news.push("Dom's Dinner Service has cancelled your account.");
-  c.sponsors=c.sponsors.filter(y=>y.left>0&&!(y.id==='dom'&&c.beatDom));
+  if(burned(c,LAST)&&c.sponsors.some(y=>y.id===LAST))news.push("The Manager's Special is off the menu. So are you.");
+  c.sponsors=c.sponsors.filter(y=>y.left>0&&!burned(c,y.id));
   c.skid=res===1?c.skid+1:0;
   if(c.skid>=3&&c.sponsors.length){const y=c.sponsors.pop();news.push(sponsor(y.id).name+' pulls out after three straight losses.')}
   c.hype=clamp(c.hype+(res===0?6+(finished?4:0)+(rival?3:0)+(title?12:0):res===1?-6:1)+Math.min(4,sum(s,corner,'kd')+sum(s,corner,'slams')),0,100);
@@ -409,7 +419,7 @@ function finish(save,s,corner=0,rnd=Math.random){
   if(res===0&&open)news.push('Your signature slot is open. Build and name it in the Fighter tab.');
   // The rest of the division fights too: one neighbouring pair may swap, never the champion
   const i=2+Math.floor(rnd()*(c.ladder.length-2)),up=c.ladder[i-1],dn=c.ladder[i];
-  if(dn&&up!=='me'&&dn!=='me'&&rnd()<.5){c.ladder[i-1]=dn;c.ladder[i]=up;news.push(`${last(fighter(dn,c).name)} beat ${last(fighter(up,c).name)} to take ${rankName(i-1)}.`)}
+  if(dn&&up!=='me'&&dn!=='me'&&!(up===LAST&&locked(c,LAST))&&rnd()<.5){c.ladder[i-1]=dn;c.ladder[i]=up;news.push(`${last(fighter(dn,c).name)} beat ${last(fighter(up,c).name)} to take ${rankName(i-1)}.`)}
   turnover(c,opp,res,rnd,news);
   c.log.unshift({opp:s.f[1-corner].name,res:'WLD'[res],method:s.result.method,round:s.result.round,title});c.log.length=Math.min(c.log.length,20);
   if(c.mealHeal){for(const z in c.wear)c.wear[z]=Math.max(0,c.wear[z]-5);delete c.mealHeal}
@@ -419,8 +429,9 @@ function finish(save,s,corner=0,rnd=Math.random){
    if(n===PRIME+1)news.push(`You turn ${age(c)}. The legs are a step slower than they were.`);
    if(left(c)===3)news.push('Three fights left before retirement. Make them count.');if(left(c)===1)news.push('One more. This is the last walk to the cage.')}
   if(fights(c)===CALLOUT&&locked(c,FIRST)&&!c.h2h[FIRST]){const f=template(FIRST);news.push(`BOSS FIGHT: ${M.billed?M.billed(f):f.name} is calling you out. “You skipped your homework. See me in the cage.”`)}
+  if(offersNow(c)&&!c.h2h[LAST]){const f=template(LAST);news.push(`BOSS FIGHT: ${M.billed?M.billed(f):f.name} is the last man between you and the belt. “You asked for the manager.”`)}
   c.extra=res===0&&rival?1:0;c.bout=null;c.did=[];c.camp=gym(c.gym).sessions+c.extra;c.pick=offers(c)[0]?.id||null;
   return {res,news,pay,total:pay.reduce((t,p)=>t+p.amt,0),from:r0,to:rank(c),title};
 }
-M.career={FIRST,CALLOUT,tuned,PLUS_CHAMP,plusOpen,LIMIT,PRIME,EARLY,fights,age,left,done,retire,perks,coachLevel,advice,coached,STARTERS,BOSSES,SIZE,isOpen,skinOf,locked,normalize,start,playable,STYLES,offers,fighter,me,train,preview,lessons,learn,equip,sigMoves,sigOpen,setSig,SIG_WINS,book,finish,rank,rankName,isRival,drills,gyms,gym,gymCost,changeGym,sponsors,sponsor,sponsorPay,sponsorOffers,signSponsor,dropSponsor,SPONSOR_SLOTS,SPONSOR_FIGHTS,contracts,signContract,needsContract,purse,template,gain,SESSIONS,MOVE_SESSIONS,TRAVEL,cap,outlook,cleanName};
+M.career={LAST,NEAR,FIRST,CALLOUT,tuned,PLUS_CHAMP,plusOpen,LIMIT,PRIME,EARLY,fights,age,left,done,retire,perks,coachLevel,advice,coached,STARTERS,BOSSES,SIZE,isOpen,skinOf,locked,normalize,start,playable,STYLES,offers,fighter,me,train,preview,lessons,learn,equip,sigMoves,sigOpen,setSig,SIG_WINS,book,finish,rank,rankName,isRival,drills,gyms,gym,gymCost,changeGym,sponsors,sponsor,sponsorPay,sponsorOffers,signSponsor,dropSponsor,SPONSOR_SLOTS,SPONSOR_FIGHTS,contracts,signContract,needsContract,purse,template,gain,SESSIONS,MOVE_SESSIONS,TRAVEL,cap,outlook,cleanName};
 }

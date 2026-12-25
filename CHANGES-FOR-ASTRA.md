@@ -8,6 +8,18 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 
 **Current focus (from Alex): career mode.** It is on and playable. See `CAREER-PLAN.md`.
 
+## New fighter: Christian "The Manager" Morrissey (from Alex, 25 December, 00:50)
+
+- **Jiu-jitsu, 90+ in Quick Fight, from Marshfield, Massachusetts.** Id `manager`. He runs a restaurant.
+- **Second to last boss.** He always holds #1. He shows up once you are ranked #3 or better, and Dom's title fight stays closed until he is beaten.
+- **Signature: Good Boys Resolution** (`goodboys`). It only opens when one of the other man's bars is under 5%, and then it always finishes. From the top he skips the referee's stoppage and grinds for it (`closing` in `data.js`).
+- **Sponsor: The Manager's Special** (hype 26, middle of a career). It ends when you beat him. New banner `local/game/art/cage5.png`.
+- **His look** is in `looks.js`: Dom-style face (`face`), short dark hair, blue eyes, bare chest, white waist apron with a gold fork (`apron`), green shorts. It is based on a photo that is not in the repo. **Please polish him, keep the apron,** and draw a special animation for his finisher. Today it borrows the arm triangle.
+
+**HOUSE STYLE from Alex, for every new fighter from now on: closer to Dom than to Crab.** A 16-pixel head in three-quarter view with both eyes, brows, nose and mouth. Bare chest, broad shoulders, warm skin shading. One thing nobody else wears (Dom has the headset, Christian the apron). Set `face` on his cast entry in `looks.js`.
+
+- `ringside/finishertest.cjs` checks the rules. His name is recorded for the announcer.
+
 ## Ground physics with real choices (from Alex, 25 December, 00:15)
 
 **The ground works on weight now, and the player still decides every exchange.** No ratings changed.

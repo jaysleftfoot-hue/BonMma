@@ -45,7 +45,7 @@ function make({seed,ovr=75,style}){
   const stats=M.ratings(style,ovr,twist),tend={};for(const k of some(M.TENDS,3))tend[k]=Math.max(3,Math.min(97,M.tend({style},k)+Math.round(bell()*30)));
   const mid=k=>M.hidden({style},k),lim=v=>Math.max(15,Math.min(96,Math.round(v)));
   const hidden={iq:lim(mid('iq')+(ovr-80)*.5+bell()*22),agg:lim(mid('agg')+bell()*28),fat:lim(mid('fat')-(ovr-80)*.3+bell()*18)};
-  const n=likes[style],live=k=>!M.retired.includes(k)&&M.moves[k].tech,all=Object.keys(M.moves).filter(live),subs=all.filter(k=>M.moves[k].kind==='sub'&&stats.sub>=(M.subNeed[k]||0));
+  const n=likes[style],live=k=>!M.retired.includes(k)&&M.moves[k].tech&&!M.moves[k].own,all=Object.keys(M.moves).filter(live),subs=all.filter(k=>M.moves[k].kind==='sub'&&stats.sub>=(M.subNeed[k]||0));
   const kit=[...some(M.types.punch.learned,n[0]),...some(M.types.kick.learned,n[1]),...some(all.filter(k=>M.moves[k].td),n[2]),...some(subs,n[3])];
   const f={id:'g-'+(seed>>>0).toString(36),made:true,name,nick,style,spec:specOf[style],tag:of(tags[style]),home:city,bio,look,...stats,ai:{...M.styles[style].ai},tend,hidden,kit,
     skin:look.t,hair:look.a,rig:{skin:heavy?'brusk':'vance'},record:[Math.round(5+wins*9+Math.max(0,ovr-70)*.35),Math.round(losses*5+Math.max(0,85-ovr)*.12)]};

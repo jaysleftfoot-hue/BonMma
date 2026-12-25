@@ -38,6 +38,12 @@ add('crab','Kentucky, USA','Owns Crabs MMA Tutoring. Hits like a truck, blocks l
  '7f4140 b56c5c dd9d83 f4c2a4 ffe3cb 2a1b17 4e362c 14224d 2a4794 ff8a3c','cap','','rash')
 // Black cap, no logo but his own little crab. Navy long sleeves from collar to wrist
 Object.assign(cast.crab,{u:'#1a1c2a',v:'#3a3e55',c:'#ff7a30','1':'#0a1230','2':'#142049','3':'#1f3169','4':'#35509a'})
+add('manager','Marshfield, MA, USA','Runs a restaurant. Handles every complaint himself, usually by the neck. Nobody has asked for a second refund.',
+ '7a3b40 b4605d d98c7c f0b99c ffdcc0 1b151d 453540 173f38 24705f ffd257','full','','apron')
+// HOUSE STYLE, from Alex: new fighters are drawn like Dom. A 16-pixel head in three-quarter view with both eyes, brows, nose and mouth,
+// bare chest, broad shoulders and one thing nobody else wears. face: rows for the head, drawn 8 left and 9 up of the neck joint
+Object.assign(cast.manager,{e:'#4f7fa3',v:'#a8534f','1':'#8f9bb8','2':'#c3cde0','3':'#eef3fb','4':'#ffffff',
+ face:'.....kkkkkk..... ...kkbbabbbkk... ..kbbaaaabbaak.. .kbaaaaaaaaaaak. .kaaaaaaaaaaaak. .kaaamtttaattak. .kaamtttthhhthk. .kaskaaathhaakk. ksdsmwettthwetk. ksdsmmttthhhthhk .kksmmttttshhsk. ..ksmmttvvvvtk.. ..kdsmmttttttk.. ...kkdsmmmtkk... .....kkkkkkk....'})
 add('dom','Dom’s Dinner Service','The only heavyweight with a rematch clause in his all-you-can-eat contract.',
  '70353c aa5346 d98166 f0a780 ffcf9c 281d22 58413a 6d0e2f c91639 ffd997','buzz','','glasses')
 Object.assign(cast.dom,{k:'#100f21',w:'#ffefcc',v:'#76343b',j:'#a5d7ec',e:'#ff424c',u:'#48485b'})
@@ -57,6 +63,7 @@ function head(ctx,C,[x,y],mode,reverse=false){
   ctx.rotate(-Math.PI/2)
  }else if(mode==='seated')ctx.scale(-1,1)
  const put=(u,v,rows)=>stamp(ctx,C,[u,v],rows)
+ if(C.face){put(-8,-9,C.face);if(mode==='out')put(-3,-1,'kkk...kkk');ctx.restore();return}
  // Original 16x14 portrait at native size for poses outside Dom's sheets.
  if(C.detail==='glasses'){
   put(-8,-9,'....kkkk.kk..... ...kubbaabbkk... ..keabaaaaaabk.. .keaaaaamtaaakk. .keaamttthhhhk.. .kkakkkkkkthkkk. kuukkjwktkkkjwkk keukktwktktktwkk keukmkkkkkthkkk. kkukmtttthtthhhk .kkksmtttttssmk. ...kdsmttvvvvk.. ....kdsmmtttmk.. .....kkkkkkkk...')
@@ -102,6 +109,7 @@ const build={
  curls:[.45,'..l.. .l.l. l...l .l.l. ..l..'],buzz:[.7,'ll.ll ll.ll ll.ll ll.ll'],
  mullet:[.48,'..w.. wwwww .www. w...w'],fro:[-.22,'..l.. .lll. llwll .lll. ..l..'],
  cap:[.2,'l...l l.l.l .lll. l...l'],
+ full:[.6,'l.l.l l.l.l .lll. ..l.. ..l..'],
  rows:[.14,'l.l.l l.l.l l.l.l l.l.l'],spikes:[-.45,'ll... .ll.. ..ll. ...ll']
 }
 const faces=new Map(),cache=new Map()
@@ -188,7 +196,10 @@ function render(C,[p,mode,part,tilt=0,lying=null],blue,heavy){
   if(C.detail==='wrap')mark(plus(mix(K,B,.77),-2,-1),'kwwwk klllk')
   const hem=mix(P,K,.68)
   tube(P,hem,4,3.5,back?'rrgg':'rggg')
-  if(!back)mark(plus(hem,-2,-2),emblem)
+  if(!back&&C.detail==='apron'){                            // a white waist apron over the front leg, down to the knee
+   const end=mix(P,K,.93);tube(mix(P,K,.12),end,3.6,4.1,'1234')
+   mark(plus(mix(P,K,.62),-2,-2),emblem)
+  }else if(!back)mark(plus(hem,-2,-2),emblem)
  }
  if(part){
   if(part.includes('leg'))leg(false)

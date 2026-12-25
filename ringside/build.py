@@ -15,7 +15,7 @@ h=h.replace('</head>','<style>'+ (d/'style.css').read_text().replace('DOM_ICON',
 h=h.replace('</head>','<style>'+(d/'fixes.css').read_text()+'</style></head>')
 h=h.replace(' <div class="pad arcade-setup">',''' <div id="preview"><select aria-label="Choose animation" id="tech"></select><button id="xray">X-ray on</button><button id="slow" aria-pressed="false">Slow</button><button id="freeze">Pause</button></div>
  <div class="pad arcade-setup">''',1)
-ads=[url(g/'art'/('cage'+n+'.png')) for n in ('','1','2','3','4')]
+ads=[url(g/'art'/('cage'+n+'.png')) for n in ('','1','2','3','4','5')]
 rig=(d/'live.js').read_text().replace('RIG_FACTORY',(d/'rig-core.js').read_text()).replace('RIG_SKINS',(d/'skins.json').read_text()).replace('CLIPS', (d/'clips.json').read_text()).replace('ADS',json.dumps(ads)).replace("'RIG'",repr(url(d/'rig.png')))
 extra={k:url(d/(k+'-grab.png')) for k in alts}
 extra['base']=url(d/'grab.png')

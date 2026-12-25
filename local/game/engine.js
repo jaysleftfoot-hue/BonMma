@@ -18,7 +18,11 @@ function create(aId,bId,rounds=3,seed=Date.now()|0){
   return {why,v:M.STATE,n:0,cue:[null,null],asked:[{},{}],lastAsk:[-9,-9],asks:[{all:0,small:0},{all:0,small:0}],locks:0,calls:[],seed,rounds,round:0,clock:R.roundSecs,f:pair,pos:'range',top:null,sub:null,shot:null,stall:0,phase:'plan',edge:null,cards:M.judges.map(()=>[]),result:null};
 }
 const role=(s,i)=>s.sub?(s.sub.by===i?'subAtk':'subDef'):s.pos==='range'||s.pos==='clinch'?s.pos:s.pos+(s.top===i?'Top':'Bot');
-const legal=(s,i)=>Object.keys(M.moves).filter(k=>M.moves[k].from.includes(role(s,i))&&M.knows(s.f[i],k));
+const legal=(s,i)=>Object.keys(M.moves).filter(k=>M.moves[k].from.includes(role(s,i))&&M.knows(s.f[i],k)&&(!M.moves[k].finisher||ready(s,i,k)));
+// A finisher waits until the other man has a bar nearly empty
+const lowest=f=>Math.min(f.head,f.body,f.legs),ready=(s,i,k)=>lowest(s.f[1-i])<M.moves[k].finisher;
+// A man with a finisher does not want the referee to stop it. On top he keeps his opponent just alive enough to be resolved
+const closer=f=>!!f.sigs?.some(k=>M.moves[k].finisher);
 const cur=f=>f.rs[f.rs.length-1];
 
 // Hidden fatigue rate: 50 is neutral, and the gap grows as the rounds go by
@@ -92,6 +96,7 @@ function matOdds(s,i,k,m,foe){
 function odds(s,i,k,foe){
   const m=M.moves[k],a=s.f[i],d=s.f[1-i];
   if(m.acc==null)return null;
+  if(m.finisher)return ready(s,i,k)?1:0;
   const up=m.kind==='strike'&&s.top==null;let p;
   if(up){const sec=headStart(s,i,k,m);p=arrive(m.acc,sec*(m.pierce&&sec<0?1-m.pierce:1))+a.focus}
   else if(m.td)p=arrive(m.acc,shotStart(s,i,k),M.drive.slip)+a.focus;
@@ -246,6 +251,10 @@ function step(s,mv0,mv1){
         shift(i,m,true,c,floor);say(sig(a,mv[i])+pick(s,m.hit)+after(i,m,true,c,floor),i,'move');
       }else{
         cur(a).subs++;
+        if(m.finisher){                                           // nothing to fight: it is over
+          if(s.pos==='clinch'){s.pos='guard';s.top=i}
+          s.sub={n:++s.locks,by:i,id:mv[i],grip:100};say(sig(a,mv[i])+pick(s,m.hit),i,'big');say('{d} TAPS! {a} gets it done with the '+m.name+'!',i,'end');end(i,'Submission',m.name);continue
+        }
         if(!ok){say(pick(s,m.miss),i,'miss');continue}
         busy=true;s.sub={n:++s.locks,by:i,id:mv[i],grip:32+Math.round(16*(1-c))};say(sig(a,mv[i])+pick(s,m.hit),i,'big');
       }
@@ -327,7 +336,7 @@ function step(s,mv0,mv1){
     const a=s.f[i],d=s.f[1-i];
     const up=s.top==null,c=m.clean??m.c??rnd(s),flush=M.strike.clean[0]-M.strike.clean[1]*c;    // c: 0 is dead centre, 1 barely touched him
     const dmg=m.dmg*(up?M.strike.hurt:.42)*flush*(up?impact(a,m):1-M.strike.mass+M.strike.mass*powerOf(a,m)/80)*(.55+.45*a.stam/100)*(g?1-(1-g.soak)*(1-(m.pierce||0)):1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*(1+(M.hidden(a,'agg')-50)/M.checks.force)*boost;
-    d[m.area]=clamp(d[m.area]-dmg,0,100);
+    const saving=closer(a)&&s.top===i,hurtBy=dmg*(saving?M.closing.grind:1);d[m.area]=clamp(d[m.area]-hurtBy,saving?1:0,100);
     if(m.area==='body')tire(1-i,dmg*.5*(m.drain||1));
     if(m.shot&&s.pos==='range')a.shot=2;
     cur(a).dmg+=dmg;cur(a).landed++;cur(a)[s.top!=null?'matHits':s.pos==='clinch'?'clinchHits':'rangeHits']++;if(HABIT[m.id]==='kicks')cur(a).kicks++;
@@ -343,7 +352,7 @@ function step(s,mv0,mv1){
         d.stun=2;s.pos='guard';s.top=i;say('{d} is DOWN! {a} follows to the mat!',i,'big');return;
       }
     }
-    if(d.head<=0||(s.top===i&&d.stun&&d.head<40)){say('The referee jumps in! No answer coming back.',i,'end');return end(i,'TKO',m.name)}
+    if(d.head<=0||(s.top===i&&d.stun&&d.head<40&&!saving)){say('The referee jumps in! No answer coming back.',i,'end');return end(i,'TKO',m.name)}
     if(d.body<=0){say('{d} folds over, clutching the ribs. It is stopped!',i,'end');return end(i,'TKO','Body work')}
     if(d.legs<=0){say('{d} cannot stand on that leg. It is stopped!',i,'end');return end(i,'TKO','Leg kicks')}
     if(m.area==='head'&&!d.stun&&dmg>5&&c<M.strike.rock){d.stun=2;say('{d} is rocked!',i,'big')}
@@ -361,10 +370,12 @@ function step(s,mv0,mv1){
   function lock(){
     const b=s.sub.by,d=1-b,A=M.moves[mv[b]],B=M.moves[mv[d]],hold=M.moves[s.sub.id].name;
     s.stall=0;
+    if(A.finisher){s.sub.id=mv[b];s.sub.grip=100;cur(s.f[b]).subs++;say(sig(s.f[b],mv[b])+pick(s,A.hit),b,'big');say('{d} TAPS! {a} gets it done with the '+A.name+'!',b,'end');return end(b,'Submission',A.name)}
     if(B.tap){say(B.say,d,'end');return end(b,'Submission',hold)}
     if(A.release){s.sub=null;say(A.say,b,'move');return}
     const [dA,dB]=tug(s,mv[b],mv[d],.9+rnd(s)*.2);              // strength and what each man chose. Only a little is timing
     tire(b,A.cost);tire(d,B.cost);
+    if(closer(s.f[b])){const y=s.f[d],z=['head','body','legs'].sort((p,q)=>y[p]-y[q])[0];y[z]=clamp(y[z]-M.closing.wring*(dA/20),1,100)}      // his holds take something out of a man even when they fail
     s.sub.grip=clamp(Math.round(s.sub.grip+(dA+dB)*M.checks.grip),0,100);
     say(A.say,b,'move');say(B.say+(dB>0?' It only sinks deeper.':''),d,'move');
     if(s.sub.grip>=100){say('{d} TAPS! {a} gets it done with the '+hold.toLowerCase()+'!',b,'end');return end(b,'Submission',hold)}
@@ -589,6 +600,7 @@ const habit=(f,k)=>{const h=M.moves[k].habit||HABIT[k]||HABIT[M.moves[k].base]||
 function iq(s,i){const f=s.f[i],q=M.checks.iq;return rnd(s)<clamp(q.base+(M.hidden(f,'iq')-q.at)/q.per-(f.stun?q.stun:0)-(f.stam<30?q.tired:0),.1,.92)}
 function think(s,i){
   const f=s.f[i],O=f.order||{},d=s.f[1-i],tired=f.stam<30,T=M.tempos[f.plan.tempo],pull=M.pull[f.plan.area];
+  {const k=legal(s,i).find(k=>M.moves[k].finisher);if(k)return k}          // he has been waiting for this
   if(O.move){const k=O.move;O.move=null;if(legal(s,i).includes(k))return k}
   if(s.sub){
     if(s.sub.by===i)return f.stam<12&&s.sub.grip<40?'letgo':rnd(s)<(s.sub.grip>60?.75:.5)?'squeeze':'adjust';
@@ -604,6 +616,7 @@ function think(s,i){
       v=odds(s,i,k)*(m.kind==='strike'?m.dmg/8*impact(f,m):m.kind==='sub'?1.5:1)*Math.sqrt(f.ai[m.kind]||1)*(pull[k]||1);
       if(m.kind==='strike')v*=(s.top==null?1.6:1.35)/strikes;else if(m.td)v*=.5/downs*clamp(1+(shove(f)-hips(d,{tdd:1}))/90,.45,1.6);      // no point getting there if he cannot finishelse if(k==='tieup')v*=.75;
       if(m.slam)v*=1+m.slam/12;
+      if(s.top===i&&closer(f)&&d.head<M.closing.from)v*=m.kind==='strike'?M.closing.strike:m.kind==='sub'?M.closing.sub:.8;   // grinds first, resolves later
       if(tired)v*=8/(m.cost+6)*.8;
       if(m.area&&d[m.area]<35)v*=1.6;
       if(d.stun&&m.kind==='strike')v*=1.8;
@@ -615,6 +628,7 @@ function think(s,i){
       if(m.shot&&f.plan.area==='ground')v*=sharp?7:4;
       if(f.counter&&m.kind==='strike')v*=2.5;
       if(f.sigs?.includes(k))v*=M.signature.love;
+      if((m.td||k==='tieup')&&f.sigs?.some(z=>M.moves[z].finisher&&ready(s,i,z)))v*=6;      // he smells it: get hold of him
       if(sharp&&s.pos==='range')v*=M.flow.lead[k]||1;
       if(k==='getup')v*=1.5;
       if(k==='standup')v*=.1;
@@ -672,7 +686,8 @@ function matPrompt(s,rival){
   const options=legal(s,0).filter(k=>k!=='tap').map(id=>{
     const m=M.moves[id],repeat=!lock&&prev.last===id&&m.kind!=='defend',gas=repeat?1.25:1,recovery=(m.rec||0)*f.car/75,net=Math.round(recovery-gasCost(s,f,m.cost||0,gas));
     let hint=({control:'Get heavier',cover:'Block shots',fightarm:'Make space',letgo:'Reset'})[id]||'',odd=null;
-    if(lock&&!m.release){                                       // how far this moves the hold
+    if(m.finisher)hint='Ends it now';
+    else if(lock&&!m.release){                                       // how far this moves the hold
       const other=foe?[foe]:s.sub.by===0?['peel','explode']:['squeeze','adjust'],mean=other.reduce((t,o)=>{const [x,y]=s.sub.by===0?tug(s,id,o):tug(s,o,id);return t+(M.moves[o].release?-s.sub.grip:M.moves[o].tap?100:(x+y)*M.checks.grip)},0)/other.length;
       const move=Math.round(clamp(mean,-s.sub.grip,100-s.sub.grip));hint='Hold '+(move>0?'+':'')+(move||0)+'%';
     }else if(m.acc!=null){

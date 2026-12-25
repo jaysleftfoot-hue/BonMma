@@ -17,11 +17,11 @@ assert(faces.size>3900&&names.size>600,'variety '+faces.size+' '+names.size);for
 const pro=/pereira|silva|jones|nurmagomedov|mcgregor|adesanya|usman|oliveira|poirier|gaethje|holloway|volkanovski|makhachev|ngannou|miocic|cormier|khabib|chimaev|topuria|edwards|aldo|diaz|sterling|yan$|dvalishvili|figueiredo|moreno|pantoja|costa|santos/i
 for(const h of K.homes)for(const n of h.l.split(' ')){assert(!pro.test(n),n);assert(!M.roster.some(f=>f.name.endsWith(' '+n)),n)}
 // they fight full fights against everyone
-for(let i=0;i<250;i++){const s=M.create(K.make({seed:i*31+5,ovr:64+i%30}),i%3?K.make({seed:i*77+9,ovr:64+i%30}):M.roster[i%16],3,i);while(s.phase!=='over'){if(s.phase==='plan')M.startRound(s,M.planAI(s,0),M.planAI(s,1));else{for(const j of [0,1]){const m=M.moment(s,j);if(m)M.choose(s,j,m,M.chooseAI(s,j,m))}for(const e of M.step(s,M.think(s,0),M.think(s,1)))assert(!/undefined|[{}]/.test(e.text),e.text)}}}
-// Fight Now: six starters, two a specialty, the other ten are career bosses
-assert.equal(C.STARTERS.length,6);assert.equal(C.BOSSES.length,10);assert.equal(C.BOSSES[0],'dom');for(const sp of M.specs)assert.equal(C.STARTERS.filter(id=>M.roster.find(f=>f.id===id).spec===sp).length,2)
+for(let i=0;i<250;i++){const s=M.create(K.make({seed:i*31+5,ovr:64+i%30}),i%3?K.make({seed:i*77+9,ovr:64+i%30}):M.roster[i%M.roster.length],3,i);while(s.phase!=='over'){if(s.phase==='plan')M.startRound(s,M.planAI(s,0),M.planAI(s,1));else{for(const j of [0,1]){const m=M.moment(s,j);if(m)M.choose(s,j,m,M.chooseAI(s,j,m))}for(const e of M.step(s,M.think(s,0),M.think(s,1)))assert(!/undefined|[{}]/.test(e.text),e.text)}}}
+// Fight Now: six starters, two a specialty, the other eleven are career bosses
+assert.equal(C.STARTERS.length,6);assert.equal(C.BOSSES.length,11);assert.equal(C.BOSSES[0],'dom');for(const sp of M.specs)assert.equal(C.STARTERS.filter(id=>M.roster.find(f=>f.id===id).spec===sp).length,2)
 {const s=C.normalize({});for(const f of M.roster)assert.equal(C.isOpen(s,f.id),C.STARTERS.includes(f.id))}
-// every career is a different division with all ten bosses in it
+// every career is a different division with all eleven bosses in it
 const start=()=>{const s=C.normalize({});return [s,C.start(s,{face:K.seed(),name:'Test Man',style:'Boxer'})]}
 const [s1,a]=start(),[,b]=start();assert.equal(a.ladder.length,C.SIZE);assert.equal(a.ladder[0],'dom');assert(C.BOSSES.every(id=>a.ladder.includes(id)));assert(a.ladder.filter(id=>b.ladder.includes(id)).length<=C.BOSSES.length+2)
 {const o=a.ladder.slice(0,-1).map(id=>M.overall(C.fighter(id,a)));for(let i=1;i<o.length;i++)assert(o[i]<=o[i-1]+5)}
@@ -37,6 +37,11 @@ const beat=(s,c,id,res)=>{c.bout={opp:id,title:false,rival:false,s:null};const f
  // unlocks outlive the career, and the next one no longer marks him
  C.start(s,{face:3,name:'Next',style:'Wrestler'});assert.deepEqual(s.unlocked,['renn']);assert(!C.locked(s.career,'renn')&&C.locked(s.career,'dom'));assert(C.start(s,{base:'renn',name:'As Renn'}))}
 // a boss you climbed past stays on offer
+// Christian is always the last man before Dom: #1 from the start, hidden until you are close, and there is no title shot around him
+for(let t=0;t<40;t++){const [s,c]=start();assert.equal(c.ladder[1],C.LAST);c.h2h.crab=[1,0,0];s.unlocked.push('crab');c.open.push('crab');const at=r=>{c.ladder=c.ladder.filter(x=>x!=='me');c.ladder.splice(r,0,'me')}
+ c.streak=5;for(const r of [12,8,5,4]){at(r);assert(!C.offers(c).some(o=>o.id===C.LAST||o.id==='dom'),'too early '+r)}
+ for(const r of [3,2,1]){at(r);const of=C.offers(c);assert(of[0].id===C.LAST&&of[0].last&&!of.some(o=>o.id==='dom'),'in the way '+r);assert(of.length>=3&&of.length<=4)}
+ c.hype=50;assert(C.sponsorOffers(c).some(x=>x.id==='manager'));assert(C.signSponsor(c,'manager'));const n=beat(s,c,C.LAST,0);assert(s.unlocked.includes(C.LAST)&&!c.sponsors.some(x=>x.id==='manager')&&!C.sponsorOffers(c).some(x=>x.id==='manager'));assert(n.news.some(x=>/off the menu/.test(x)));at(1);assert(C.offers(c).some(o=>o.id==='dom'&&o.title))}
 {const [s,c]=start();c.h2h.crab=[0,1,0];c.ladder=c.ladder.filter(x=>x!=='me');c.ladder.splice(2,0,'me');const o=C.offers(c).filter(x=>x.boss&&x.rank>2);assert(o.length>=1)}
 // long careers stay whole: full division, unique names, nobody lost, saves stable
 for(let t=0;t<12;t++){const [s,c]=start();let made=new Set(Object.keys(c.pool));for(let i=0;i<60;i++){const o=C.offers(c);assert(o.length>=1&&o.length<=4&&new Set(o.map(x=>x.id)).size===o.length);if(C.needsContract(c))C.signContract(c,'steady');beat(s,c,o[Math.floor(rnd()*o.length)].id,rnd()<.62?0:1);Object.keys(c.pool).forEach(x=>made.add(x))
