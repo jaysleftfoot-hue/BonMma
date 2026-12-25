@@ -8,6 +8,10 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 
 **Current focus (from Alex): career mode.** It is on and playable. See `CAREER-PLAN.md`.
 
+## Full play-by-play is back (from Alex, 24 December, 18:45)
+
+**Please keep every line of commentary in the fight log.** The filter that hid strikes, defenses and takedowns is gone, and Alex wants it to stay that way. The log also stays visible, a few lines tall, while a decision is open.
+
 ## Announcer intro and billed names (from Alex, 24 December, 18:10)
 
 **Nicknames now sit inside the name:** Nico “Half Step” Soto. Use `M.billed(fighter)` anywhere a full name appears. Last names alone stay as they are on the scoreboard and HUD.

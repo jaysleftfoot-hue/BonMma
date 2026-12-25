@@ -143,12 +143,12 @@ function hud(){
   $('grip').hidden=!v.sub;if(v.sub)$('grip').querySelector('u').style.width=v.sub.grip+'%';
   M.draw($('cv'),s.f,v,acts,tick);
 }
-const line=e=>`<p class="w${e.who} ${e.kind}">${e.t?`<time>${esc(e.t)}</time>`:''}${esc(e.text)}</p>`;
-const noteworthy=e=>['bell','call','call2','end','info','ref'].includes(e.kind)||/is DOWN!|knockdown|doctor|point deducted/i.test(e.text);
-function logAll(){$('log').innerHTML=G.log.filter(noteworthy).map(line).join('');$('log').scrollTop=1e6}
+const line=e=>`<p class="w${e.who} ${e.kind}">${e.t?`<time>${esc(e.t)}</time>`:''}${esc(e.text.replace(/([.!?] )([a-z])/g,(m,x,y)=>x+y.toUpperCase()))}</p>`;
+// The log is the play-by-play: every strike, defense, takedown and position change, as Alex asked
+function logAll(){$('log').innerHTML=G.log.map(line).join('');$('log').scrollTop=1e6}
 function add(e){                                   // keeps your place if you scrolled up to reread
   const l=$('log'),end=l.scrollHeight-l.scrollTop-l.clientHeight<60;
-  G.log.push(e);if(!noteworthy(e))return;l.insertAdjacentHTML('beforeend',line(e));if(end)l.scrollTop=1e6}
+  G.log.push(e);l.insertAdjacentHTML('beforeend',line(e));if(end)l.scrollTop=1e6}
 
 function buttons(){
   const s=G.s,el=$('acts'),P=G.plan;el.className=s.phase==='fight'?'live':'';
@@ -233,7 +233,7 @@ async function live(){
       const rival=M.think(s,1),prompt=M.matPrompt(s,rival);
       const choice=await decision(prompt);if(G.s!==s)return;
       const move=choice||M.think(s,0);
-      if(choice)note('Ground call accepted.',0);
+      if(choice)note('Your call: '+M.moves[move].name+'.',0);
       events=choice?M.matStep(s,move,rival):M.step(s,move,rival);
       if(!choice)s.mat=null;
       buttons();
@@ -246,8 +246,8 @@ async function live(){
       const pick=c||M.chooseAI(s,0,m),name=m.options.find(o=>o.id===pick).name.toLowerCase();
       const g=M.choose(s,0,m,pick,!!c);
       if(stop&&!c){s.asks[0].all++;s.asked[0]['ask-'+m.id+(s.sub?s.sub.n:'')]=1}
-      if(c)note('Your call: '+(g>.4?'Great read.':g>-.15?'Solid.':'Risky one.'),0);
-      else if(stop)note('Corner followed instinct.',0);
+      if(c)note('Your call: '+name+'. '+(g>.4?'Great read.':g>-.15?'Solid.':'Risky one.'),0);
+      else if(stop)note(last(s.f[0])+' goes on instinct: '+name+'.',0);
     }
     const w=M.moment(s,1);if(w)M.choose(s,1,w,M.chooseAI(s,1,w));
     note(M.adjustAI(s,1),1);
