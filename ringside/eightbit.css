@@ -221,3 +221,19 @@ html #app #intro .row{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;paddi
 html #app #rulesPanel .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 html #app #career .top>div{min-width:0}html #app #career .top>b{flex:none;padding-left:8px}html #app #career .top h2{font-size:13px!important;overflow-wrap:anywhere}html #app .card h4{min-width:0;gap:8px}
 @media(max-height:620px) and (orientation:portrait){html #app:not(.focus) #fwrap:has(.choices) #log{flex-basis:44px}}
+/* Dev menu */
+html #app #dev{position:absolute;inset:0;z-index:55;overflow-y:auto;background:#07130d;padding:max(8px,env(safe-area-inset-top)) 10px 24px;display:flex;flex-direction:column;gap:7px}
+html #app #dev header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:-8px;z-index:2;background:#07130d;padding:6px 0;border-bottom:3px solid #35c06a}
+html #app #dev header strong{font:15px "Bon Block",monospace!important;color:#6dff9c}
+html #app #dev h3{margin:8px 0 0;color:#6dff9c}html #app #dev p{margin:0;font-size:18px!important}html #app #dev .devnote{color:#ffda72}
+html #app #dev :is(.g2,.g3){display:grid;gap:6px;grid-template-columns:repeat(2,minmax(0,1fr))}html #app #dev .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+html #app #dev button:not(.quiet){--mid:#1d5a38;--rim:#5fd58c;--low:#0c2c1b;--ink:#fff;background:#1d5a38!important;font-size:9.5px!important;min-height:42px}
+html #app #dev button[aria-pressed=true]:not(.quiet){--mid:#ffb52e;--rim:#fff0a0;--low:#b9560f;--ink:#20120a;background:#ffb52e!important}
+html #app #dev button:disabled:not(.quiet){--mid:#1a261f;--rim:#33463b;--low:#0c1410;--ink:#7d9486;background:#1a261f!important}
+html #app #dev select{width:100%;min-width:0;min-height:42px;font-size:18px!important}
+#devbar{display:none}html #app:has(#fight:not([hidden])) #devbar{display:flex;gap:4px;position:absolute;top:2px;left:50%;transform:translateX(-50%);z-index:50}
+html #app #devbar button:not(.quiet){--mid:#1d5a38;--rim:#5fd58c;--low:#0c2c1b;--ink:#fff;background:#1d5a38!important;font-size:8px!important;padding:8px 9px!important;min-height:32px;white-space:nowrap}
+#freeze,#dev button{touch-action:manipulation}
+html #app .boss{display:grid;grid-template-columns:64px minmax(0,1fr);gap:6px 10px;align-items:center;background:#3a0f1c;border:3px solid #ff7a30;box-shadow:inset 0 0 0 3px #05070f;padding:10px}
+html #app .boss strong{grid-column:1/-1;font:16px "Bon Block",monospace!important;color:#ff9a4d;text-shadow:3px 3px 0 #5e1130}html #app .boss img{width:60px;height:60px;image-rendering:pixelated}
+html #app .boss b{font:11px/1.5 "Bon Block",monospace!important}html #app .boss p{margin:3px 0 0}

@@ -129,7 +129,8 @@ Delacourte dˌɛləkˈɔːɹt
 Marchetier mɑːɹʃˈɛtieɪ
 Soto sˈoʊtoʊ
 Curtis kˈɜːtɪs
-Garrity ɡˈæɹɪti'''.split('\n'))
+Garrity ɡˈæɹɪti
+Crabtree kɹˈæbtɹiː'''.split('\n'))
 VOW='aeiouæɑɐɔəɚɛɜɪʊʌᵻ'
 kok=Kokoro(sys.argv[1]+'/kokoro-v1.0.int8.onnx',sys.argv[1]+'/voices-v1.0.bin')
 def trim(a,sr,pad=.025):
@@ -188,7 +189,7 @@ if __name__=='__main__':
   for c in('blue','red'):a,sr=speak(P(f'In the {c} corner')+'!',.88);out[c]=pack(a,sr)
   # The official result
   CALLS={'over':"It is all over!",'judges':'The judges have made their decision!','by:KO':'By knockout!','by:TKO':'By technical knockout!','by:Submission':'By submission!','by:DQ':'By disqualification!',
-   'by:Unanimous decision':'By unanimous decision!','by:Split decision':'By split decision!','by:Majority decision':'By majority decision!','winner':'Your winner!','draw':'This fight is a draw!'}
+   'by:Unanimous decision':'By unanimous decision!','by:Split decision':'By split decision!','by:Majority decision':'By majority decision!','winner':'Your winner!','draw':'This fight is a draw!','boss':'This is a boss fight!'}
   for k,t in CALLS.items():
     if k not in out:a,sr=speak(P(t[:-1])+'!',.88);out[k]=pack(a,sr)
   for k,t in(('champ','Your'),('newchamp','And new'),('stillchamp','And still')):

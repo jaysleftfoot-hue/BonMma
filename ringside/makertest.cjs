@@ -17,22 +17,27 @@ assert(faces.size>3900&&names.size>600,'variety '+faces.size+' '+names.size);for
 const pro=/pereira|silva|jones|nurmagomedov|mcgregor|adesanya|usman|oliveira|poirier|gaethje|holloway|volkanovski|makhachev|ngannou|miocic|cormier|khabib|chimaev|topuria|edwards|aldo|diaz|sterling|yan$|dvalishvili|figueiredo|moreno|pantoja|costa|santos/i
 for(const h of K.homes)for(const n of h.l.split(' ')){assert(!pro.test(n),n);assert(!M.roster.some(f=>f.name.endsWith(' '+n)),n)}
 // they fight full fights against everyone
-for(let i=0;i<250;i++){const s=M.create(K.make({seed:i*31+5,ovr:64+i%30}),i%3?K.make({seed:i*77+9,ovr:64+i%30}):M.roster[i%15],3,i);while(s.phase!=='over'){if(s.phase==='plan')M.startRound(s,M.planAI(s,0),M.planAI(s,1));else{for(const j of [0,1]){const m=M.moment(s,j);if(m)M.choose(s,j,m,M.chooseAI(s,j,m))}for(const e of M.step(s,M.think(s,0),M.think(s,1)))assert(!/undefined|[{}]/.test(e.text),e.text)}}}
-// Fight Now: six starters, two a specialty, the other nine are career bosses
-assert.equal(C.STARTERS.length,6);assert.equal(C.BOSSES.length,9);assert.equal(C.BOSSES[0],'dom');for(const sp of M.specs)assert.equal(C.STARTERS.filter(id=>M.roster.find(f=>f.id===id).spec===sp).length,2)
+for(let i=0;i<250;i++){const s=M.create(K.make({seed:i*31+5,ovr:64+i%30}),i%3?K.make({seed:i*77+9,ovr:64+i%30}):M.roster[i%16],3,i);while(s.phase!=='over'){if(s.phase==='plan')M.startRound(s,M.planAI(s,0),M.planAI(s,1));else{for(const j of [0,1]){const m=M.moment(s,j);if(m)M.choose(s,j,m,M.chooseAI(s,j,m))}for(const e of M.step(s,M.think(s,0),M.think(s,1)))assert(!/undefined|[{}]/.test(e.text),e.text)}}}
+// Fight Now: six starters, two a specialty, the other ten are career bosses
+assert.equal(C.STARTERS.length,6);assert.equal(C.BOSSES.length,10);assert.equal(C.BOSSES[0],'dom');for(const sp of M.specs)assert.equal(C.STARTERS.filter(id=>M.roster.find(f=>f.id===id).spec===sp).length,2)
 {const s=C.normalize({});for(const f of M.roster)assert.equal(C.isOpen(s,f.id),C.STARTERS.includes(f.id))}
-// every career is a different division with all nine bosses in it
+// every career is a different division with all ten bosses in it
 const start=()=>{const s=C.normalize({});return [s,C.start(s,{face:K.seed(),name:'Test Man',style:'Boxer'})]}
 const [s1,a]=start(),[,b]=start();assert.equal(a.ladder.length,C.SIZE);assert.equal(a.ladder[0],'dom');assert(C.BOSSES.every(id=>a.ladder.includes(id)));assert(a.ladder.filter(id=>b.ladder.includes(id)).length<=C.BOSSES.length+2)
 {const o=a.ladder.slice(0,-1).map(id=>M.overall(C.fighter(id,a)));for(let i=1;i<o.length;i++)assert(o[i]<=o[i-1]+5)}
 assert.equal(JSON.stringify(C.normalize(clone(s1))),JSON.stringify(s1));assert(JSON.stringify(s1).length<6000)
 // beating a boss opens him for good, once, whoever holds the belt; losing, drawing and made fighters open nobody
+// Crab is always the first boss: nobody else with a lock is offered before you meet him, and he calls after two fights
+for(let k=0;k<60;k++){const [s,c]=start();for(let n=0;n<4;n++){const of=C.offers(c),names=of.filter(o=>o.boss&&!o.title).map(o=>o.id);
+ if(n<C.CALLOUT)assert.deepEqual(names,[],'too early');else if(!c.h2h.crab){assert.equal(of[0].id,'crab');assert(of[0].first&&of.length<=4);assert.deepEqual(names,['crab'])}
+ assert(of.length>=3);const o=of[0];c.pick=o.id;const f=C.book(c,k*99+n);if(o.id==='crab')assert(M.overall(C.fighter('crab',c))<80&&M.overall(M.roster.find(f=>f.id==='crab'))>=90);
+ f.f.forEach(x=>x.rs.push({kicks:0,td:0,kd:0,slams:0}));f.phase='over';f.result={winner:n===2?1:0,method:'KO',detail:'x',round:1,time:50};const r=C.finish(s,f);if(n===1)assert(r.news.some(x=>x.startsWith('BOSS FIGHT')))}}
 const beat=(s,c,id,res)=>{c.bout={opp:id,title:false,rival:false,s:null};const f=M.create(C.me(c),C.fighter(id,c),3,5);f.f.forEach(x=>x.rs.push({kicks:0,td:0,kd:0,slams:0}));f.phase='over';f.result={winner:res,method:'KO',round:1};return C.finish(s,f,0,rnd)}
 {const [s,c]=start();beat(s,c,'renn',1);beat(s,c,'renn',null);beat(s,c,c.ladder.find(id=>c.pool[id]),0);assert.deepEqual(s.unlocked,[]);const n=beat(s,c,'renn',0);assert.deepEqual(s.unlocked,['renn']);assert(n.news.some(x=>/Kaito Renn is unlocked/.test(x)));assert(!beat(s,c,'renn',0).news.some(x=>/unlocked/.test(x)));assert.deepEqual(s.unlocked,['renn']);assert(C.isOpen(s,'renn')&&!C.isOpen(s,'dom'))
  // unlocks outlive the career, and the next one no longer marks him
  C.start(s,{face:3,name:'Next',style:'Wrestler'});assert.deepEqual(s.unlocked,['renn']);assert(!C.locked(s.career,'renn')&&C.locked(s.career,'dom'));assert(C.start(s,{base:'renn',name:'As Renn'}))}
 // a boss you climbed past stays on offer
-{const [s,c]=start();c.ladder=c.ladder.filter(x=>x!=='me');c.ladder.splice(2,0,'me');const o=C.offers(c).filter(x=>x.boss&&x.rank>2);assert(o.length>=1)}
+{const [s,c]=start();c.h2h.crab=[0,1,0];c.ladder=c.ladder.filter(x=>x!=='me');c.ladder.splice(2,0,'me');const o=C.offers(c).filter(x=>x.boss&&x.rank>2);assert(o.length>=1)}
 // long careers stay whole: full division, unique names, nobody lost, saves stable
 for(let t=0;t<12;t++){const [s,c]=start();let made=new Set(Object.keys(c.pool));for(let i=0;i<60;i++){const o=C.offers(c);assert(o.length>=1&&o.length<=4&&new Set(o.map(x=>x.id)).size===o.length);if(C.needsContract(c))C.signContract(c,'steady');beat(s,c,o[Math.floor(rnd()*o.length)].id,rnd()<.62?0:1);Object.keys(c.pool).forEach(x=>made.add(x))
   assert.equal(c.ladder.length,C.SIZE);assert.equal(new Set(c.ladder).size,C.SIZE);assert(C.BOSSES.every(id=>c.ladder.includes(id)));assert.equal(Object.keys(c.pool).length,C.SIZE-1-C.BOSSES.length);const n=c.ladder.filter(id=>id!=='me').map(id=>C.fighter(id,c).name.split(' ').pop());assert.equal(new Set(n).size,n.length)}

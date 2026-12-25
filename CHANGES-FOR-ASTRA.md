@@ -8,6 +8,15 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 
 **Current focus (from Alex): career mode.** It is on and playable. See `CAREER-PLAN.md`.
 
+## Jacob “Crab” Crabtree, first boss, dev menu (from Alex, 24 December, 20:15)
+
+- **New fighter `crab`:** Kentucky boxer, 93 overall. Heavy hands, strong defense on the feet and the ground, poor ground offense. He is Alex's friend. **Alex's rule: friends are 90 or better in Quick Fight.** Use `career:` in `data.js` to tone them down in career only.
+- **His look** is in `looks.js`: black cap with a little crab (`cap`), navy long sleeves (`rash`). Please polish it, and keep the top on. A gym logo and a crab for the cage would be great.
+- **Crabs MMA Tutoring** is a career gym. Its sponsor banner stays as it is.
+- **First boss moment:** Crab calls you out after two career fights. No other boss appears before you have met him (`FIRST` in `career.js`). Boss and title fights in career now get the Bon and Cheese intro.
+- **Secret dev menu** (`local/game/dev.js`): Defense Reel, tap Pause six times quickly. Please keep the `freeze` button's id.
+- The roster is 16 now, so the Quick Fight grid has a fourth row.
+
 ## Winner cutscene (from Alex, 24 December, 19:50)
 
 **Bon announces the result, then Cody raises the winner's hand on the last name.** It plays in every mode after the Official result button.

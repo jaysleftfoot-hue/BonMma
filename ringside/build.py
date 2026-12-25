@@ -1,3 +1,4 @@
+import hashlib
 import re,json,base64
 from pathlib import Path
 g=Path('local/game');d=Path('ringside')
@@ -80,5 +81,7 @@ h=re.sub('<script src="(.*?)"></script>',script,h)
 # Press Start 2P and VT323, both SIL Open Font License, see ringside/fonts
 faces=''.join('@font-face{font-family:"%s";font-display:block;src:url(data:font/woff2;base64,%s) format("woff2")}\n'%(n,base64.b64encode((d/'fonts'/f).read_bytes()).decode()) for n,f in (('Bon Block','press-start-2p.woff2'),('Bon Text','vt323.woff2')))
 h=h.replace('</body>','<style>'+ (d/'broadcast.css').read_text()+'\n'+(d/'pixel-ui.css').read_text()+'\n'+faces+(d/'eightbit.css').read_text()+'</style></body>')
+# A short fingerprint for the dev menu, so it is easy to tell which version a phone is running
+h=h.replace('M.BUILD||',repr(hashlib.sha1(h.encode()).hexdigest()[:7])+'||')
 Path('sites/bonmma/dist/index.html').write_text(h)
 

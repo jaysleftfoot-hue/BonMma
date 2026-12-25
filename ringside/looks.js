@@ -34,6 +34,10 @@ add('p-aldo','Recife, Brazil','Files every submission by date, joint and side. S
  '672735 9d4431 c86b40 e99859 ffc57f 30202a 694039 142760 2251c7 fff8cd','rows','chin','ink')
 add('p-stra','Malmö, Sweden','Posted a scramble tutorial at double speed. Had to slow it down to prove it was real.',
  '813849 ba6153 e38b71 f6b996 ffe5c1 812568 ff76cb 37216b 733eb1 f2ff6b','spikes','','band')
+add('crab','Kentucky, USA','Owns Crabs MMA Tutoring. Hits like a truck, blocks like a shell. Just don’t ask him to pass a guard.',
+ '7f4140 b56c5c dd9d83 f4c2a4 ffe3cb 2a1b17 4e362c 14224d 2a4794 ff8a3c','cap','','rash')
+// Black cap, no logo but his own little crab. Navy long sleeves from collar to wrist
+Object.assign(cast.crab,{u:'#1a1c2a',v:'#3a3e55',c:'#ff7a30','1':'#0a1230','2':'#142049','3':'#1f3169','4':'#35509a'})
 add('dom','Dom’s Dinner Service','The only heavyweight with a rematch clause in his all-you-can-eat contract.',
  '70353c aa5346 d98166 f0a780 ffcf9c 281d22 58413a 6d0e2f c91639 ffd997','buzz','','glasses')
 Object.assign(cast.dom,{k:'#100f21',w:'#ffefcc',v:'#76343b',j:'#a5d7ec',e:'#ff424c',u:'#48485b'})
@@ -73,6 +77,7 @@ function head(ctx,C,[x,y],mode,reverse=false){
   mullet:[-6,-7,'..kkkkkkk. .kbbbbbbbk .kaaaabbbak .kaaabaaaa. .kaaa..... .kaa...... kba....... kaa....... kbak...... kaabk..... kbbak..... .kkk......'],
   fro:[-8,-10,'....kk.kkkk... ..kkbbkabbakk. .kbaababaaabkk kbaaabaaaaaaak kaaabaaaaaaaak .kaaaaaaaaakk. kaaaaaaakk.... .kaaaaa....... .kkaaa........ ...kk.........'],
   rows:[-6,-7,'...kk.kk.kk ..kbakbakak .kbakbakbak kabakakakak .kaa.k.k... kaak....... kak........ .k.........'],
+  cap:[-6,-9,'..kkkkkkk... .kvvvuuuuk.. kvvuucucuuk. kvuuuucuuuk. kuuucccccuukk kuuuucucuuuuuk kkuuuuuuuuuuuuk kbakkkkkkkkkkk .kaa........ .kaa........ ..ka........'],
   spikes:[-6,-10,'....k...k.. .k.kbk.kbk. .kbkbbkbak. kbbbbabbabk .kaaabaaaaak .kaaaaaaakk. .ksss.......']
  }
  const [u,v,h,...extra]=cuts[C.cut];put(u,v,h);if(extra.length)put(...extra)
@@ -96,6 +101,7 @@ const build={
  bleach:[-.32,'l...l .l.l. ..l..'],bald:[.65,'llll. l..l. l..l. llll.'],
  curls:[.45,'..l.. .l.l. l...l .l.l. ..l..'],buzz:[.7,'ll.ll ll.ll ll.ll ll.ll'],
  mullet:[.48,'..w.. wwwww .www. w...w'],fro:[-.22,'..l.. .lll. llwll .lll. ..l..'],
+ cap:[.2,'l...l l.l.l .lll. l...l'],
  rows:[.14,'l.l.l l.l.l l.l.l l.l.l'],spikes:[-.45,'ll... .ll.. ..ll. ...ll']
 }
 const faces=new Map(),cache=new Map()
@@ -121,7 +127,7 @@ function render(C,[p,mode,part],blue,heavy){
  const cv=canvas(72,64),ctx=cv.getContext('2d')
  const pt=([x,y])=>[36+Math.round(x),58+Math.round(y)]
  const H=pt(p.h),P=pt(p.p),N=pt(p.n),flat=['bottom','flat','out'].includes(mode)
- const S=plus(N,0,flat?0:2),near='smth',far='dsmt'
+ const S=plus(N,0,flat?0:2),sleeve=C.detail==='rash',near='smth',far='dsmt'
  const [bulk,emblem]=build[C.frame||C.cut] // made fighters roll their frame apart from their hair
  const gloves=blue?{r:'#163486',g:'#2375ef',l:'#68dfff'}:{r:'#8c1231',g:'#ee203b',l:'#ff7361'}
  const mark=(at,rows)=>stamp(ctx,C,at,rows)
@@ -141,7 +147,7 @@ function render(C,[p,mode,part],blue,heavy){
  }
  function arm(back){
   const [E,F]=p[back?'b':'a'].map(pt),A=plus(S,flat?(back?0:3):(back?2:-3),0)
-  const pal=back?far:near
+  const pal=sleeve?(back?'1123':'1234'):back?far:near
   tube(A,E,(heavy?3.75:3.15)+bulk*.65,2.15,pal);tube(E,F,2.4,1.7,pal)
   if(!back){
    if(C.detail==='ink')mark(plus(A,-2,-2),'.dd.d d..d. d.ddd .d.d. ..d..')
@@ -171,8 +177,8 @@ function render(C,[p,mode,part],blue,heavy){
   return cv
  }
  arm(true);leg(true)
- tube(S,P,(heavy?6.85:5.85)+bulk,(heavy?5:4.1)+bulk);tube(N,H,heavy?3.7:2.6,2.5)
- if(!flat)mark(plus(S,-3,-1),'ttthhttth tmttttttt smmmmsmmm ssmtmstmt .smtmstt. .ssmmsmm.')
+ tube(S,P,(heavy?6.85:5.85)+bulk,(heavy?5:4.1)+bulk,sleeve?'1234':near);tube(N,H,heavy?3.7:2.6,2.5)
+ if(!flat)mark(plus(S,-3,-1),sleeve?'......... ..c...c.. ...c.c... ..ccccc.. .c.ccc.c. ..c...c..':'ttthhttth tmttttttt smmmmsmmm ssmtmstmt .smtmstt. .ssmmsmm.')
  leg(false)
  if(!flat)stamp(ctx,{...C,...gloves},plus(P,-5,-3),'kkkkkkkkkkk krrgggglllk kkkkwwwkkkk .rrggrgggr.')
  head(ctx,C,H,mode,H[0]>N[0]);arm(false)

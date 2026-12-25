@@ -30,10 +30,10 @@ assert(known('renn')>=14&&known('vance')<=3&&known('brusk')>known('quill')&&know
 for(const id of ['vance','renn']){const s=M.create(id,'callo',3,1);M.startRound(s,{area:'ground',tempo:'normal'},{area:'ground',tempo:'normal'});s.pos='guard';s.top=1;assert.equal(M.legal(s,0).includes('triangle'),id==='renn')
  for(const pos of ['guard','side','mount','back'])for(const top of [0,1]){s.pos=pos;s.top=top;assert(M.legal(s,0).length>=3)}}
 assert(M.clinchDef({def:90,gdf:50},false)<M.clinchDef({def:75,gdf:72},false));assert(!Object.values(M.STAT_NAMES).some(n=>/clinch/i.test(n)))
-// fifteen fighters, five per specialty, spread out, and nobody's overall on the menu
-{const all=[...M.roster,dom];assert.equal(all.length,15);assert.equal(new Set(all.map(f=>f.id)).size,15);assert.equal(new Set(all.map(f=>f.name.split(' ').pop())).size,15)
- for(const sp of M.specs){const g=all.filter(f=>f.spec===sp).map(M.overall);assert.equal(g.length,5);assert(Math.max(...g)-Math.min(...g)>=18,sp+g)}
- const mean=(sp,k)=>all.filter(f=>f.spec===sp).reduce((t,f)=>t+f[k],0)/5;assert(mean('Boxing','str')>mean('Wrestling','str')+8&&mean('Wrestling','wre')>mean('Boxing','wre')+20&&mean('Jiu-jitsu','sub')>mean('Wrestling','sub')+8)}
+// sixteen fighters, five per specialty and Crab makes six in boxing, spread out, and nobody's overall on the menu
+{const all=[...M.roster,dom];assert.equal(all.length,16);assert.equal(new Set(all.map(f=>f.id)).size,16);assert.equal(new Set(all.map(f=>f.name.split(' ').pop())).size,16)
+ for(const sp of M.specs){const g=all.filter(f=>f.spec===sp).map(M.overall);assert.equal(g.length,sp==='Boxing'?6:5);assert(Math.max(...g)-Math.min(...g)>=18,sp+g)}
+ const mean=(sp,k)=>all.filter(f=>f.spec===sp).reduce((t,f,i,l)=>t+f[k]/l.length,0);assert(mean('Boxing','str')>mean('Wrestling','str')+8&&mean('Wrestling','wre')>mean('Boxing','wre')+20&&mean('Jiu-jitsu','sub')>mean('Wrestling','sub')+8)}
 // techniques: kits only, animated or borrowing a real hold, and in style
 {const tracks=require('./extra.json'),holds=require('./sub.json'),tech=Object.entries(M.moves).filter(([k,m])=>m.tech&&!M.retired.includes(k));assert(tech.length>=20)
  for(const [k,m] of tech){assert(m.kind==='sub'?holds[m.art]&&M.subNeed[k]:tracks[m.base||k],k);assert(m.hit.length&&m.miss.length);assert(!M.knows({sub:99},k)&&M.knows({sub:99,kit:[k]},k),k)}
@@ -43,7 +43,10 @@ assert(M.clinchDef({def:90,gdf:50},false)<M.clinchDef({def:75,gdf:72},false));as
  const s=M.create('vance','dunmo',3,1);M.startRound(s,{area:'feet',tempo:'normal'},{area:'feet',tempo:'normal'});assert(M.legal(s,0).includes('upquick')&&!M.legal(s,0).includes('spinkick')&&M.legal(s,1).includes('spinkick'))}
 // slots: no more than two learned punches and two learned kicks each, plus one named signature
 for(const f of [...M.roster,dom]){assert(f.sigName&&f.sigs.length===1&&M.typeOf(f.sigs[0])&&M.knows(f,f.sigs[0]),f.name);for(const t of ['punch','kick'])assert(f.kit.filter(k=>M.typeOf(k)===t&&k!==f.sigs[0]).length<=M.types[t].slots,f.name+t)}
-assert.equal(new Set([...M.roster,dom].map(f=>f.sigName)).size,15)
+assert.equal(new Set([...M.roster,dom].map(f=>f.sigName)).size,16)
+// Alex's rule: his friends are 90 or better in Quick Fight
+for(const f of [dom,M.roster.find(f=>f.id==='crab')])assert(M.overall(f)>=90,f.name+M.overall(f));
+{const c=M.roster.find(f=>f.id==='crab');assert(c.pow>=95&&c.def>=90&&c.gdf>=88&&c.tdd>=88&&c.gof<=45);assert(M.overall({...c,...c.career})<80)}
 assert.deepEqual([dom.sigs,dom.sigName],[[M.signatures.dom[0]],M.signatures.dom[1]])
 // one punch, two targets: the engine chooses, body habits and body work show, and every version has art
 {const tracks=require('./extra.json');for(const k of [...M.types.punch.basic,...M.types.punch.learned]){const b=M.moves[k].base||k;assert(tracks[b]&&tracks[b+'-body']&&M.target.hit[k],k)}

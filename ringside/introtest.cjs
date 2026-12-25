@@ -10,7 +10,7 @@ M.roster.forEach(check);for(let k=0;k<400;k++)check(M.maker.make({seed:k*7919+3}
 for(let k=0;k<60;k++){const s=M.create(M.maker.make({seed:k}),M.maker.make({seed:k+999}),k%2?3:5,k),q=A.script(s)
  assert.equal(q.filter(c=>c.call).length,2);assert.equal(q.find(c=>c.call).who,1);assert(q.at(-1).close)
  longest=Math.max(longest,1.75+q.reduce((t,c)=>t+c.line.length+(c.call?1.05:c.close?1.5:c.meow?.82:c.note?.62:.33),0))}
-for(const k of ['ladies','cheese','title','blue','red','lock','l:Dom','n:The Dinner Demolisher'])assert(V[k],k);assert(longest<36,'intro too long: '+longest)
+for(const k of ['ladies','cheese','title','boss','blue','red','lock','l:Dom','n:The Dinner Demolisher'])assert(V[k],k);assert(longest<36,'intro too long: '+longest)
 // Every way a fight can end has a full set of recorded lines
 for(const method of ['KO','TKO','Submission','DQ','Unanimous decision','Split decision','Majority decision','Split draw'])for(const t of [null,'new','still','plain'])for(const w of /draw/.test(method)?[null]:[0,1]){
  const s=M.create(M.roster[0].id,M.roster[3].id,t?5:3,4);s.result={winner:w,method,detail:'Cross',round:2,time:94}

@@ -14,7 +14,7 @@ M.ROUND_REAL=60000;
 M.pace=(clock,spent,waits)=>{
  const budget=(300-clock)/300*M.ROUND_REAL-spent,sum=waits.reduce((a,b)=>a+b,0);
  if(!sum)return {speed:1,rest:Math.max(0,budget)};
- const speed=Math.max(.72,Math.min(1.3,budget/sum));       // never rushed past reading, never slow motion
+ const speed=Math.max(.72*Math.min(1,M.ROUND_REAL/60000),Math.min(1.3,budget/sum));       // never rushed past reading, never slow motion
  return {speed,rest:Math.max(0,budget-sum*speed)};
 };
 // The full billing: Nico “Half Step” Soto
@@ -231,7 +231,7 @@ async function live(){
     if(s.top!=null){
       const w=M.moment(s,1);if(w)M.choose(s,1,w,M.chooseAI(s,1,w));
       const rival=M.think(s,1),prompt=M.matPrompt(s,rival);
-      const choice=await decision(prompt);if(G.s!==s)return;
+      const choice=await decision(prompt);if(G.s!==s)return;if(s.phase!=='fight')break;
       const move=choice||M.think(s,0);
       if(choice)note('Your call: '+M.moves[move].name+'.',0);
       events=choice?M.matStep(s,move,rival):M.step(s,move,rival);
@@ -242,7 +242,7 @@ async function live(){
     let stop=false;
     if(m){
       stop=!rush&&M.wants(s,0,m);                          // only the big moments reach the player
-      const c=stop?await decision(m):null;if(G.s!==s)return;
+      const c=stop?await decision(m):null;if(G.s!==s)return;if(s.phase!=='fight')break;
       const pick=c||M.chooseAI(s,0,m),name=m.options.find(o=>o.id===pick).name.toLowerCase();
       const g=M.choose(s,0,m,pick,!!c);
       if(stop&&!c){s.asks[0].all++;s.asked[0]['ask-'+m.id+(s.sub?s.sub.n:'')]=1}
@@ -293,6 +293,13 @@ async function live(){
 }
 // Career fights are saved at every round break, so closing the app resumes there
 function keep(){if(G.mode==='career'&&save.career?.bout){save.career.bout.s=JSON.parse(JSON.stringify(G.s));store()}}
+// Dev menu: end the fight in front of you
+function force(w,method){
+  const s=G.s;if(G.screen!=='fight'||!s||s.phase==='over'||busy&&s.phase!=='fight')return;
+  if(!s.round)M.startRound(s,{...G.plan},M.planAI(s,1));
+  s.phase='over';s.sub=null;s.result={winner:w,method,detail:method==='Submission'?'Guillotine':'Cross',round:s.round,time:300-s.clock};
+  if(busy){rush=true;paused=M.stop=false;const a=answer;a?.(null);skip?.()}else{finish();view=null;acts=[];hud();buttons()}
+}
 function finish(){
   if(G.mode==='career'){G.report=M.career.finish(save,G.s,0);store();return}
   const w=G.s.result.winner,r=save.rec[G.s.f[0].id]=save.rec[G.s.f[0].id]||[0,0,0];r[w===0?0:w===1?1:2]++;store();
@@ -369,7 +376,7 @@ if(!calm)setInterval(()=>{tick++;
 const hot=window.claude?.hot;
 hot?.snapshot(()=>({G}));
 const boot=d=>{if(d?.G&&(!d.G.s||d.G.s.v===M.STATE)&&d.G.plan)G=d.G;if(!M.features.career&&(G.mode==='career'||G.screen==='career')){G.mode='demo';G.screen='menu'}if(G.mode==='career'&&!save.career)G.screen='menu';show(G.screen)};
-globalThis.TOTT={get G(){return G},save,store,show,begin,esc,mmss,cash,$};
+globalThis.TOTT={get G(){return G},save,store,show,begin,esc,mmss,cash,$,force};
 M.boot=()=>hot?.ready?hot.ready(boot):boot(hot?.data);   // career-ui.js starts the game once it has loaded
 }
 

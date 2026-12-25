@@ -16,6 +16,10 @@ const harder=c=>Math.min(5,(c?.gen||1)-1);
 const isOpen=(save,id)=>STARTERS.includes(id)||!!save.unlocked?.includes(id);
 // THE DIVISION: bosses at fixed strengths, everybody else made up fresh for this career by maker.js.
 // c.pool holds one line per made fighter, {seed, ovr}. Targets are the overalls the made fighters start at.
+// Some fighters are toned down in career (career in data.js). Quick Fight always gets the full version
+const tuned=t=>t?.career?{...t,...t.career,career:undefined}:t;
+// The first boss. He calls you out after two fights, and no other boss shows up until you have met him
+const FIRST='crab',CALLOUT=2;
 const TARGETS=[91,87,82,79,77,74,72,70],SIZE=BOSSES.length+TARGETS.length+1;
 const lastName=f=>f.name.split(' ').pop();
 function recruit(c,ovr){
@@ -25,7 +29,7 @@ function recruit(c,ovr){
 }
 function division(c){
   c.pool={};const made=TARGETS.map(o=>{const v=Math.min(95,o+Math.round(Math.random()*2-1)+harder(c));return [recruit(c,v),v]});
-  const all=[...BOSSES.map(id=>[id,M.overall(template(id))]),...made].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+  const all=[...BOSSES.map(id=>[id,M.overall(tuned(template(id)))]),...made].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
   // The first career always ends at Dom. In New Game Plus the new champion sits above him
   const champ=(c.gen||1)>1&&PLUS_CHAMP&&template(PLUS_CHAMP)?PLUS_CHAMP:'dom';
   return [champ,...all.filter(id=>id!==champ&&id!==PLUS_CHAMP)];
@@ -95,6 +99,8 @@ const gyms=[
   drills:['wrestling','sprawl','power','cardio','recover'],boost:{wrestling:1.4,sprawl:1.3},moves:['overdrop','single','anklepick','slam']},
  {id:'open',  tier:1,name:'Open Mat Jiu-jitsu',     city:'Osaka, Japan',    spec:'Jiu-jitsu',         join:900,dues:180,level:83,sessions:4,line:'Above a karaoke bar. You will be choked to power ballads.',
   drills:['subs','mat','wrestling','cardio','recover'],boost:{subs:1.4,mat:1.4},moves:['armbarG','northsouth','darce']},
+ {id:'crab',  tier:1,name:'Crabs MMA Tutoring',     city:'Kentucky, USA',   spec:'Fight IQ, power, defense',join:900,dues:180,level:83,sessions:4,line:'Homework is due Monday. Late work gets the right hand.',
+  drills:['film','power','defence','sprawl','mat','cardio','recover'],boost:{film:1.5,power:1.3,sprawl:1.3},moves:['uppower','overcounter','overloop']},
  {id:'gold',  tier:2,name:'Golden Era Boxing',      city:'Mexico City, MX', spec:'Boxing',            join:6000,dues:1000,level:91,sessions:4,line:'Six world champions trained here. Two of them still owe dues.',
   drills:['striking','power','defence','combos','film','stamina','cardio','recover'],boost:{striking:1.5,power:1.4,defence:1.3,combos:1.7},moves:['uppower','overcounter','upquick','upshovel']},
  {id:'tiger', tier:2,name:'Black Lotus Muay Thai',  city:'Bangkok, TH',     spec:'Kickboxing',        join:6000,dues:1000,level:91,sessions:4,line:'Training starts at five. So does the second training.',
@@ -241,7 +247,7 @@ function fighter(id,c){
   const t=template(id)||(c?.pool?.[id]?M.maker.make(c.pool[id]):null);
   if(!t)return null;
   M.looks?.meet(t);
-  const f={...t,ai:{...t.ai}},more=(c?.belt?Math.min(6,1+c.defenses):0)+(c?.pool?.[id]?0:Math.min(3,harder(c)));
+  const f={...(c?tuned(t):t),ai:{...t.ai}},more=(c?.belt?Math.min(6,1+c.defenses):0)+(c?.pool?.[id]?0:Math.min(3,harder(c)));
   if(more)for(const k of STATS)f[k]=clamp(f[k]+more,10,99);
   return f;
 }
@@ -259,19 +265,22 @@ const locked=(c,id)=>prize(id)&&!c.open?.includes(id);
 const isRival=(c,id)=>{const h=c.h2h[id];return !!h&&(h[1]>0||h[0]+h[1]+h[2]>1)};
 // Up to three fights to choose from. A title shot needs #1, or #2 on a two-fight streak.
 function offers(c){
-  const r=rank(c),out=[];
-  const put=i=>{const id=c.ladder[i];if(id&&id!=='me'&&!out.includes(id))out.push(id)};
+  const r=rank(c),out=[],waiting=locked(c,FIRST)&&!c.h2h[FIRST],call=locked(c,FIRST)&&fights(c)>=CALLOUT;
+  const early=id=>waiting&&r>0&&locked(c,id)&&rank(c,id)!==0&&!(id===FIRST&&call);
+  const put=i=>{const id=c.ladder[i];if(id&&id!=='me'&&!out.includes(id)&&!early(id))out.push(id)};
   if(r===0)[1,2,3].forEach(put);
   else{
     if(r===1||(r<=3&&c.streak>=1)||(r<=5&&c.streak>=3))put(0);
     for(const i of c.streak>=2?[r-1,r-3,r-5]:[r-1,r-2,r-3])if(i>=1&&out.length<3)put(i);   // a streak gets you bigger names
     for(let i=r+1;out.length<3&&i<c.ladder.length;i++)put(i);
+    for(let i=r-1;out.length<3&&i>=1;i--)put(i);             // a boss who is not ready yet leaves a gap
     const rival=c.ladder.find((id,i)=>i>0&&id!=='me'&&isRival(c,id)&&c.h2h[id][1]>c.h2h[id][0]&&Math.abs(i-r)<=5);
     if(rival&&!out.includes(rival))out[2]=rival;
   }
   // A boss you jumped past, or who slipped below you, is always one call away until you beat him
-  const missed=c.ladder.find(id=>locked(c,id)&&rank(c,id)>r&&!out.includes(id));if(missed)out.push(missed);
-  return out.map(id=>({id,rank:rank(c,id),title:r===0||rank(c,id)===0,rival:isRival(c,id),boss:locked(c,id)}));
+  const missed=c.ladder.find(id=>locked(c,id)&&rank(c,id)>r&&!out.includes(id)&&!early(id));if(missed)out.push(missed);
+  if(call&&waiting){const i=out.indexOf(FIRST);if(i>=0)out.splice(i,1);out.unshift(FIRST);out.length=Math.min(out.length,4)}      // the call-out goes on top
+  return out.map(id=>({id,rank:rank(c,id),title:r===0||rank(c,id)===0,rival:isRival(c,id),boss:locked(c,id),first:id===FIRST&&call&&waiting}));
 }
 // Points one session adds to a rating at the current gym, before the drill's own weight
 const coached=(c,drill)=>c.coach&&perks(c.coach).drills.includes(drill)?perks(c.coach).boost:1;
@@ -393,8 +402,9 @@ function finish(save,s,corner=0,rnd=Math.random){
   {const n=fights(c);if(n>PRIME)for(const [k,v] of [['spd',1.2],['chin',.8],['car',.8]])c.stats[k]=Math.max(35,c.stats[k]-v);
    if(n===PRIME+1)news.push(`You turn ${age(c)}. The legs are a step slower than they were.`);
    if(left(c)===3)news.push('Three fights left before retirement. Make them count.');if(left(c)===1)news.push('One more. This is the last walk to the cage.')}
+  if(fights(c)===CALLOUT&&locked(c,FIRST)&&!c.h2h[FIRST]){const f=template(FIRST);news.push(`BOSS FIGHT: ${M.billed?M.billed(f):f.name} is calling you out. “You skipped your homework. See me in the cage.”`)}
   c.extra=res===0&&rival?1:0;c.bout=null;c.did=[];c.camp=gym(c.gym).sessions+c.extra;c.pick=offers(c)[0]?.id||null;
   return {res,news,pay,total:pay.reduce((t,p)=>t+p.amt,0),from:r0,to:rank(c),title};
 }
-M.career={PLUS_CHAMP,plusOpen,LIMIT,PRIME,EARLY,fights,age,left,done,retire,perks,coachLevel,advice,coached,STARTERS,BOSSES,SIZE,isOpen,skinOf,locked,normalize,start,playable,STYLES,offers,fighter,me,train,preview,lessons,learn,equip,sigMoves,sigOpen,setSig,SIG_WINS,book,finish,rank,rankName,isRival,drills,gyms,gym,gymCost,changeGym,sponsors,sponsor,sponsorPay,sponsorOffers,signSponsor,dropSponsor,SPONSOR_SLOTS,SPONSOR_FIGHTS,contracts,signContract,needsContract,purse,template,gain,SESSIONS,MOVE_SESSIONS,TRAVEL,cap,outlook,cleanName};
+M.career={FIRST,CALLOUT,tuned,PLUS_CHAMP,plusOpen,LIMIT,PRIME,EARLY,fights,age,left,done,retire,perks,coachLevel,advice,coached,STARTERS,BOSSES,SIZE,isOpen,skinOf,locked,normalize,start,playable,STYLES,offers,fighter,me,train,preview,lessons,learn,equip,sigMoves,sigOpen,setSig,SIG_WINS,book,finish,rank,rankName,isRival,drills,gyms,gym,gymCost,changeGym,sponsors,sponsor,sponsorPay,sponsorOffers,signSponsor,dropSponsor,SPONSOR_SLOTS,SPONSOR_FIGHTS,contracts,signContract,needsContract,purse,template,gain,SESSIONS,MOVE_SESSIONS,TRAVEL,cap,outlook,cleanName};
 }

@@ -156,8 +156,9 @@ function line(parts){
 function sayLine(k,l,t,mood){for(const s of l.segs)if(!(s.key&&playClip(k,s.key,t+s.at)))speak(k,s.back,t+s.at,mood)}
 
 // ---- SCRIPT ------------------------------------------------------------------------------------------------------
-function script(s){
+function script(s,big={}){
   const L=[{key:'ladies',say:'Ladies and gentlemen!',mood:1},{key:'cheese',say:'I’m Bon, and this is Cheese!',mood:1.05,meow:true}];
+  if(big.boss)L.push({key:'boss',say:'This is a boss fight!',mood:1.1});
   if(s.rounds===5)L.push({key:'title',say:'Five rounds, for the BonMMA title!',mood:1.05});
   for(const i of [1,0]){
     const f=s.f[i],home=M.looks?.cast?.[f.id]?.home||f.home,parts=f.name.split(' '),end=parts.length>1?parts.pop():'',first=parts.join(' ');
@@ -243,7 +244,7 @@ const drums=(k,t,d)=>{for(let i=0;i*.055<d;i++)noise(k,420,t+i*.055,.06,.1+.16*i
 const setting=()=>T.save.intro||'sound';
 M.introSetting=v=>{if(v){T.save.intro=v;T.store()}return setting()};
 let stop=null;
-M.intro=s=>play(s,()=>script(s),'Fight introductions');
+M.intro=(s,big)=>play(s,()=>script(s,big),'Fight introductions');
 // Bon calls the result, then Cody raises the winner's hand. then() runs right away when the scene is off
 M.outro=function(s,title,then){
   if(setting()==='off'||!s.result||!$('app')?.appendChild||!$('app').getBoundingClientRect)return then();

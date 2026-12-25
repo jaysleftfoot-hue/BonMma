@@ -76,7 +76,7 @@ function fightTab(c){
   if(C.needsContract(c)&&!c.bout)return head(c)+`<h3>You hold the belt. Pick your contract.</h3>${C.contracts.map(k=>`<div class="card on"><h4>${k.name}<b>${cash(k.show+k.hype*c.hype)}</b></h4><p>${k.note}.</p><p class="tags">${k.fights} fights, plus ${cash(k.win)} for every win</p>${btn('ck-'+k.id,'contract',k.id,'Sign it',{cls:'go2'})}</div>`).join('')}`;
   const p=c.bout?.purse||C.purse(c,o),sp=c.sponsors.reduce((t,x)=>t+x.pay,0);
   return head(c)+`${c.bout?`<p>You are in a fight with ${esc(M.billed(foe))}. It picks up at round ${(c.bout.s?.round||0)+1}.</p>`:`
-   <h3>Pick your next fight</h3>
+   ${of.some(o=>o.first)?`<div class="boss"><strong>BOSS FIGHT</strong>${face(C.FIRST)}<div><b>${esc(M.billed(C.fighter(C.FIRST,c)))}</b><p>“You skipped your homework. See me in the cage.”</p><p class="tags">Heavy hands, and hard to hit anywhere. He has no idea what to do on top of you.</p></div></div>`:''}<h3>Pick your next fight</h3>
    ${of.map(o=>{const f=C.fighter(o.id,c),h=c.h2h[o.id];return btn('cf-'+o.id,'pick',o.id,`<b>${o.rank===0?'C':'#'+o.rank}</b>${face(o.id)||'<span></span>'}<span>${esc(M.billed(f))}<small>${f.tag}${h?', you are '+record(h)+' against him':f.record?', '+f.record.join('-'):''}</small></span><em>${o.boss?'<i>Unlocks him</i><br>':''}${o.title?'Title fight<br>':o.rival?'Rival<br>':''}${C.outlook(c,o.id)}</em>`,{on:c.pick===o.id,cls:'foe'})}).join('')}`}
    <details class="bout-info"><summary>Scouting &amp; purse</summary>${scout(foe)}
    <div class="card"><h4>${p.name}${c.contract?`<b>${c.contract.left} left</b>`:''}</h4><div class="purse"><span>To show up</span><b>${cash(p.show)}</b><span>To win</span><b>+${cash(p.win)}</b><span>To finish him</span><b>+${cash(p.finish)}</b><span>Sponsors</span><b class="money">+${cash(sp)}</b></div></div>
@@ -84,7 +84,7 @@ function fightTab(c){
    ${!c.bout&&c.camp?`<p>You still have ${c.camp} training session${c.camp>1?'s':''} in the Gym tab.</p>`:''}
    ${!c.bout&&c.sponsors.length<C.SPONSOR_SLOTS&&C.sponsorOffers(c).length?'<p>You have an open sponsor slot in the Money tab.</p>':''}
    <p class="dim">${wear.length?'Carrying damage: '+wear.map(([z,v])=>z+' '+Math.round(100-v)+'%').join(', ')+'.':'Fully healthy.'}</p>
-   ${btn('cfight','fight','',c.bout?'Resume fight':'Fight '+esc(last(foe))+(o?.title?' for the belt':''),{cls:'go'})}
+   ${btn('cfight','fight','',c.bout?'Resume fight':(o?.boss&&!o.title?'Boss fight: ':'Fight ')+esc(last(foe))+(o?.title?' for the belt':''),{cls:'go'})}
    ${btn('cquick','quick','','Leave career for quick fight',{cls:'quiet'})}`;
 }
 function gymTab(c){
@@ -180,10 +180,13 @@ function act(a,v){
     if(a==='retire'){if(v!=='yes'){quit=true}else if(C.retire(save)){quit=false;draft=roll();tab='fight';news=null;store();draw();top();return}}
     if(a==='erase'){if(erase){save.career=null;draft=roll();erase=false;news=null;top()}else erase=true}
     if(a==='fight'){
+      const big=C.offers(c).find(o=>o.id===c.pick),fresh=!c.bout;
       const seed=(Math.random()*2**31)|0;let s=c.bout?.s?JSON.parse(JSON.stringify(c.bout.s)):null;
       if(!s){if(c.bout){c.pick=c.bout.opp;c.bout=null}s=C.book(c,seed)}
       if(!s){draw();return}
-      dress();news=null;T.begin(s,'career');return}
+      dress();news=null;T.begin(s,'career');
+      // Bon and Cheese come out for bosses and title fights
+      if(fresh&&(big?.boss||big?.title))M.intro?.(s,{boss:!!big.boss&&!big.title,title:!!big.title});return}
   }
   store();draw();
 }

@@ -42,7 +42,7 @@ const hidden = (f,k) => f.hidden?.[k] ?? (hiddenByStyle[f.style]||hiddenByStyle[
 const hiddenBy = {
  vance:{iq:80,agg:52,fat:46},dunmo:{iq:78,agg:54,fat:46},quill:{iq:48,agg:92,fat:68},'p-soto':{iq:74,agg:28,fat:50},'p-mann':{iq:52,agg:66,fat:54},
  brusk:{iq:76,agg:66,fat:36},dom:{iq:68,agg:76,fat:62},'p-hale':{iq:62,agg:58,fat:30},'p-kove':{iq:70,agg:44,fat:48},'p-york':{iq:40,agg:80,fat:74},
- callo:{iq:92,agg:48,fat:42},renn:{iq:88,agg:36,fat:42},'p-ferr':{iq:72,agg:62,fat:55},'p-aldo':{iq:84,agg:22,fat:52},'p-stra':{iq:56,agg:70,fat:58},
+ callo:{iq:92,agg:48,fat:42},renn:{iq:88,agg:36,fat:42},'p-ferr':{iq:72,agg:62,fat:55},'p-aldo':{iq:84,agg:22,fat:52},'p-stra':{iq:56,agg:70,fat:58},crab:{iq:88,agg:56,fat:50},
 };
 const tend = (f,k) => HIDDEN.includes(k) ? hidden(f,k) : f.tend?.[k] ?? (tendTable[f.style]||tendTable['All-rounder'])[TENDS.indexOf(k)] ?? 50;
 // How each habit reads on the menu: [when high, when low]
@@ -78,12 +78,13 @@ const kits = {
  vance:['upquick','overcounter'],dunmo:['upquick','teep','spinkick'],quill:['uppower'],'p-soto':['overcounter','upquick','teep'],'p-mann':['overloop'],
  brusk:['overdrop','single','blast'],dom:['uppower','overdrop','suplex','blast'],'p-hale':['single','blast'],'p-kove':['upshovel','slam','single'],'p-york':['overloop','slam'],
  callo:['upquick','teep','single','heelhook','armbarG'],renn:['darce','gogoplata','armbarG','anklepick','twister'],'p-ferr':['armbarG','toehold'],'p-aldo':['northsouth','darce'],'p-stra':['armbarG','northsouth','hiptoss'],
+ crab:['uppower','overcounter'],
 };
 // One signature each: [the move it is built on, its name]
 const signatures = {
  vance:['jab','The Doorbell'],dunmo:['questionkick','High Tide'],quill:['overhand','Last Orders'],'p-soto':['cross','Half Time'],'p-mann':['upshovel','Clocking Out'],
  brusk:['slam','Piano Drop'],dom:['slam','Dinner Is Served'],'p-hale':['anklepick','Whistle Stop'],'p-kove':['hiptoss','Front Seat'],'p-york':['suplex','Barn Raiser'],
- callo:['darce','Version 604'],renn:['heelhook','Closing Time'],'p-ferr':['gogoplata','The Paid Course'],'p-aldo':['armbarG','Left Elbow'],'p-stra':['flyknee','Double Speed'],
+ callo:['darce','Version 604'],renn:['heelhook','Closing Time'],'p-ferr':['gogoplata','The Paid Course'],'p-aldo':['armbarG','Left Elbow'],'p-stra':['flyknee','Double Speed'],crab:['overhand','The Claw'],
 };
 const signed = f => {const [k,name]=signatures[f.id]||[];return k?{...f,sigs:[k],sigName:name,kit:[...(f.kit||[]),...(moves[k].tech&&!f.kit?.includes(k)?[k]:[])]}:f};
 // HEAD OR BODY. The engine picks for every punch thrown at range. base: chance for a neutral habit, swing: habit points per doubling
@@ -137,7 +138,7 @@ const styleEdge = {
  "All-rounder":{"Boxer":-1.4,"Kickboxer":0,"Brawler":-5,"Wrestler":-0.9,"Power wrestler":-2.3,"Submission":1.7},
 };
 // Same idea per fighter: cancels what his quirks and habits add or cost, so results follow overall and style. From balance.cjs roster.
-const trim = {"vance":-0.4,"brusk":-1.9,"renn":5.1,"dunmo":-0.8,"quill":-0.3,"callo":2.7,"p-soto":-0.8,"p-mann":2.8,"p-hale":-2.6,"p-kove":-1.3,"p-york":-4.4,"p-ferr":2.1,"p-aldo":2.9,"p-stra":-1.7,"dom":-2};
+const trim = {"vance":-0.4,"brusk":-1.9,"renn":5.1,"dunmo":-0.8,"quill":-0.3,"callo":2.7,"p-soto":-0.8,"p-mann":2.8,"p-hale":-2.6,"p-kove":-1.3,"p-york":-4.4,"p-ferr":2.1,"p-aldo":2.9,"p-stra":-1.7,"dom":-2,"crab":-3};
 const line = (t,x) => {let i=1;while(i<t.length-1&&x>t[i][0])i++;const [a,b]=t[i-1],[c,d]=t[i];return b+(d-b)*Math.max(0,Math.min(1,(x-a)/(c-a)))};
 const chance = L => 100/(1+Math.exp(-L)),logit = p => Math.log(p/(100-p));
 // Better overall by this much, same style, equal decisions, average night
@@ -155,16 +156,17 @@ function matchup(a,b,force){
     return Object.fromEntries(STATS.map((k,i)=>[k,Math.max(5,LEVEL+y.lift+y.shape[i]+((f[k]??f.wre)-own[k])+side*(edge-rel)/2)]));
   });
 }
-const make = ({ovr,twist,...f}) => ({...f,...ratings(f.style,ovr,twist),ai:{...styles[f.style].ai}});
+const make = ({ovr,twist,career,...f}) => ({...f,...(career?{career:ratings(f.style,career,twist)}:{}),...ratings(f.style,ovr,twist),ai:{...styles[f.style].ai}});
 
 // Personal habits on top of the style
 const twists = {
  vance:{jab:88},dunmo:{kicks:92,parry:48},quill:{power:94},'p-soto':{parry:94,jab:58,finish:40},'p-mann':{body:94,jab:60},
  brusk:{shoot:90},dom:{clinch:78,power:82},'p-hale':{shoot:96,clinch:40,subs:20},'p-kove':{clinch:92,shoot:60},'p-york':{power:88,shoot:66},
- callo:{jab:62,parry:62,subs:68},renn:{subs:94,clinch:40},'p-ferr':{subs:96,shoot:40,scramble:8},'p-aldo':{subs:78,parry:55},'p-stra':{shoot:90,clinch:70,finish:70},
+ callo:{jab:62,parry:62,subs:68},renn:{subs:94,clinch:40},'p-ferr':{subs:96,shoot:40,scramble:8},'p-aldo':{subs:78,parry:55},'p-stra':{shoot:90,clinch:70,finish:70},crab:{power:92,parry:66,scramble:84,shoot:8,subs:6},
 };
-// THE ROSTER: five boxers, five wrestlers, five jiu-jitsu artists (Dom is added from ringside/dom.js).
+// THE ROSTER: six boxers, five wrestlers, five jiu-jitsu artists (Dom is added from ringside/dom.js).
 // spec = the group on the menu, tag = what the menu calls him, style = the engine profile, ovr = overall,
+// career = a lower overall for career mode only. Alex's rule: his friends are 90 or better in Quick Fight.
 // twist = ratings that differ from the style, rig.skin = whose art he borrows until he has his own.
 const specs = ['Boxing','Wrestling','Jiu-jitsu'];
 const roster = [
@@ -182,6 +184,7 @@ const roster = [
  {id:'p-ferr',name:'Lucas Ferraz',  nick:'Spider',       spec:'Jiu-jitsu', tag:'Guard player',   style:'Submission',     ovr:82, twist:{wre:-10,tdd:-6,sub:4,gdf:5}, rig:{skin:'callo'}, skin:'#a86b45',hair:'#33241c'},
  {id:'p-aldo',name:'Davi Moura',   nick:'The Clerk',    spec:'Jiu-jitsu', tag:'Patient grappler',style:'Submission',    ovr:76, twist:{def:5,car:3,pow:-5}, rig:{skin:'renn'}, skin:'#e3ad7c',hair:'#15131c'},
  {id:'p-stra',name:'Milo Strand',  nick:'Fast Forward', spec:'Jiu-jitsu', tag:'Scrambler',      style:'Submission',     ovr:68, twist:{wre:5,spd:4,gdf:-6}, rig:{skin:'vance'}, skin:'#c98a5e',hair:'#2a1a12'},
+ {id:'crab',  name:'Jacob Crabtree',nick:'Crab',         spec:'Boxing',    tag:'Heavy hitter',   style:'Boxer',          ovr:92, twist:{pow:6,spd:-7,tdd:8,gdf:18,wre:-22,gof:-38,sub:-28}, career:74, rig:{skin:'vance'}, skin:'#f0bfa0',hair:'#2d1e19'},
 ].map(make).map(f=>({...f,tend:twists[f.id],hidden:hiddenBy[f.id],kit:kits[f.id]}));
 
 // MOVES. from: roles where it is legal. Roles: range, clinch, and guard/side/mount/back + Top/Bot.
