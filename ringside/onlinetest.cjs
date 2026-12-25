@@ -37,7 +37,7 @@ require(path+'net.js');const nap=ms=>new Promise(r=>setTimeout(r,ms)),until=asyn
 const side=async(side,code)=>{const x={log:[],msgs:[]};x.line=await M.link({side,code,tell(e,v){e==='msg'?x.msgs.push(v):x.log.push(e);if(e==='open')x.code=v}});return x};
 (async()=>{
  assert.equal(M.link.clean(' ab-c 2o34 '),'ABC234');assert(M.link.valid('ABC234'));assert(!M.link.valid('ABC23'));assert(!M.link.valid('ABC231'));
- for(const b of [0,1,2])for(let i=0;i<40;i++){const c=M.link.newCode(b);assert(M.link.valid(c));assert.equal(M.link.brokerOf(c),b)}
+ for(const b of M.BROKERS.keys())for(let i=0;i<40;i++){const c=M.link.newCode(b);assert(M.link.valid(c));assert.equal(M.link.brokerOf(c),b)}
  const nasty=M.link.safe(JSON.parse('{"a":"<img src=x onerror=1>","__proto__":{"x":1},"n":1e999,"l":[{"b\\"<":true}]}'));assert(!/[<>"]/.test(nasty.a+Object.keys(nasty.l[0])));assert.equal(nasty.x,undefined);assert.equal(nasty.n,null);
  const red=await side(0);await until(()=>red.code,'a code');const blue=await side(1,red.code);await until(()=>red.log.includes('peer')&&blue.log.includes('peer'),'both in the room');
  // a third phone is turned away and cannot slip anything in

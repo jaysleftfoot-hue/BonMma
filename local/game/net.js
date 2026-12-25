@@ -3,8 +3,10 @@
 // and anyone listening on it sees only noise. Messages are numbered, resent until confirmed, and delivered in order.
 {
 const M=globalThis.MMA;
-M.NET=1;                                         // bump when phones on an older page could not follow the fight
-M.BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+M.NET=2;                                         // bump when phones on an older page could not follow the fight
+// Public relays, with the public logins their owners publish. The ones on the normal web port come first: strict Wi-Fi blocks the rest.
+// The order is part of every room code, so bump NET when it changes
+M.BROKERS=['wss://public.cloud.shiftr.io|public|public','wss://demo.tbmq.io/mqtt|demo','wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
 const ABC='23456789ABCDEFGHJKMNPQRSTUVWXYZ',SIZE=6,PING=3000,LOST=11000,enc=new TextEncoder(),dec=new TextDecoder();
 const token=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>ABC[b%ABC.length]).join('');
 const clean=v=>String(v||'').toUpperCase().replace(/O/g,'').replace(/[^2-9A-Z]/g,'').slice(0,SIZE);
@@ -25,11 +27,11 @@ async function keys(code){
 const str=s=>{const b=enc.encode(s);return [b.length>>8,b.length&255,...b]};
 const packet=(head,...parts)=>{const n=parts.reduce((t,p)=>t+p.length,0),len=[];let x=n;do{let b=x%128;x=Math.floor(x/128);if(x)b|=128;len.push(b)}while(x);
   const out=new Uint8Array(1+len.length+n);out[0]=head;out.set(len,1);let at=1+len.length;for(const p of parts){out.set(p,at);at+=p.length}return out};
-function relay(url,hear,on){
-  const ws=new WebSocket(url,'mqtt');ws.binaryType='arraybuffer';let buf=new Uint8Array(0),up=false,ended=false;
+function relay(where,hear,on){
+  const [url,user,pass]=where.split('|'),ws=new WebSocket(url,'mqtt');ws.binaryType='arraybuffer';let buf=new Uint8Array(0),up=false,ended=false;
   const end=()=>{if(ended)return;ended=true;clearTimeout(slow);clearInterval(beat);try{ws.close()}catch{}on(false)};
-  const slow=setTimeout(end,8000),beat=setInterval(()=>up&&put(packet(0xC0)),20000),put=b=>{if(ws.readyState===1)ws.send(b)};
-  ws.onopen=()=>put(packet(0x10,str('MQTT'),[4,2,0,60],str('bon'+token(14))));
+  const slow=setTimeout(end,6000),beat=setInterval(()=>up&&put(packet(0xC0)),20000),put=b=>{if(ws.readyState===1)ws.send(b)};
+  ws.onopen=()=>put(packet(0x10,str('MQTT'),[4,2|(user?128:0)|(pass?64:0),0,60],str('bon'+token(14)),user?str(user):[],pass?str(pass):[]));
   ws.onclose=ws.onerror=end;
   ws.onmessage=e=>{
     const more=new Uint8Array(e.data),all=new Uint8Array(buf.length+more.length);all.set(buf);all.set(more,buf.length);buf=all;
@@ -80,8 +82,8 @@ M.link=async({side,code,tell})=>{
       if(what){tries=0;tell('open',code);ping();if(peer)resend();return}
       line=null;tries++;
       // Before anyone has the code, a dead relay just means trying the next one
-      if(!side&&!peer&&!opened&&tries<=M.BROKERS.length){b=(b+1)%M.BROKERS.length;code=newCode(b);k=await keys(code);return dial()}
-      if(!peer&&tries>3){tell('fail');return}
+      if(!side&&!peer&&!opened&&tries<M.BROKERS.length){b=(b+1)%M.BROKERS.length;code=newCode(b);k=await keys(code);return dial()}
+      if(!peer&&tries>=(side?3:M.BROKERS.length)){tell('fail');return}
       setTimeout(()=>{if(line===null)dial()},Math.min(6000,700*tries));
     });
   }
