@@ -148,7 +148,7 @@ const styleEdge = {
  "All-rounder":{"Boxer":-8.8,"Kickboxer":-6.2,"Brawler":-11.3,"Wrestler":2,"Power wrestler":-4.2,"Submission":7.9},
 };
 // Same idea per fighter: cancels what his quirks and habits add or cost, so results follow overall and style. From balance.cjs roster.
-const trim = {"vance":-3.3,"brusk":-5.7,"renn":7,"dunmo":-3.6,"quill":-3,"callo":0.1,"p-soto":-4.7,"p-mann":-1.8,"p-hale":-5.6,"p-kove":-5.5,"p-york":-1.8,"p-ferr":8.5,"p-aldo":7.8,"p-stra":3.2,"dom":-3.3,"crab":-2.4,"manager":-0.9};
+const trim = {"vance":-3.3,"brusk":-5.7,"renn":7,"dunmo":-3.6,"quill":-3,"callo":0.1,"p-soto":-4.7,"p-mann":-1.8,"p-hale":-5.6,"p-kove":-5.5,"p-york":-1.8,"p-ferr":8.5,"p-aldo":7.8,"p-stra":3.2,"dom":-3.3,"crab":-2.4,"manager":4.1};
 const line = (t,x) => {let i=1;while(i<t.length-1&&x>t[i][0])i++;const [a,b]=t[i-1],[c,d]=t[i];return b+(d-b)*Math.max(0,Math.min(1,(x-a)/(c-a)))};
 const chance = L => 100/(1+Math.exp(-L)),logit = p => Math.log(p/(100-p));
 // Better overall by this much, same style, equal decisions, average night
@@ -215,9 +215,9 @@ const strike = {slip:.026,swing:.6,react:.19,reflex:.28,tired:.18,first:.03,jolt
  say:{low:['Flush!','He felt all of that.'],flush:['Flush!','Right on the button.','He felt all of that.'],graze:['{d} rolls with some of it.','It only catches a piece.','{d} was already moving.'],walk:['{d} walked right into it.','{d} was coming forward.'],
   fast:['Too fast to see.','{d} never reacted.','That got there first.']}};
 const kickSet=new Set(['legkick','headkick','bodykick','calfkick','teep','spinkick','wheelkick','questionkick','flyknee','knee','upkick']);
-// THE MANAGER. How a man with a finisher fights from the top: he grinds a bar down first and saves the holds for later.
-//   from: works like this while the head is under this   strike/sub: pull toward punches and holds   grind: extra ground damage   wring: taken off the weakest bar for every pull on a hold
-const closing={from:101,strike:3,sub:.2,grind:1.6,wring:9};
+// THE MANAGER. How a man with a finisher fights from the top: he works the body until it is open.
+//   strike/sub: pull toward punches and holds until then   grind: share of every ground punch that also goes to the body   wring: taken off the body for every pull on a hold
+const closing={strike:1.2,sub:.8,grind:.8,wring:8};
 const S='strike',G='grapple',U='sub',D='defend';
 const moves = {
  // standing
@@ -291,8 +291,8 @@ const moves = {
  armbarG:   {name:'Armbar from guard',tech:1,art:'triangle',kind:U,from:['guardBot'],acc:.31,cost:7,pose:'bottom',hit:['{a} swings the hips up. ARMBAR from the bottom!'],miss:['{d} stacks {a} and frees the arm.']},
  gogoplata: {name:'Gogoplata',tech:1,art:'omoplata',kind:U,from:['guardBot'],acc:.27,cost:8,pose:'bottom',hit:['{a} slips the shin under the chin. GOGOPLATA!'],miss:['{a} is flexible, but {d} saw that coming.']},
  // inside a locked submission: grip runs 0 (free) to 100 (tap)
- // finisher: legal only while one of the other man's three bars is under this number, and then it cannot fail
- goodboys:  {name:'Good Boys Resolution',tech:1,own:1,finisher:5,art:'armtriangle',kind:U,from:['guardTop','sideTop','mountTop','backTop','guardBot','sideBot','mountBot','backBot','clinch','subAtk'],acc:.95,cost:2,pose:'top',hit:['{a} has seen enough. This is being resolved!','{a} would like a word. {d} is not getting a refund!','{a} closes the shop on {d}!'],miss:['{d} slips out the back door.']},
+ // finisher: legal only while the other man's body is under this number (Alex: 25% body health), and then it cannot fail
+ goodboys:  {name:'Good Boys Resolution',tech:1,own:1,finisher:25,art:'armtriangle',kind:U,from:['guardTop','sideTop','mountTop','backTop','guardBot','sideBot','mountBot','backBot','clinch','subAtk'],acc:.95,cost:2,pose:'top',hit:['{a} has seen enough. This is being resolved!','{a} would like a word. {d} is not getting a refund!','{a} closes the shop on {d}!'],miss:['{d} slips out the back door.']},
  squeeze: {name:'Squeeze',    kind:'lock',from:['subAtk'],grip:24,cost:9,say:'{a} squeezes!'},
  adjust:  {name:'Adjust grip',kind:'lock',from:['subAtk'],grip:12,cost:3,tight:1,say:'{a} fixes the angle, tightening it.'},
  letgo:   {name:'Let go',     kind:'lock',from:['subAtk'],release:1,cost:0,say:'{a} abandons the hold.'},

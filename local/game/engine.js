@@ -19,9 +19,9 @@ function create(aId,bId,rounds=3,seed=Date.now()|0){
 }
 const role=(s,i)=>s.sub?(s.sub.by===i?'subAtk':'subDef'):s.pos==='range'||s.pos==='clinch'?s.pos:s.pos+(s.top===i?'Top':'Bot');
 const legal=(s,i)=>Object.keys(M.moves).filter(k=>M.moves[k].from.includes(role(s,i))&&M.knows(s.f[i],k)&&(!M.moves[k].finisher||ready(s,i,k)));
-// A finisher waits until the other man has a bar nearly empty
-const lowest=f=>Math.min(f.head,f.body,f.legs),ready=(s,i,k)=>lowest(s.f[1-i])<M.moves[k].finisher;
-// A man with a finisher does not want the referee to stop it. On top he keeps his opponent just alive enough to be resolved
+// A finisher waits until the other man's body is beaten up
+const ready=(s,i,k)=>s.f[1-i].body<M.moves[k].finisher;
+// A man with a finisher works for it
 const closer=f=>!!f.sigs?.some(k=>M.moves[k].finisher);
 const cur=f=>f.rs[f.rs.length-1];
 
@@ -336,7 +336,8 @@ function step(s,mv0,mv1){
     const a=s.f[i],d=s.f[1-i];
     const up=s.top==null,c=m.clean??m.c??rnd(s),flush=M.strike.clean[0]-M.strike.clean[1]*c;    // c: 0 is dead centre, 1 barely touched him
     const dmg=m.dmg*(up?M.strike.hurt:.42)*flush*(up?impact(a,m):1-M.strike.mass+M.strike.mass*powerOf(a,m)/80)*(.55+.45*a.stam/100)*(g?1-(1-g.soak)*(1-(m.pierce||0)):1)*M.tempos[a.plan.tempo].out*(a.order?.out||1)*(1+(M.hidden(a,'agg')-50)/M.checks.force)*boost;
-    const saving=closer(a)&&s.top===i,hurtBy=dmg*(saving?M.closing.grind:1);d[m.area]=clamp(d[m.area]-hurtBy,saving?1:0,100);
+    d[m.area]=clamp(d[m.area]-dmg,0,100);
+    if(closer(a)&&s.top===i)d.body=clamp(d.body-dmg*M.closing.grind,1,100);      // everything he does on top leans on the ribs
     if(m.area==='body')tire(1-i,dmg*.5*(m.drain||1));
     if(m.shot&&s.pos==='range')a.shot=2;
     cur(a).dmg+=dmg;cur(a).landed++;cur(a)[s.top!=null?'matHits':s.pos==='clinch'?'clinchHits':'rangeHits']++;if(HABIT[m.id]==='kicks')cur(a).kicks++;
@@ -352,7 +353,7 @@ function step(s,mv0,mv1){
         d.stun=2;s.pos='guard';s.top=i;say('{d} is DOWN! {a} follows to the mat!',i,'big');return;
       }
     }
-    if(d.head<=0||(s.top===i&&d.stun&&d.head<40&&!saving)){say('The referee jumps in! No answer coming back.',i,'end');return end(i,'TKO',m.name)}
+    if(d.head<=0||(s.top===i&&d.stun&&d.head<40)){say('The referee jumps in! No answer coming back.',i,'end');return end(i,'TKO',m.name)}
     if(d.body<=0){say('{d} folds over, clutching the ribs. It is stopped!',i,'end');return end(i,'TKO','Body work')}
     if(d.legs<=0){say('{d} cannot stand on that leg. It is stopped!',i,'end');return end(i,'TKO','Leg kicks')}
     if(m.area==='head'&&!d.stun&&dmg>5&&c<M.strike.rock){d.stun=2;say('{d} is rocked!',i,'big')}
@@ -375,7 +376,7 @@ function step(s,mv0,mv1){
     if(A.release){s.sub=null;say(A.say,b,'move');return}
     const [dA,dB]=tug(s,mv[b],mv[d],.9+rnd(s)*.2);              // strength and what each man chose. Only a little is timing
     tire(b,A.cost);tire(d,B.cost);
-    if(closer(s.f[b])){const y=s.f[d],z=['head','body','legs'].sort((p,q)=>y[p]-y[q])[0];y[z]=clamp(y[z]-M.closing.wring*(dA/20),1,100)}      // his holds take something out of a man even when they fail
+    if(closer(s.f[b])){const y=s.f[d],at=y.body;y.body=clamp(y.body-M.closing.wring*(dA/20),Math.min(at,1),100)}      // his holds wring the body even when they fail
     s.sub.grip=clamp(Math.round(s.sub.grip+(dA+dB)*M.checks.grip),0,100);
     say(A.say,b,'move');say(B.say+(dB>0?' It only sinks deeper.':''),d,'move');
     if(s.sub.grip>=100){say('{d} TAPS! {a} gets it done with the '+hold.toLowerCase()+'!',b,'end');return end(b,'Submission',hold)}
@@ -616,7 +617,7 @@ function think(s,i){
       v=odds(s,i,k)*(m.kind==='strike'?m.dmg/8*impact(f,m):m.kind==='sub'?1.5:1)*Math.sqrt(f.ai[m.kind]||1)*(pull[k]||1);
       if(m.kind==='strike')v*=(s.top==null?1.6:1.35)/strikes;else if(m.td)v*=.5/downs*clamp(1+(shove(f)-hips(d,{tdd:1}))/90,.45,1.6);      // no point getting there if he cannot finishelse if(k==='tieup')v*=.75;
       if(m.slam)v*=1+m.slam/12;
-      if(s.top===i&&closer(f)&&d.head<M.closing.from)v*=m.kind==='strike'?M.closing.strike:m.kind==='sub'?M.closing.sub:.8;   // grinds first, resolves later
+      if(s.top===i&&closer(f)&&!ready(s,i,f.sigs[0]))v*=m.kind==='strike'?M.closing.strike:m.kind==='sub'?M.closing.sub:.8;   // grinds first, resolves later
       if(tired)v*=8/(m.cost+6)*.8;
       if(m.area&&d[m.area]<35)v*=1.6;
       if(d.stun&&m.kind==='strike')v*=1.8;

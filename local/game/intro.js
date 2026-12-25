@@ -144,8 +144,13 @@ function playClip(k,key,t){
   s.connect(f);f.connect(g);g.connect(k.main);g.connect(send);send.connect(k.out);s.start(t);return true;
 }
 // A line is a row of clips. Anything not recorded is planned for the synthesizer instead
-function line(parts){
-  let t=0;const segs=[],words=[];
+// whole: 'Full Name|Nickname', used when Bon really called that man in one go. Its third value says where nickname and last name start
+function line(parts,whole){
+  let t=0;const segs=[],words=[],W=whole&&VOICE()['w:'+whole];
+  if(W){
+    const at=[0,...W[2],W[1]];parts.forEach(([,text,held],i)=>{const ws=text.split(/\s+/),a=at[i],b=at[i+1];ws.forEach((w,j)=>words.push({text:w,at:a+(b-a)*.8*j/ws.length}))});
+    return {segs:[{key:'w:'+whole,at:0,d:W[1],back:plan(parts.map(p=>p[1]).join(' '))}],words,length:W[1]+.05};
+  }
   for(const [key,text,held] of parts){
     const v=VOICE()[key],back=plan(text+(held?'!!':'')),d=v?v[1]:back.length,ws=text.split(/\s+/),all=text.replace(/\s/g,'').length;let at=0;
     segs.push({key:v?key:null,at:t,d,back});for(const w of ws){words.push({text:w,at:t+d*at/all});at+=w.length}
@@ -166,7 +171,7 @@ function script(s,big={}){
     L.push(end?{who:i,call:true,mood:1.16,parts:[['f:'+first,first],['n:'+f.nick,f.nick],['l:'+end,end,1]],first,nick:f.nick,last:end}:{who:i,call:true,mood:1.16,parts:[['n:'+f.nick,f.nick],['l:'+first,first,1]],first:'',nick:f.nick,last:first});
   }
   L.push({key:'lock',say:'Lock the cage!',mood:1.22,close:true,meow:true});
-  return L.map(x=>({...x,line:line(x.parts||[[x.key,x.say]])}));
+  return L.map(x=>({...x,line:line(x.parts||[[x.key,x.say]],x.parts&&x.first&&`${x.first} ${x.last_||x.last}|${x.nick}`)}));
 }
 
 // The official result. title is null, 'new', 'still' or 'plain' for a belt with no history
@@ -181,7 +186,7 @@ function verdict(s,title){
     L.push({who:w,call:true,cody:true,last:true,mood:1.16,...(end?{parts:[['f:'+first,first],['n:'+f.nick,f.nick],['l:'+end,end,1]],first,nick:f.nick,last_:end}:{parts:[['n:'+f.nick,f.nick],['l:'+first,first,1]],first:'',nick:f.nick,last_:first}),
       note2:late?`${r.method}, ${s.rounds} rounds`:`${r.method}${r.detail?' ('+r.detail+')':''}, round ${r.round}, ${min}`});
   }
-  return L.map(({last_,...x})=>({...x,finale:x.last===true,last:last_,line:line(x.parts||[[x.key,x.say]])}));
+  return L.map(({last_,...x})=>({...x,finale:x.last===true,last:last_,line:line(x.parts||[[x.key,x.say]],x.parts&&x.first&&`${x.first} ${last_}|${x.nick}`)}));
 }
 
 // ---- PICTURE -----------------------------------------------------------------------------------------------------

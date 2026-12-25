@@ -8,11 +8,17 @@ Play it: open `BonMMA.html`. Rebuild and test: `python3 verify.py`. `BonMMA-Dom.
 
 **Current focus (from Alex): career mode.** It is on and playable. See `CAREER-PLAN.md`.
 
+## Bon has his real voice (from Alex, 25 December, 01:20)
+
+- **Bon is Alex, in his own voice.** All 21 calls and the 17 roster names are his real recordings. The made-up career opponents use a voice model taught from his takes. The old computer voice is gone.
+- `voice.json` has new keys: `w:Full Name|Nickname` is one whole take of a roster name, with the times where the nickname and last name start. `intro.js` uses it when it exists.
+- The scripts are in `ringside/voice/bon/`. His raw recordings are not in the repo.
+
 ## New fighter: Christian "The Manager" Morrissey (from Alex, 25 December, 00:50)
 
 - **Jiu-jitsu, 90+ in Quick Fight, from Marshfield, Massachusetts.** Id `manager`. He runs a restaurant.
 - **Second to last boss.** He always holds #1. He shows up once you are ranked #3 or better, and Dom's title fight stays closed until he is beaten.
-- **Signature: Good Boys Resolution** (`goodboys`). It only opens when one of the other man's bars is under 5%, and then it always finishes. From the top he skips the referee's stoppage and grinds for it (`closing` in `data.js`).
+- **Signature: Good Boys Resolution** (`goodboys`). It only opens when the other man's **body health is under 25%**, and then it always finishes. His punches from the top and every hold he takes also wear down the body (`closing` in `data.js`).
 - **Sponsor: The Manager's Special** (hype 26, middle of a career). It ends when you beat him. New banner `local/game/art/cage5.png`.
 - **His look** is in `looks.js`: Dom-style face (`face`), short dark hair, blue eyes, bare chest, white waist apron with a gold fork (`apron`), green shorts. It is based on a photo that is not in the repo. **Please polish him, keep the apron,** and draw a special animation for his finisher. Today it borrows the arm triangle.
 
