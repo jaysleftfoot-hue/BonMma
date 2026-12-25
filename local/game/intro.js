@@ -1,4 +1,4 @@
-// FIGHT INTRO: Max Volume, our own ring announcer, calls both corners before the first round.
+// FIGHT INTRO: Bon calls both corners before the first round, with Cheese the cat on his shoulder.
 // Everything you hear is made here with Web Audio: square waves, a triangle bass, noise, and a small formant voice.
 // There are no sound files. Setting: save.intro is 'sound', 'silent' or 'off'.
 {
@@ -15,7 +15,7 @@ const STOP={P:[900,.3],T:[4300,.36],K:[2100,.36],B:[700,.14,1],D:[3600,.16,1],G:
 const PAIRS=[['tch','CH'],['igh','AY'],['sch','SH'],['sh','SH'],['ch','CH'],['th','TH'],['ph','F'],['ck','K'],['zh','ZH'],['kh','K'],['dg','JH'],['qu','K W'],['ng','NG'],['ee','IY'],['oo','UW'],['ea','IY'],['ou','AW'],['ow','OW'],['ai','EY'],['ay','EY'],['ei','EY'],['ey','IY'],['ie','IY'],['oi','OY'],['oy','OY'],['au','AO'],['aw','AO'],['ar','AA R'],['er','ER'],['ir','ER'],['ur','ER'],['or','AO R'],['x','K S'],['j','JH']];
 const ONE={a:'AE',b:'B',c:'K',d:'D',e:'EH',f:'F',g:'G',h:'HH',i:'IH',k:'K',l:'L',m:'M',n:'N',o:'AA',p:'P',q:'K',r:'R',s:'S',t:'T',u:'AH',v:'V',w:'W',y:'Y',z:'Z'},LONG={a:'EY',e:'IY',i:'AY',o:'OW',u:'UW'};
 const KNOWN={the:'DH AH',a:'AH',of:'AH V',to:'T UW',ladies:'L EY D IY Z',and:'AE N D',gentlemen:'JH EH N T AH L M EH N',this:'DH IH S',is:'IH Z',your:'Y AO R',main:'M EY N',event:'IH V EH N T',tonight:'T UW N AY T',three:'TH R IY',five:'F AY V',rounds:'R AW N D Z',for:'F AO R',title:'T AY T AH L',in:'IH N',blue:'B L UW',red:'R EH D',corner:'K AO R N ER',from:'F R AH M',lock:'L AA K',cage:'K EY JH',dom:'D AA M',bonmma:'B AA N EH M EH M EY',boxer:'B AA K S ER',wrestler:'R EH S L ER',grappler:'G R AE P L ER',slammer:'S L AE M ER',puncher:'P AH N CH ER',fighter:'F AY T ER',
- nico:'N IY K OW',isa:'IY S AA',radzhabov:'R AA JH AA B AA V',marrow:'M AE R OW',ilya:'IY L Y AA',brusk:'B R AH S K',kaito:'K AY T OW',renn:'R EH N',osei:'OW S EY',rafa:'R AA F AA',teo:'T EY OW',calloway:'K AE L OW W EY',lew:'L UW',murad:'M UW R AA D',gasanov:'G AA S AA N AA V',garth:'G AA R TH',lucas:'L UW K AH S',ferraz:'F EH R AA Z',davi:'D AA V IY',moura:'M AO R AA',milo:'M AY L OW',half:'HH AE F',clerk:'K L ER K',demolisher:'D IH M AA L IH SH ER',overtime:'OW V ER T AY M',hands:'HH AE N D Z',quiet:'K W AY AH T',spider:'S P AY D ER',tide:'T AY D',low:'L OW',blueprint:'B L UW P R IH N T'};
+ im:'AY M',bon:'B AA N',cheese:'CH IY Z',nico:'N IY K OW',isa:'IY S AA',radzhabov:'R AA JH AA B AA V',marrow:'M AE R OW',ilya:'IY L Y AA',brusk:'B R AH S K',kaito:'K AY T OW',renn:'R EH N',osei:'OW S EY',rafa:'R AA F AA',teo:'T EY OW',calloway:'K AE L OW W EY',lew:'L UW',murad:'M UW R AA D',gasanov:'G AA S AA N AA V',garth:'G AA R TH',lucas:'L UW K AH S',ferraz:'F EH R AA Z',davi:'D AA V IY',moura:'M AO R AA',milo:'M AY L OW',half:'HH AE F',clerk:'K L ER K',demolisher:'D IH M AA L IH SH ER',overtime:'OW V ER T AY M',hands:'HH AE N D Z',quiet:'K W AY AH T',spider:'S P AY D ER',tide:'T AY D',low:'L OW',blueprint:'B L UW P R IH N T'};
 function sounds(word){
   const w=word.toLowerCase().normalize('NFD').replace(/[^a-z]/g,'');if(!w)return [];
   if(KNOWN[w])return KNOWN[w].split(' ');
@@ -52,6 +52,7 @@ function plan(text){
     }
     t+=/[,.]$/.test(word)?.24:.055;
   }
+  if(/!$/.test(text)&&words.length&&!/!$/.test(words.at(-1).text))words.at(-1).text+='!';
   return {notes,words,length:t};
 }
 
@@ -86,6 +87,13 @@ function fanfare(k,t){
 const crowd=(k,t,d,g)=>{noise(k,900,t,d,g,'bandpass',.5,d*.25);noise(k,2100,t+.05,d*.9,g*.45,'bandpass',.7,d*.3)};
 function sting(k,t,up){for(const [i,n] of (up?[64,67,72,76]:[57,60,64,69]).entries())tone(k,'square',hz(n),t+i*.06,i===3?.5:.07,.11);tone(k,'triangle',hz(up?36:33)*2,t,.5,.32);noise(k,110,t,.18,.7,'lowpass');noise(k,5000,t,.6,.12,'highpass')}
 function bell(k,t){for(const n of [0,.26,.52])for(const [f,g] of [[1180,.12],[1770,.07],[2630,.05]])tone(k,'square',f,t+n,n===.52?.9:.24,g)}
+// Cheese has one line, and he nails it
+function meow(k,t,g=.3){
+  const c=k.ctx,a=c.createGain(),bits=c.createWaveShaper();bits.curve=crush(12);a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.05);a.gain.setValueAtTime(g,t+.34);a.gain.linearRampToValueAtTime(0,t+.62);
+  for(const [q,m] of [[4,1],[5,.6]]){const f=c.createBiquadFilter(),e=c.createGain();f.type='bandpass';f.Q.value=q;e.gain.value=m*2;const hi=m<1?1.9:1;f.frequency.setValueAtTime(500*hi,t);f.frequency.linearRampToValueAtTime(1500*hi,t+.2);f.frequency.linearRampToValueAtTime(750*hi,t+.6);
+    const o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(520,t);o.frequency.linearRampToValueAtTime(760,t+.16);o.frequency.linearRampToValueAtTime(430,t+.62);o.connect(f);f.connect(e);e.connect(bits);o.start(t);o.stop(t+.66)}
+  bits.connect(a);a.connect(k.out);
+}
 function speak(k,line,t,mood=1){
   const c=k.ctx,saw=c.createOscillator(),sub=c.createOscillator(),body=c.createGain(),mix=c.createGain(),bits=c.createWaveShaper(),top=c.createBiquadFilter(),vib=c.createOscillator(),depth=c.createGain();
   saw.type='sawtooth';sub.type='square';bits.curve=crush(TUNE.steps);top.type='lowpass';top.frequency.value=5200;mix.gain.value=TUNE.mix;vib.frequency.value=6.2;depth.gain.value=0;vib.connect(depth);depth.connect(saw.frequency);depth.connect(sub.frequency);
@@ -112,51 +120,61 @@ function speak(k,line,t,mood=1){
 
 // ---- SCRIPT ------------------------------------------------------------------------------------------------------
 function script(s){
-  const L=[{say:'Ladies and gentlemen!!',mood:1},{say:s.rounds===5?'Five rounds, for the BonMMA title!':s.mode==='career'?'Three rounds, tonight!':'This is your main event!',mood:1.05}];
+  const L=[{say:'Ladies and gentlemen!!',mood:1},{say:'I’m Bon, and this is Cheese!',mood:1.05,meow:true}];
+  if(s.rounds===5)L.push({say:'Five rounds, for the BonMMA title!',mood:1.05});
   for(const i of [1,0]){
     const f=s.f[i],home=M.looks?.cast?.[f.id]?.home||f.home,parts=f.name.split(' '),end=parts.length>1?parts.pop():'',first=parts.join(' ');
     L.push({say:`In the ${i?'blue':'red'} corner,`,who:i,note:[f.tag,home&&'from '+home].filter(Boolean).join(' '),mood:1});
     L.push(end?{who:i,call:true,mood:1.16,say:`${first} ${f.nick} ${end}!!`,first,nick:f.nick,last:end}:{who:i,call:true,mood:1.16,say:`${f.nick} ${first}!!`,first:'',nick:f.nick,last:first});
   }
-  L.push({say:'Lock! the! cage!!',mood:1.22,close:true});
+  L.push({say:'Lock! the! cage!!',mood:1.22,close:true,meow:true});
   return L.map(x=>({...x,line:plan(x.say)}));
 }
 
 // ---- PICTURE -----------------------------------------------------------------------------------------------------
-const C={K:'#101222',D:'#8f4a35',S:'#c97a52',s:'#e8a273',L:'#ffcf9f',P:'#4b1d6e',p:'#7a35ab',v:'#a961dc',G:'#f0c040',g:'#a86a1c',W:'#f2f6ff',w:'#b9c6dd',R:'#d9552a',r:'#8c2c18',N:'#141a30',n:'#2b3558',m:'#5b1420'};
-const cells=new Map();
-// pose: 0 talks, 1 points across, 2 lets it rip. open is how wide his mouth is
-function announcer(pose,open){
-  const key=pose+'/'+open;if(cells.has(key))return cells.get(key);
-  const W=52,H=62,g=Array.from({length:H},()=>Array(W).fill(null)),X=20;
+const C={K:'#101222',D:'#b06b55',S:'#dd9f80',s:'#f6c7a6',L:'#ffe2c8',f:'#d79a76',H:'#251915',h:'#49342b',B:'#3f291e',b:'#6e4a33',e:'#5f9480',
+ P:'#4b1d6e',p:'#7a35ab',v:'#a961dc',G:'#f0c040',g:'#a86a1c',W:'#f2f6ff',w:'#b9c6dd',T:'#1c1f2c',t:'#343a50',N:'#141a30',n:'#2b3558',m:'#5b1420',l:'#d98078',
+ O:'#f2c892',o:'#cf9457',c:'#ffe9c9',q:'#ee9f94'};
+// Bon: short dark hair, full beard, freckles, one eyebrow up. Black V-neck under the show jacket
+const BON=['...KKKKKK...','..KHHhHHHK..','.KHhHHHhHHK.','.KHHHhHHHHK.','.KHHsssssHK.','KKHssssEESKK','KsEEsssssSSK','KsWesssWesSK','KKsfsSSsfSKK','.KBsfSSfsBK.','.KBbBBBBbBK.','.KBBmmmmBBK.','.KBbBBBBBBK.','..KBBbBBBK..','...KKKKKK...'];
+// Cheese: long cream fur, pink ears, white paws
+const CHEESE=['..K.......K...','.KqK.....KqK..','.KqOKKKKKOqK..','.KOOOoOoOOOK..','KcOOOOOOOOOOK.','KOKKOOOOOKKOK.','KOeKOOOOOeKOK.','KcOOOcqcOOOcK.','.KcccmmmcccK..','.KKcccmcccKKK.','KOcccccccccOOK','KOOcccccccOOoK','KOOOcccccOOooK','KoOOOcccOOOooK','.KWWWKOWWWKooK','..KKK.KKKK.KK.'];
+const cells=new Map(),AW=58,AX=25;
+// pose: 0 talks, 1 points across, 2 the big finish. open is how wide Bon's mouth is. cat: 0 sits, 1 meows, 2 meows with a paw up
+function announcer(pose,open,cat=0){
+  const key=[pose,open,cat].join();if(cells.has(key))return cells.get(key);
+  const W=AW,H=62,g=Array.from({length:H},()=>Array(W).fill(null)),X=AX;
   const put=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&x<W&&y>=0&&y<H)g[y][x]=c},box=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)put(x+i,y+j,c)};
   const limb=(pts,pal)=>{for(const rim of [1,0])for(let k=1;k<pts.length;k++){const [x0,y0,r0]=pts[k-1],[x1,y1,r1]=pts[k],n=Math.max(1,Math.ceil(Math.hypot(x1-x0,y1-y0)*2));for(let i=0;i<=n;i++){const x=Math.round(x0+(x1-x0)*i/n),y=Math.round(y0+(y1-y0)*i/n),r=r0+(r1-r0)*i/n+rim;for(let v=-Math.floor(r);v<=r;v++){const u=Math.floor(Math.sqrt(r*r-v*v));for(let h=-u;h<=u;h++){const f=(h*.8+v*.35)/r;put(x+h,y+v,rim?'K':pal[f>.55?0:f>.1?1:f>-.5?2:3])}}}}};
-  const JACKET=['P','p','p','v'],SKIN=['D','S','s','L'],LEG=['N','N','n','n'];
+  const JACKET=['P','p','p','v'],SKIN=['D','S','s','L'],LEG=['N','N','n','n'],FUR=['o','O','O','c'];
   for(const d of [-1,1]){limb([[X+d*5,59,1.8],[X+d*7,59,1.6]],['K','K','n','w']);limb([[X+d*3,43,3.4],[X+d*5,56,2.8]],LEG)}
-  const back=pose===2?[[X-7,27,3.2],[X-13,21,2.7],[X-15,12,2.4]]:[[X-7,27,3.2],[X-11,34,2.8],[X-9,41,2.4]];
-  limb([back[2],[back[2][0]+(pose===2?-1:1),back[2][1]+(pose===2?-4:3),1.9]],SKIN);limb(back,JACKET);
+  limb([[X-9,41,2.4],[X-8,44,1.9]],SKIN);limb([[X-7,27,3.2],[X-11,34,2.8],[X-9,41,2.4]],JACKET);
   for(let y=24;y<=46;y++){const a=y<26?8:y<36?10:9+Math.floor((y-36)/5);for(let x=-a-1;x<=a+1;x++)put(X+x,y,Math.abs(x)>a||y===46?'K':x<-a+3?'v':x>a-3?'P':'p')}
-  for(let k=0;k<13;k++){const a=Math.max(0,4-Math.floor(k/3));box(X-a,24+k,a*2+1,1,'W');put(X-a-1,24+k,'G');put(X-a-2,24+k,'G');put(X+a+1,24+k,'g')}
-  box(X-3,24,7,2,'R');put(X,24,'r');put(X,25,'r');box(X,39,1,2,'G');box(X,43,1,2,'G');box(X-8,30,3,2,'G');
-  // Head: bald, with the biggest mustache in the building
-  const y0=pose===2?6:8;limb([[X,24,2.2],[X,y0+14,2.4]],SKIN);
-  ['...KKKKKK...','..KLLsssSK..','.KLLsssssSK.','.KLssssssSK.','KKssssssssKK','KsKKKssKKKsK','KsKWKssKWKsK','.KssssSsssK.','.KsRRRRRRSK.','KRRRRRRRRRRK','KRKrmmmmrKRK','.K.SmmmmS.K.','..KSSSSSSK..','...KKKKKK...'].forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='.')return;if(c==='m')c=open?(j===11&&open<2?'S':'m'):'S';put(X-6+i,y0+j,c)}));
-  if(open>1)box(X-1,y0+10,3,1,'W');
+  for(let k=0;k<15;k++){const a=Math.max(0,4-Math.floor(k/4));box(X-a,24+k,a*2+1,1,'T');put(X-a,24+k,'t');put(X-a-1,24+k,'G');put(X-a-2,24+k,'G');put(X+a+1,24+k,'g')}
+  for(let k=0;k<4;k++)box(X-3+k,24+k,7-2*k,1,k?'S':'s');box(X,41,1,2,'G');box(X+5,30,3,2,'G');
+  const y0=pose===2?7:8;limb([[X,24,2.2],[X,y0+14,2.4]],SKIN);
+  BON.forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='.')return;if(c==='m')c=open?'m':'l';if(open>1&&j===12&&i>3&&i<8)c='m';put(X-6+i,y0+j,c)}));
+  if(open>1)box(X-2,y0+11,4,1,'W');
+  // Cheese rides the shoulder, tail hanging down the sleeve
+  const cx=X-20,cy=cat?8:9;limb([[cx+6,25,1.6],[cx+3,31,2.6],[cx+1,36,3],[cx-1,41,1.4]],['o','o','O','O']);for(const [x,y] of [[2,29],[3,29],[4,29],[0,33],[1,33],[2,33],[3,33],[-1,37],[0,37],[1,37]])put(cx+x,y,'o');
+  if(cat>1){limb([[cx+3,20,1.8],[cx,13,1.7],[cx-1,6,1.7]],FUR);limb([[cx-1,5,1.5],[cx-1,4,1.5]],['w','W','W','W'])}
+  CHEESE.forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='.')return;if(c==='m')c=cat?'m':j===8&&i===6?'K':'c';put(cx+i,cy+j,c)}));
+  if(cat)box(cx+6,cy+9,1,1,'q');
   // Front arm: the microphone, or the point
-  if(pose===1){limb([[X+22,24,1.9],[X+27,23,1.4]],SKIN);limb([[X+8,28,3.2],[X+15,27,2.8],[X+21,25,2.3]],JACKET);box(X-9,38,3,5,'K');box(X-9,35,4,4,'K');box(X-8,36,2,2,'w')}
+  if(pose===1){limb([[X+22,24,1.9],[X+27,23,1.4]],SKIN);limb([[X+8,28,3.2],[X+15,27,2.8],[X+21,25,2.3]],JACKET);box(X-10,41,4,4,'K');box(X-9,42,2,2,'w')}
   else{const my=y0+15;limb([[X+8,my,2],[X+8,my+1,2]],SKIN);limb([[X+8,28,3.2],[X+14,32,2.8],[X+9,my+3,2.3]],JACKET);box(X+4,my-4,5,6,'K');box(X+5,my-3,3,4,'w');put(X+5,my-3,'W')}
   cells.set(key,g);return g;
 }
 function beam(x,cx,w,on){x.fillStyle=on;for(let y=12;y<79;y++){const h=2+(y-12)*.27;x.fillRect(Math.round(cx-h),y,Math.round(h*2),1)}x.fillStyle='#fff6d02e';x.beginPath();x.ellipse(cx,78,22,3,0,0,7);x.fill()}
-function scene(x,w,s,cut,since,open,still){
+function scene(x,w,s,cut,since,open,still,cat=0){
   const bg=M.sprite?.img?.cage;x.setTransform(2,0,0,2,0,0);x.imageSmoothingEnabled=false;x.fillStyle='#070b18';x.fillRect(0,0,w,82);
   if(bg){x.drawImage(bg,Math.floor(w/2)-90,-2);x.drawImage(bg,0,14,180,2,0,0,w,12)}x.fillStyle='#050817b8';x.fillRect(0,0,w,82);
   if(!still)for(let i=0;i<5;i++){const r=Math.sin((Math.floor(since/140)+i*7)*127.1)*43758.5;const u=r-Math.floor(r);if(u>.55){x.fillStyle=u>.8?'#ffffff':'#8fa4d8';const px=Math.floor((u*977+i*31)%w),py=16+Math.floor((u*4099+i*5)%24);x.fillRect(px,py,1,1);if(u>.8)x.fillRect(px-1,py,3,1)}}
   const i=cut.who,has=i!=null,f=has&&s.f[i],spot=Math.round(has?w*(i?.7:.3):w/2),mx=Math.round(has?w*(i?.29:.71):w/2),face=i===0?-1:1;
   if(has)beam(x,spot,w,i?'#4aa3ff30':'#ff5a6a30');beam(x,mx,w,'#fff3c026');
   if(has&&M.introFighter){x.save();x.translate(spot,76);x.scale(i?-1:1,1);M.introFighter(x,f,i,cut.call?'win':'circle',cut.call?Math.max(0,Math.min(40,Math.floor((since-cut.times.at(-1)*1000)/15))):0);x.restore()}
-  const art=announcer(has?1:cut.close||since>700?2:0,open);
-  for(let r=0;r<art.length;r++)for(let c=0;c<52;c++){const v=art[r][c];if(v){x.fillStyle=C[v];x.fillRect(mx+(face>0?c-20:19-c+1),17+r,1,1)}}
+  const art=announcer(has?1:cut.close?2:0,open,cat);
+  for(let r=0;r<art.length;r++)for(let c=0;c<AW;c++){const v=art[r][c];if(v){x.fillStyle=C[v];x.fillRect(mx+(face>0?c-AX:AX-c),17+r,1,1)}}
   if(bg&&!s.dark){x.setTransform(1,0,0,1,0,0);x.drawImage(bg,0,4,180,10,0,0,w*2,14)}
 }
 
@@ -192,20 +210,21 @@ M.intro=function(s){
       const parts=q.call?[...box.children]:q.note?[...box.children]:[...box.querySelectorAll('span')];
       const lastAt=words.at(-1).at,nickAt=q.first?words[q.first.split(' ').length]?.at||0:0;
       q.times=q.call?(q.first?[0,nickAt,lastAt]:[0,lastAt]):q.note?[0,.75]:words.map(w=>w.at);q.parts=parts;if(!still)parts.forEach(p=>p.style.visibility='hidden');
-      if(k){speak(k,q.line,at()+.05,q.mood);if(q.call){crowd(k,at()+lastAt,2.6,.2);sting(k,at()+q.line.length+.05,q.who===0)}if(q.close){sting(k,at()+q.line.length,true);bell(k,at()+q.line.length+.25)}if(n===0)crowd(k,at()+q.line.length-.6,1.8,.12)}
+      if(k){speak(k,q.line,at()+.05,q.mood);if(q.call){crowd(k,at()+lastAt,2.6,.2);sting(k,at()+q.line.length+.05,q.who===0)}if(q.meow)meow(k,at()+q.line.length+(q.close?.75:.1));if(q.close){sting(k,at()+q.line.length,true);bell(k,at()+q.line.length+.25)}if(n===0)crowd(k,at()+q.line.length-.6,1.8,.12)}
     };
     function frame(now){
       if(over)return;const dt=Math.min(100,now-prev);prev=now;clock+=dt;
-      if(clock-start>=wait){n++;start=clock;if(n>=cues.length)return done();const q=cues[n];say(q);wait=q.line.length*1000+(q.call?1050:q.close?1500:q.note?620:330)}
+      if(clock-start>=wait){n++;start=clock;if(n>=cues.length)return done();const q=cues[n];say(q);wait=q.line.length*1000+(q.call?1050:q.close?1500:q.meow?820:q.note?620:330)}
       const q=cues[n]||{},t=(clock-start)/1000;
       if(q.parts)q.parts.forEach((p,i)=>{if(t>=q.times[i])p.style.visibility=''});
       const note=q.line?.notes.find(v=>t>=v.t&&t<v.t+v.d),open=note&&singable(note.p)?(note.hold||Math.floor(t*9)%2?2:1):0;
       const w=Math.min(180,Math.max(100,Math.round(82*(cv.clientWidth||112)/(cv.clientHeight||82))));if(cv.width!==w*2){cv.width=w*2;cv.height=164}
-      scene(x,w,s,n<0?{}:q,n<0?0:clock-start,open,still);
+      const mew=q.meow?t-q.line.length-(q.close?.75:.1):-1,cat=mew>0&&mew<.62?(q.close?2:1):q.close&&mew>=.62?2:0;
+      scene(x,w,s,n<0?{}:q,n<0?0:clock-start,open,still,cat);
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);el.querySelector('#introskip').focus({preventScroll:true});
   });
 };
-M.introArt={TUNE,announcer,scene,plan,sounds,script,rig,fanfare,crowd,sting,bell,speak};
+M.introArt={TUNE,announcer,scene,plan,sounds,script,rig,fanfare,crowd,sting,bell,speak,meow};
 }

@@ -8,7 +8,7 @@ const check=f=>{for(const w of (f.name+' '+f.nick).split(' ')){const p=A.sounds(
 M.roster.forEach(check);for(let k=0;k<400;k++)check(M.maker.make({seed:k*7919+3}))
 for(let k=0;k<60;k++){const s=M.create(M.maker.make({seed:k}),M.maker.make({seed:k+999}),k%2?3:5,k),q=A.script(s)
  assert.equal(q.filter(c=>c.call).length,2);assert.equal(q.find(c=>c.call).who,1);assert(q.at(-1).close)
- longest=Math.max(longest,1.75+q.reduce((t,c)=>t+c.line.length+(c.call?1.05:c.close?1.5:c.note?.62:.33),0))}
+ longest=Math.max(longest,1.75+q.reduce((t,c)=>t+c.line.length+(c.call?1.05:c.close?1.5:c.meow?.82:c.note?.62:.33),0))}
 assert(longest<32,'intro too long: '+longest)
 A.announcer(0,0);A.announcer(1,1);A.announcer(2,2)
 console.log('Intro verified.',n,'words pronounced, longest intro',longest.toFixed(1),'seconds')
